@@ -91,6 +91,9 @@ export class SampleDataService {
     'budget_plans.json',
     'budget_plan_categories.json',
     'income_sources.json',
+    // Schema v10: a salary's direct-deposit split and statement descriptions.
+    'income_source_splits.json',
+    'income_source_match_rules.json',
     'loans.json',
     'loan_match_rules.json',
     'classification_rules.json',
@@ -685,6 +688,38 @@ export class SampleDataService {
             row.notes || null,
             row.deposit_account_id ?? null,
             row.match_pattern ?? null,
+            row.employer_name ?? null,
+            row.created_at,
+            row.updated_at,
+          ],
+        };
+      case 'income_source_splits':
+        return {
+          insertQuery: SAMPLE_DATA_QUERIES.INSERT_INCOME_SOURCE_SPLIT,
+          batchSize: DEFAULT_BATCH_SIZE,
+          progressLogInterval: DEFAULT_PROGRESS_LOG_INTERVAL,
+          toParameters: (row) => [
+            row.id,
+            row.income_source_id,
+            row.account_id ?? null,
+            row.allocation,
+            row.value ?? null,
+            row.sort_order ?? 0,
+            row.created_at,
+            row.updated_at,
+          ],
+        };
+      case 'income_source_match_rules':
+        return {
+          insertQuery: SAMPLE_DATA_QUERIES.INSERT_INCOME_SOURCE_MATCH_RULE,
+          batchSize: DEFAULT_BATCH_SIZE,
+          progressLogInterval: DEFAULT_PROGRESS_LOG_INTERVAL,
+          toParameters: (row) => [
+            row.id,
+            row.income_source_id,
+            row.pattern,
+            row.match_type ?? 'prefix',
+            row.enabled ?? 1,
             row.created_at,
             row.updated_at,
           ],

@@ -46,7 +46,8 @@
     "actualExpenses": "Gastos reales",
     "fundContributions": "Aportaciones a fondos",
     "expectedIncome": "Ingresos previstos",
-    "linkedIncome": "Ingresos vinculados",
+    "receivedIncome": "Ingresos recibidos",
+    "extraIncome": "Pagos adicionales",
     "categories": "Categorías",
     "categoriesTable": "Categorías del presupuesto",
     "columnBudget": "Presupuesto",
@@ -163,6 +164,119 @@
     "frequencyLabel": "Frecuencia",
     "startDate": "Fecha de inicio",
     "endDate": "Fecha de fin",
-    "saving": "Guardando..."
+    "saving": "Guardando...",
+    "employer": "Empleador",
+    "employerHelp": "Ayuda a encontrar las nóminas en sus extractos.",
+    "netPay": "Sueldo neto por nómina",
+    "netPayHelp": "Lo que cobra en mano: lo que llega a sus cuentas.",
+    "firstPayday": "Primer día de pago",
+    "firstPaydayHelp": "Cualquier día de pago pasado; el calendario se cuenta desde él.",
+    "saveFailed": "No se pudo guardar la fuente de ingresos. Revise los campos e inténtelo de nuevo.",
+    "noRulesHint": "Añada la descripción del extracto para encontrar las nóminas.",
+    "lastPaycheck": "Última nómina {{date}}: {{amount}}",
+    "noPaychecksYet": "Aún no se ha encontrado ninguna nómina.",
+    "extraSummary_one": "{{count}} pago adicional ({{amount}})",
+    "extraSummary_other": "{{count}} pagos adicionales ({{amount}})",
+    "missingSummary_one": "{{count}} día de pago sin nómina",
+    "missingSummary_other": "{{count}} días de pago sin nómina",
+    "suggestion": "Las nóminas recientes promedian {{amount}}.",
+    "suggestionAction": "Actualizar el sueldo previsto",
+    "paychecksTooltip": "Nóminas",
+    "splits": {
+      "title": "Depósito directo",
+      "help": "Cómo reparte su empleador cada nómina entre cuentas. Los importes fijos y los porcentajes se descuentan primero, en este orden; la cuenta del resto recibe lo demás.",
+      "empty": "Sin configurar: las nóminas se buscan en todas las cuentas.",
+      "untracked": "Una cuenta que no está en esta aplicación",
+      "noAccount": "Elija una cuenta",
+      "allocation": "Depósito",
+      "allocationOption": {
+        "fixed": "Importe fijo",
+        "percent": "Porcentaje del sueldo neto",
+        "remainder": "Resto"
+      },
+      "percent": "Porcentaje",
+      "remainderHint": "Recibe el resto",
+      "moveUp": "Subir",
+      "moveDown": "Bajar",
+      "remove": "Quitar cuenta de depósito",
+      "add": "Añadir cuenta de depósito",
+      "errors": {
+        "missingRemainder": "Elija una cuenta que reciba el resto.",
+        "multipleRemainders": "Solo una cuenta puede recibir el resto.",
+        "invalidFixed": "Los importes fijos deben ser mayores que cero.",
+        "invalidPercent": "Los porcentajes deben ser mayores que 0 y como máximo 100.",
+        "percentOver100": "Los porcentajes suman más de 100.",
+        "missingAccount": "Elija una cuenta para cada línea."
+      },
+      "preview": "En una nómina de {{amount}}:",
+      "previewPart": "{{amount}} → {{account}}",
+      "summaryFixed": "{{amount}} a {{account}}",
+      "summaryPercent": "{{percent}} a {{account}}",
+      "summaryRemainder": "El resto a {{account}}"
+    },
+    "rules": {
+      "title": "Cómo aparece en su extracto",
+      "help": "La descripción del depósito, por ejemplo «SYNOPSYS INC PAYROLL». Se ignoran los números de referencia del final.",
+      "empty": "Aún no hay descripción: la aplicación no puede encontrar las nóminas de este ingreso.",
+      "chip": "{{matchType}}: {{pattern}}",
+      "pattern": "Descripción en el extracto",
+      "savedAs": "Guardado como {{pattern}}",
+      "matchType": "Coincidencia",
+      "matchTypeOption": {
+        "prefix": "Empieza por",
+        "contains": "Contiene",
+        "exact": "Es exactamente"
+      },
+      "add": "Añadir descripción",
+      "checking": "Comprobando…",
+      "noMatches": "Aún no coincide ningún depósito.",
+      "wouldMatch_one": "Coincide con {{count}} depósito",
+      "wouldMatch_other": "Coincide con {{count}} depósitos",
+      "previewRow": "{{date}} · {{description}} · {{amount}} · {{account}}",
+      "andMore": "y {{count}} más"
+    },
+    "detect": {
+      "button": "Buscar mis nóminas",
+      "help": "Revisa los depósitos del último año en busca de este empleador, el sueldo neto y la periodicidad de pago.",
+      "searching": "Buscando nóminas…",
+      "none": "No se encontraron depósitos de nómina. Introduzca el empleador o el sueldo neto, o escriba la descripción de su extracto.",
+      "title": "Nóminas encontradas",
+      "seen_one": "Vista {{count}} vez · {{frequency}} · normalmente {{amount}}",
+      "seen_other": "Vista {{count}} veces · {{frequency}} · normalmente {{amount}}",
+      "seenNoFrequency_one": "Vista {{count}} vez · normalmente {{amount}}",
+      "seenNoFrequency_other": "Vista {{count}} veces · normalmente {{amount}}",
+      "lastSeen": "Vista por última vez el {{date}}",
+      "employerMatched": "Coincide con el empleador",
+      "use": "Usar esta"
+    },
+    "paycheckStatus": {
+      "as_expected": "Según lo previsto",
+      "above": "{{amount}} por encima",
+      "below": "{{amount}} por debajo",
+      "missing": "Falta"
+    },
+    "history": {
+      "title": "Nóminas: {{name}}",
+      "loadFailed": "No se pudieron cargar las nóminas.",
+      "actionFailed": "No se pudo guardar el cambio. Inténtelo de nuevo.",
+      "empty": "Aún no se ha encontrado ninguna nómina. Añada la descripción que muestra su banco para este pago.",
+      "expected": "Previsto {{amount}}",
+      "includesReimbursement": "Incluye un reembolso de {{amount}}",
+      "missingDetail": "No hay nómina cerca de este día de pago. Importe los extractos más recientes o revise la descripción del extracto.",
+      "deposit": "{{amount}} a {{account}} · {{description}}",
+      "removeDeposit": "No es de esta fuente de ingresos",
+      "kind": "Tipo de pago",
+      "kindOption": {
+        "regular": "Sueldo habitual",
+        "bonus": "Bonificación",
+        "reimbursement": "Reembolso",
+        "other": "Otro"
+      },
+      "kindHelp": "Una bonificación, un reembolso u otro pago cuenta como ingreso, pero no se compara con el sueldo previsto y nunca cambia el calendario."
+    },
+    "deleteConfirm": {
+      "title": "¿Eliminar {{name}}?",
+      "body": "Se eliminan su reparto del depósito directo, sus descripciones de extracto y las nóminas asociadas. Las transacciones se conservan."
+    }
   }
 }

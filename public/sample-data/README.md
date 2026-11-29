@@ -41,6 +41,7 @@ Generated and gitignored (date-dependent, regenerate rather than edit):
 | `projects.json`, `trips.json` | projects, trips | Dated relative to today; two carry savings funds; trip 3 (last month) is a business + personal work trip |
 | `budget_plans.json`, `budget_plan_categories.json` | budgets | Baseline plan at the window start, adjusted plan three months ago |
 | `income_sources.json` | income_sources | Two salaries, a teen job, a linked account |
+| `income_source_splits.json`, `income_source_match_rules.json` | income source direct deposit (schema v10) | Avery's paycheck split three ways ($150 savings, 6 % joint, rest checking); the statement description of each salary |
 | `loans.json`, `loan_match_rules.json` | loans | Mortgage and furnace financing have rules; the auto loan has none on purpose |
 | `classification_rules.json` | classification_rules | Four user transfer rules (savings sweep, card autopay, allowance, 529) |
 | `account_balance_snapshots.json` | account_balance_snapshots | Monthly 401(k) and 529 statements, opening loan balances |
@@ -104,16 +105,18 @@ Files load in dependency order so foreign keys resolve:
 8. budget_plans
 9. budget_plan_categories
 10. income_sources
-11. loans
-12. loan_match_rules
-13. classification_rules
-14. account_balance_snapshots
-15. transactions (it references most of the above)
-16. trip_reimbursements (points at a transaction id)
-17. trip_expense_allocations (point at transaction ids and the reimbursement that paid them)
+11. income_source_splits
+12. income_source_match_rules
+13. loans
+14. loan_match_rules
+15. classification_rules
+16. account_balance_snapshots
+17. transactions (it references most of the above)
+18. trip_reimbursements (points at a transaction id)
+19. trip_expense_allocations (point at transaction ids and the reimbursement that paid them)
 
 Primary keys are preserved; after each table the auto-increment sequence is reset to the maximum id.
-Tables not listed (`merchant_rules`, `recurring_series`, `transaction_series_links`, `loan_payments`,
+Tables not listed (`merchant_rules`, `recurring_series`, `transaction_series_links`, `loan_payments`, `income_source_deposits`,
 `notifications`, `app_metadata`, ...) are filled by the app itself: community rules are seeded on
 open, the rest by the scans.
 

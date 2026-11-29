@@ -46,7 +46,8 @@
     "actualExpenses": "Spese effettive",
     "fundContributions": "Contributi ai fondi",
     "expectedIncome": "Entrate previste",
-    "linkedIncome": "Entrate collegate",
+    "receivedIncome": "Entrate ricevute",
+    "extraIncome": "Pagamenti extra",
     "categories": "Categorie",
     "categoriesTable": "Categorie di budget",
     "columnBudget": "Budget",
@@ -163,6 +164,119 @@
     "frequencyLabel": "Frequenza",
     "startDate": "Data di inizio",
     "endDate": "Data di fine",
-    "saving": "Salvataggio..."
+    "saving": "Salvataggio...",
+    "employer": "Datore di lavoro",
+    "employerHelp": "Aiuta a trovare gli stipendi nei tuoi estratti conto.",
+    "netPay": "Netto per stipendio",
+    "netPayHelp": "Lo stipendio netto: quello che arriva sui tuoi conti.",
+    "firstPayday": "Primo giorno di paga",
+    "firstPaydayHelp": "Un qualsiasi giorno di paga passato; il calendario parte da lì.",
+    "saveFailed": "Impossibile salvare la fonte di reddito. Controlla i campi e riprova.",
+    "noRulesHint": "Aggiungi la descrizione dell'estratto conto per abbinare gli stipendi.",
+    "lastPaycheck": "Ultimo stipendio {{date}}: {{amount}}",
+    "noPaychecksYet": "Nessuno stipendio ancora abbinato.",
+    "extraSummary_one": "{{count}} pagamento extra ({{amount}})",
+    "extraSummary_other": "{{count}} pagamenti extra ({{amount}})",
+    "missingSummary_one": "{{count}} giorno di paga senza stipendio",
+    "missingSummary_other": "{{count}} giorni di paga senza stipendio",
+    "suggestion": "Gli stipendi recenti sono in media di {{amount}}.",
+    "suggestionAction": "Aggiorna lo stipendio previsto",
+    "paychecksTooltip": "Stipendi",
+    "splits": {
+      "title": "Accredito dello stipendio",
+      "help": "Come il tuo datore di lavoro divide ogni stipendio tra i conti. Gli importi fissi e le percentuali vengono applicati per primi, in quest'ordine; il conto del resto riceve il rimanente.",
+      "empty": "Non configurato: gli stipendi vengono cercati in tutti i conti.",
+      "untracked": "Un conto non presente in questa app",
+      "noAccount": "Scegli un conto",
+      "allocation": "Accredito",
+      "allocationOption": {
+        "fixed": "Importo fisso",
+        "percent": "Percentuale del netto",
+        "remainder": "Resto"
+      },
+      "percent": "Percentuale",
+      "remainderHint": "Riceve il resto",
+      "moveUp": "Sposta su",
+      "moveDown": "Sposta giù",
+      "remove": "Rimuovi conto di accredito",
+      "add": "Aggiungi conto di accredito",
+      "errors": {
+        "missingRemainder": "Scegli un conto che riceva il resto.",
+        "multipleRemainders": "Solo un conto può ricevere il resto.",
+        "invalidFixed": "Gli importi fissi devono essere maggiori di zero.",
+        "invalidPercent": "Le percentuali devono essere maggiori di 0 e al massimo 100.",
+        "percentOver100": "La somma delle percentuali supera 100.",
+        "missingAccount": "Scegli un conto per ogni riga."
+      },
+      "preview": "Su uno stipendio di {{amount}}:",
+      "previewPart": "{{amount}} → {{account}}",
+      "summaryFixed": "{{amount}} su {{account}}",
+      "summaryPercent": "{{percent}} su {{account}}",
+      "summaryRemainder": "Il resto su {{account}}"
+    },
+    "rules": {
+      "title": "Come appare sul tuo estratto conto",
+      "help": "La descrizione dell'accredito, ad esempio \"SYNOPSYS INC PAYROLL\". I numeri di riferimento alla fine vengono ignorati.",
+      "empty": "Ancora nessuna descrizione: l'app non riesce a trovare gli stipendi di questa entrata.",
+      "chip": "{{matchType}}: {{pattern}}",
+      "pattern": "Descrizione nell'estratto conto",
+      "savedAs": "Salvata come {{pattern}}",
+      "matchType": "Corrispondenza",
+      "matchTypeOption": {
+        "prefix": "Inizia con",
+        "contains": "Contiene",
+        "exact": "È esattamente"
+      },
+      "add": "Aggiungi descrizione",
+      "checking": "Verifica in corso…",
+      "noMatches": "Nessun accredito corrispondente per ora.",
+      "wouldMatch_one": "Corrisponde a {{count}} accredito",
+      "wouldMatch_other": "Corrisponde a {{count}} accrediti",
+      "previewRow": "{{date}} · {{description}} · {{amount}} · {{account}}",
+      "andMore": "e altri {{count}}"
+    },
+    "detect": {
+      "button": "Trova i miei stipendi",
+      "help": "Cerca tra gli accrediti dell'ultimo anno questo datore di lavoro, lo stipendio netto e la cadenza di pagamento.",
+      "searching": "Ricerca degli stipendi…",
+      "none": "Nessun accredito di stipendio trovato. Inserisci il datore di lavoro o il netto, oppure digita la descrizione del tuo estratto conto.",
+      "title": "Stipendi trovati",
+      "seen_one": "Visto {{count}} volta · {{frequency}} · di solito {{amount}}",
+      "seen_other": "Visto {{count}} volte · {{frequency}} · di solito {{amount}}",
+      "seenNoFrequency_one": "Visto {{count}} volta · di solito {{amount}}",
+      "seenNoFrequency_other": "Visto {{count}} volte · di solito {{amount}}",
+      "lastSeen": "Visto l'ultima volta il {{date}}",
+      "employerMatched": "Corrisponde al datore di lavoro",
+      "use": "Usa questo"
+    },
+    "paycheckStatus": {
+      "as_expected": "Come previsto",
+      "above": "{{amount}} in più",
+      "below": "{{amount}} in meno",
+      "missing": "Mancante"
+    },
+    "history": {
+      "title": "Stipendi: {{name}}",
+      "loadFailed": "Impossibile caricare gli stipendi.",
+      "actionFailed": "Impossibile salvare la modifica. Riprova.",
+      "empty": "Nessuno stipendio ancora abbinato. Aggiungi la descrizione che la tua banca mostra per questo stipendio.",
+      "expected": "Previsti {{amount}}",
+      "includesReimbursement": "Include un rimborso di {{amount}}",
+      "missingDetail": "Nessuno stipendio intorno a questo giorno di paga. Importa gli estratti conto più recenti o controlla la descrizione dell'estratto conto.",
+      "deposit": "{{amount}} su {{account}} · {{description}}",
+      "removeDeposit": "Non proviene da questa fonte di reddito",
+      "kind": "Tipo di pagamento",
+      "kindOption": {
+        "regular": "Stipendio regolare",
+        "bonus": "Premio",
+        "reimbursement": "Rimborso",
+        "other": "Altro"
+      },
+      "kindHelp": "Un premio, un rimborso o un altro pagamento conta come entrata, ma non viene confrontato con lo stipendio previsto e non cambia mai il calendario."
+    },
+    "deleteConfirm": {
+      "title": "Eliminare {{name}}?",
+      "body": "Vengono rimossi la ripartizione dell'accredito, le descrizioni dell'estratto conto e gli stipendi abbinati. Le transazioni restano."
+    }
   }
 }

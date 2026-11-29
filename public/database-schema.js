@@ -185,9 +185,9 @@ export const CREATE_TABLES = {
     )
   `,
 
-  // deposit_account_id: where the pay lands (NULL = an account the app does
-  // not track). match_pattern: description text that identifies the payroll
-  // deposit so received pay can be matched to scheduled paydays.
+  // deposit_account_id / match_pattern: the v2 single-account fields. Since
+  // v10 they are copied into income_source_splits / income_source_match_rules
+  // and no longer read. employer_name (v10) helps find the payroll deposits.
   INCOME_SOURCES: `
     CREATE TABLE IF NOT EXISTS income_sources (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -203,11 +203,76 @@ export const CREATE_TABLES = {
       notes TEXT,
       deposit_account_id INTEGER,
       match_pattern TEXT,
+      employer_name TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL,
       FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE,
       FOREIGN KEY (deposit_account_id) REFERENCES accounts (id) ON DELETE SET NULL
+    )
+  `,
+
+  // Version 10: how a paycheck is split by the employer's direct deposit.
+  // Rows apply in sort_order: 'fixed' takes value (currency units, capped at
+  // what is left), 'percent' takes value % of the net pay, and the one
+  // 'remainder' row gets the rest. account_id NULL = an account the app does
+  // not track (the money still counts as part of the paycheck).
+  INCOME_SOURCE_SPLITS: `
+    CREATE TABLE IF NOT EXISTS income_source_splits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      income_source_id INTEGER NOT NULL,
+      account_id INTEGER,
+      allocation TEXT CHECK(allocation IN ('fixed', 'percent', 'remainder')) NOT NULL,
+      value REAL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (income_source_id) REFERENCES income_sources (id) ON DELETE CASCADE,
+      FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE SET NULL
+    )
+  `,
+
+  // Version 10: the statement descriptions of an income source's deposits
+  // (normalized, merchant_rules semantics). A rule only looks at the source's
+  // tracked split accounts, or at every account when it has none.
+  INCOME_SOURCE_MATCH_RULES: `
+    CREATE TABLE IF NOT EXISTS income_source_match_rules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      income_source_id INTEGER NOT NULL,
+      pattern TEXT NOT NULL,
+      match_type TEXT CHECK(match_type IN ('exact', 'prefix', 'contains')) NOT NULL DEFAULT 'prefix',
+      enabled INTEGER NOT NULL DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (income_source_id) REFERENCES income_sources (id) ON DELETE CASCADE
+    )
+  `,
+
+  // Version 10: the deposits received from an income source. One transaction
+  // belongs to at most one source. Deposits of one paycheck (several split
+  // accounts, within a few days) share pay_date.
+  //   kind         'regular' the scheduled paycheck, 'bonus' extra pay
+  //                (keyword or off-cycle), 'reimbursement' / 'other' set by
+  //                the user
+  //   kind_source  'auto' re-derived on every match run, 'manual' the user's
+  //                choice and kept
+  //   match_source 'rule' found by a match rule (replaced on a re-run),
+  //                'manual' linked by the user (kept), 'excluded' the user
+  //                said it is not this source's deposit (kept; never counted
+  //                and never matched to this source again)
+  // The rows go with their transaction on delete and import undo (removed by
+  // the app: reopened databases run with foreign keys off).
+  INCOME_SOURCE_DEPOSITS: `
+    CREATE TABLE IF NOT EXISTS income_source_deposits (
+      transaction_id INTEGER PRIMARY KEY,
+      income_source_id INTEGER NOT NULL,
+      pay_date DATE NOT NULL,
+      kind TEXT CHECK(kind IN ('regular', 'bonus', 'reimbursement', 'other')) NOT NULL DEFAULT 'regular',
+      kind_source TEXT CHECK(kind_source IN ('auto', 'manual')) NOT NULL DEFAULT 'auto',
+      match_source TEXT CHECK(match_source IN ('rule', 'manual', 'excluded')) NOT NULL DEFAULT 'rule',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE CASCADE,
+      FOREIGN KEY (income_source_id) REFERENCES income_sources (id) ON DELETE CASCADE
     )
   `,
 
@@ -763,6 +828,10 @@ export const CREATE_INDEXES = [
   // Version 9: trip business expenses are read per trip.
   `CREATE INDEX IF NOT EXISTS idx_trip_expense_allocations_trip ON trip_expense_allocations(trip_id)`,
   `CREATE INDEX IF NOT EXISTS idx_trip_reimbursements_trip ON trip_reimbursements(trip_id)`,
+  // Version 10: income source splits, rules and deposits are read per source.
+  `CREATE INDEX IF NOT EXISTS idx_income_source_splits_source ON income_source_splits(income_source_id, sort_order)`,
+  `CREATE INDEX IF NOT EXISTS idx_income_source_match_rules_source ON income_source_match_rules(income_source_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_income_source_deposits_source ON income_source_deposits(income_source_id, pay_date)`,
 ];
 
 // Schema versioning — applied by runMigrations() in database-worker.js.
@@ -785,7 +854,7 @@ export const CREATE_INDEXES = [
 //   - { op: 'rehashTransactions' }                     recomputes legacy hashes
 //   - an UPDATE ... WHERE string is allowed too when it is a no-op on rerun
 //   - an INSERT INTO ... SELECT ... WHERE NOT EXISTS string likewise
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 export const MIGRATIONS = [
   {
     version: 1,
@@ -984,6 +1053,31 @@ export const MIGRATIONS = [
       { op: 'addColumn', table: 'trip_expense_allocations', column: 'reimbursement_id', ddl: 'reimbursement_id INTEGER' },
       // A business trip starts with business expenses (a no-op on rerun).
       `UPDATE trips SET expense_mode = 'business' WHERE trip_category = 'business' AND expense_mode = 'personal'`,
+    ],
+  },
+  {
+    version: 10,
+    statements: [
+      // Income sources: split direct deposit, statement descriptions and the
+      // deposits received, plus the employer name used to find them.
+      { op: 'addColumn', table: 'income_sources', column: 'employer_name', ddl: 'employer_name TEXT' },
+      CREATE_TABLES.INCOME_SOURCE_SPLITS,
+      CREATE_TABLES.INCOME_SOURCE_MATCH_RULES,
+      CREATE_TABLES.INCOME_SOURCE_DEPOSITS,
+      // The v2 single deposit account becomes the remainder split, and the v2
+      // match pattern a prefix rule (both no-ops on rerun). Accounts deleted
+      // while foreign keys were off would fail the FK check, so join them.
+      `INSERT INTO income_source_splits (income_source_id, account_id, allocation, value, sort_order)
+       SELECT s.id, s.deposit_account_id, 'remainder', NULL, 0
+         FROM income_sources s
+         JOIN accounts a ON a.id = s.deposit_account_id
+        WHERE NOT EXISTS (SELECT 1 FROM income_source_splits x WHERE x.income_source_id = s.id)
+          AND s.kind = 'recurring_salary'`,
+      `INSERT INTO income_source_match_rules (income_source_id, pattern, match_type)
+       SELECT s.id, UPPER(TRIM(s.match_pattern)), 'prefix'
+         FROM income_sources s
+        WHERE NOT EXISTS (SELECT 1 FROM income_source_match_rules r WHERE r.income_source_id = s.id)
+          AND s.match_pattern IS NOT NULL AND TRIM(s.match_pattern) != ''`,
     ],
   },
 ];

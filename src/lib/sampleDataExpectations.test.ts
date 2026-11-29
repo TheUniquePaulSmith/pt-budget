@@ -72,6 +72,17 @@ interface Expectations {
     deniedShare?: number;
     received?: number;
   }>;
+  incomeSources?: Array<{
+    id: number;
+    name: string;
+    pattern: string;
+    depositRows: number;
+    regularPaychecks: number;
+    depositAccountIds: number[];
+    bonusPaychecks: number;
+    bonusTotal: number;
+    received: number;
+  }>;
 }
 
 const repoRoot = path.resolve(__dirname, '..', '..');
@@ -385,5 +396,37 @@ describe.skipIf(skipReason !== null)(`sample-data expectations${skipReason ? ` (
     expect(funds.map((fund) => `${fund.entity_type}:${fund.entity_id}`).sort()).toEqual(
       manifest.budget.funds.map((fund) => `${fund.kind}:${fund.id}`).sort()
     );
+  });
+
+  it('income matching links every paycheck deposit across the split accounts and keeps the bonus apart', async () => {
+    const expected = manifest.incomeSources ?? [];
+    expect(expected.length).toBeGreaterThan(0);
+    await service.incomeSources.applyMatching();
+    const sources = await service.getIncomeSources();
+    const summaries = await service.incomeSources.getPaycheckSummaries(sources, manifest.window.referenceDate);
+    for (const source of expected) {
+      const linked = count(db, "SELECT COUNT(*) AS n FROM income_source_deposits WHERE income_source_id = ? AND match_source = 'rule'", source.id);
+      expect(linked, `${source.name} deposits`).toBe(source.depositRows);
+      const paychecks = await service.incomeSources.getPaychecks(sources.find((candidate) => candidate.id === source.id)!, manifest.window.referenceDate);
+      const received = paychecks.filter((paycheck) => paycheck.status !== 'missing');
+      expect(received.filter((paycheck) => paycheck.kind === 'regular').length, `${source.name} paychecks`).toBe(source.regularPaychecks);
+      expect(received.filter((paycheck) => paycheck.kind === 'bonus').length, `${source.name} bonuses`).toBe(source.bonusPaychecks);
+      const total = received.reduce((sum, paycheck) => sum + paycheck.received, 0);
+      expect(total, `${source.name} received`).toBeCloseTo(source.received, 2);
+      const accounts = [...new Set(received.filter((paycheck) => paycheck.kind === 'regular').flatMap((paycheck) => paycheck.deposits.map((deposit) => deposit.account_id)))].sort((a, b) => a - b);
+      expect(accounts, `${source.name} accounts`).toEqual(source.depositAccountIds);
+      // No payday is missed: the household is paid on schedule.
+      expect(summaries[source.id]?.missingCount, `${source.name} missed paydays`).toBe(0);
+    }
+    // The split salary: three deposits a payday, each regular paycheck as expected
+    // (the one carrying the trip reimbursement too, once that is taken out).
+    const split = expected.find((source) => source.depositAccountIds.length > 1)!;
+    const splitPaychecks = await service.incomeSources.getPaychecks(sources.find((candidate) => candidate.id === split.id)!, manifest.window.referenceDate);
+    const reimbursed = splitPaychecks.filter((paycheck) => paycheck.reimbursement > 0);
+    expect(reimbursed.length).toBe(manifest.trips.some((trip) => (trip.received ?? 0) > 0) ? 1 : 0);
+    for (const paycheck of reimbursed) expect(paycheck.status, `${paycheck.pay_date} with the reimbursement`).toBe('as_expected');
+    for (const paycheck of splitPaychecks.filter((candidate) => candidate.kind === 'regular' && candidate.status !== 'missing')) {
+      expect(paycheck.deposits.length, `${paycheck.pay_date} deposits`).toBe(3);
+    }
   });
 });

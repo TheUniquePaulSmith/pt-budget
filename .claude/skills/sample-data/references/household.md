@@ -40,7 +40,7 @@ Income (`type income` by sign):
 
 | Row | Account | Amount | When |
 |---|---|---|---|
-| `CEDAR VALLEY PAYROLL DIRECT DEP` | 1 | 2,480.00 per check, +3% each calendar year | every other Friday |
+| `CEDAR VALLEY PAYROLL DIRECT DEP` | 2, 4, 1 | 2,480.00 net per check, +3% each calendar year, split by direct deposit: 150 to 2, 6 % to 4, the rest to 1 (three rows a payday); the first paycheck after trip 3 also carries its reimbursement | every other Friday |
 | `PINE RIDGE HEALTH NETWORK PAYROLL` | 4 | 1,480.00 per check, +3%/yr | 1st and 15th |
 | `SUMMIT CAFE PAYROLL` | 6 | 96–188 | every other Thursday |
 | `FREELANCE COLLECTIVE …` | 1 | 435–595 (+95 in Dec) | odd months, 27th |
@@ -54,7 +54,6 @@ Transfers between tracked accounts (two rows each, paired by the classification 
 
 | Key | From → To | Amount | Days | Wording out / in |
 |---|---|---|---|---|
-| joint-funding | 1 → 4 | 300 | 2 | `ONLINE TRANSFER TO HOUSEHOLD JOINT` / `ONLINE TRANSFER FROM HOUSEHOLD CHECKING` |
 | savings | 1 → 2 | 400 | 5 | `ONLINE TRANSFER TO RAINY DAY SAVINGS` (rule 1) / `ONLINE TRANSFER FROM HOUSEHOLD CHECKING` |
 | allowance | 4 → 6 | 60 | 1 | `ZELLE TO RILEY PARKER` (rule 3) / `ZELLE FROM JORDAN PARKER` |
 | custodial | 1 → 7 | 50 | 15 | `TRANSFER TO SAM CUSTODIAL SAVINGS` / `TRANSFER FROM HOUSEHOLD CHECKING` |
@@ -106,8 +105,12 @@ Budget plans: plan 1 effective at the window's first month (baseline, every spen
 at ref−3 when the window has four or more months (Groceries 1,100, Dining Out 320 with
 `carry_mode = 'surplus'`, Travel 400, Home Improvement 300).
 
-Income sources: Avery biweekly, Jordan semi-monthly, Riley biweekly (`recurring_salary` with
-`deposit_account_id` and `match_pattern`), plus the `linked_account` source on Household Checking.
+Income sources: Avery biweekly, Jordan semi-monthly, Riley biweekly (`recurring_salary`, start date =
+the first payday in the window, `employer_name`), plus the `linked_account` source on Household Checking.
+Schema v10: `income_source_splits` (Avery 150 fixed to 2, 6 % to 4, remainder to 1; Jordan and Riley one
+remainder each) and `income_source_match_rules` (one prefix rule per salary). `income_source_deposits` is
+filled by the app's matching; `expectations.json` `incomeSources[]` lists what it must find (deposit rows,
+regular paychecks, deposit accounts, bonus paychecks and total, received).
 
 ## expectations.json
 

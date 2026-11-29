@@ -45,7 +45,8 @@
     "actualExpenses": "실제 지출",
     "fundContributions": "적립금 납입",
     "expectedIncome": "예상 수입",
-    "linkedIncome": "연결된 수입",
+    "receivedIncome": "받은 수입",
+    "extraIncome": "추가 급여",
     "categories": "카테고리",
     "categoriesTable": "예산 카테고리",
     "columnBudget": "예산",
@@ -161,6 +162,114 @@
     "frequencyLabel": "주기",
     "startDate": "시작일",
     "endDate": "종료일",
-    "saving": "저장 중..."
+    "saving": "저장 중...",
+    "employer": "고용주",
+    "employerHelp": "명세서에서 급여 입금을 찾는 데 도움이 돼요.",
+    "netPay": "1회 실수령액",
+    "netPayHelp": "실수령액: 계좌에 실제로 들어오는 금액이에요.",
+    "firstPayday": "첫 급여일",
+    "firstPaydayHelp": "지난 급여일 중 아무 날이나 입력하세요. 일정은 이 날부터 계산돼요.",
+    "saveFailed": "수입원을 저장하지 못했어요. 입력 항목을 확인하고 다시 시도하세요.",
+    "noRulesHint": "급여를 찾으려면 명세서 설명을 추가하세요.",
+    "lastPaycheck": "최근 급여 {{date}}: {{amount}}",
+    "noPaychecksYet": "아직 일치하는 급여가 없어요.",
+    "extraSummary_other": "추가 입금 {{count}}건({{amount}})",
+    "missingSummary_other": "급여가 들어오지 않은 급여일 {{count}}회",
+    "suggestion": "최근 급여 평균: {{amount}}",
+    "suggestionAction": "예상 급여 업데이트",
+    "paychecksTooltip": "급여",
+    "splits": {
+      "title": "급여 이체",
+      "help": "고용주가 각 급여를 계좌별로 나누는 방식이에요. 고정 금액과 비율이 이 순서대로 먼저 나뉘고, 나머지 계좌가 남은 금액을 받아요.",
+      "empty": "설정 안 됨: 모든 계좌에서 급여를 찾아요.",
+      "untracked": "이 앱에 없는 계좌",
+      "noAccount": "계좌 선택",
+      "allocation": "입금 방식",
+      "allocationOption": {
+        "fixed": "고정 금액",
+        "percent": "실수령액의 비율",
+        "remainder": "나머지"
+      },
+      "percent": "비율",
+      "remainderHint": "나머지를 받아요",
+      "moveUp": "위로 이동",
+      "moveDown": "아래로 이동",
+      "remove": "입금 계좌 삭제",
+      "add": "입금 계좌 추가",
+      "errors": {
+        "missingRemainder": "나머지를 받을 계좌를 하나 선택하세요.",
+        "multipleRemainders": "나머지는 한 계좌만 받을 수 있어요.",
+        "invalidFixed": "고정 금액은 0보다 커야 해요.",
+        "invalidPercent": "비율은 0보다 크고 100 이하여야 해요.",
+        "percentOver100": "비율 합계가 100을 넘어요.",
+        "missingAccount": "모든 줄에 계좌를 선택하세요."
+      },
+      "preview": "급여가 {{amount}}일 때:",
+      "previewPart": "{{amount}} → {{account}}",
+      "summaryFixed": "{{account}}에 {{amount}}",
+      "summaryPercent": "{{account}}에 {{percent}}",
+      "summaryRemainder": "나머지는 {{account}}에"
+    },
+    "rules": {
+      "title": "명세서에 표시되는 방식",
+      "help": "입금 내역의 설명이에요. 예: \"SYNOPSYS INC PAYROLL\". 끝에 붙은 참조 번호는 무시돼요.",
+      "empty": "아직 설명이 없어요. 이 수입의 급여를 찾을 수 없어요.",
+      "chip": "{{matchType}}: {{pattern}}",
+      "pattern": "명세서 설명",
+      "savedAs": "{{pattern}}(으)로 저장됨",
+      "matchType": "일치 방식",
+      "matchTypeOption": {
+        "prefix": "다음으로 시작",
+        "contains": "포함",
+        "exact": "정확히 일치"
+      },
+      "add": "설명 추가",
+      "checking": "확인 중…",
+      "noMatches": "아직 일치하는 입금이 없어요.",
+      "wouldMatch_other": "입금 {{count}}건과 일치",
+      "previewRow": "{{date}} · {{description}} · {{amount}} · {{account}}",
+      "andMore": "외 {{count}}건"
+    },
+    "detect": {
+      "button": "내 급여 찾기",
+      "help": "지난 1년간의 입금에서 이 고용주, 실수령액, 급여 주기를 찾아요.",
+      "searching": "급여를 찾는 중…",
+      "none": "급여 입금을 찾지 못했어요. 고용주나 실수령액을 입력하거나 명세서의 설명을 직접 입력하세요.",
+      "title": "찾은 급여",
+      "seen_other": "{{count}}회 확인 · {{frequency}} · 보통 {{amount}}",
+      "seenNoFrequency_other": "{{count}}회 확인 · 보통 {{amount}}",
+      "lastSeen": "마지막 확인 {{date}}",
+      "employerMatched": "고용주와 일치",
+      "use": "이것 사용"
+    },
+    "paycheckStatus": {
+      "as_expected": "예상대로",
+      "above": "{{amount}} 많음",
+      "below": "{{amount}} 적음",
+      "missing": "누락"
+    },
+    "history": {
+      "title": "급여: {{name}}",
+      "loadFailed": "급여를 불러오지 못했어요.",
+      "actionFailed": "변경 사항을 저장하지 못했어요. 다시 시도해 주세요.",
+      "empty": "아직 일치하는 급여가 없어요. 은행이 이 급여에 표시하는 설명을 추가하세요.",
+      "expected": "예상 {{amount}}",
+      "includesReimbursement": "환급금 {{amount}} 포함",
+      "missingDetail": "이 급여일 전후로 급여가 없어요. 최신 명세서를 가져오거나 명세서 설명을 확인하세요.",
+      "deposit": "{{account}}에 {{amount}} · {{description}}",
+      "removeDeposit": "이 수입원의 입금이 아님",
+      "kind": "급여 종류",
+      "kindOption": {
+        "regular": "일반 급여",
+        "bonus": "보너스",
+        "reimbursement": "환급금",
+        "other": "기타"
+      },
+      "kindHelp": "보너스, 환급금 또는 기타 입금은 수입으로 집계되지만 예상 급여와 비교하지 않으며 일정도 바꾸지 않아요."
+    },
+    "deleteConfirm": {
+      "title": "{{name}}을(를) 삭제할까요?",
+      "body": "급여 이체 분배, 명세서 설명, 일치한 급여가 삭제돼요. 거래는 그대로 남아요."
+    }
   }
 }

@@ -10,6 +10,7 @@ import { asCarryStatus, currentMonthKey, periodMonthBounds } from '@/lib/budgetC
 import { logger } from '@/lib/logging';
 import type { BudgetFundStatus, BudgetStatusWithCarry } from '@/types/budgetCarry';
 import type { BudgetPeriod, BudgetPlanWithCategories, BudgetStatus, IncomeSource } from '@/types/database';
+import type { IncomeSourcePaycheckSummary } from '@/types/incomeSources';
 
 import { BudgetFundsCard } from './BudgetFundsCard';
 import { BudgetHistoryList } from './BudgetHistoryList';
@@ -44,12 +45,21 @@ export default function BudgetPage() {
     addIncomeSource,
     updateIncomeSource,
     deleteIncomeSource,
+    syncIncomeDeposits,
+    getIncomePaychecks,
+    getIncomePaycheckSummaries,
+    previewIncomeMatches,
+    detectPayroll,
+    setIncomePaycheckKind,
+    excludeIncomeDeposit,
+    updateIncomeSourceAmount,
   } = useBudgetPageSlice();
   const { getFundStatus } = useBudgetFundsSlice();
   const [period, setPeriod] = useState<BudgetPeriod>({ type: 'month', key: currentMonthKey() });
   const [status, setStatus] = useState<BudgetStatusWithCarry | null>(null);
   const [plans, setPlans] = useState<BudgetPlanWithCategories[]>([]);
   const [incomeSources, setIncomeSources] = useState<IncomeSource[]>([]);
+  const [paycheckSummaries, setPaycheckSummaries] = useState<Record<number, IncomeSourcePaycheckSummary>>({});
   const [history, setHistory] = useState<BudgetStatus[]>([]);
   const [funds, setFunds] = useState<BudgetFundStatus[]>([]);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -61,19 +71,40 @@ export default function BudgetPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    // Once the page has its figures, paychecks are linked to their sources, so
+    // rows edited, imported or deleted since the last visit are matched. It
+    // runs after the load (the page and its plan editor never wait on it);
+    // nothing changed (the usual case) writes nothing, and when links changed
+    // the income figures are read again.
+    const sync = () => syncIncomeDeposits().catch((error) => {
+      log.warn('Failed to match income deposits', { operation: 'syncIncomeDeposits', error });
+      return false;
+    });
+    const loadIncome = async (sources: IncomeSource[]) => {
+      const summaries = await getIncomePaycheckSummaries(sources);
+      if (!cancelled) setPaycheckSummaries(summaries);
+    };
     Promise.all([
       getBudgetStatus(period),
       getBudgetPlans(),
       getIncomeSources(),
       Promise.all(historyPeriods.map((historyPeriod) => getBudgetStatus(historyPeriod))),
       getFundStatus(fundsAsOfMonth),
-    ]).then(([nextStatus, nextPlans, nextSources, nextHistory, nextFunds]) => {
+    ]).then(async ([nextStatus, nextPlans, nextSources, nextHistory, nextFunds]) => {
       if (cancelled) return;
       setStatus(asCarryStatus(nextStatus));
       setPlans(nextPlans);
       setIncomeSources(nextSources);
       setHistory(nextHistory);
       setFunds(nextFunds);
+      setLoading(false);
+      // Only the status panel shows income; the history list is spending.
+      if (await sync()) {
+        const refreshedStatus = await getBudgetStatus(period);
+        if (cancelled) return;
+        setStatus(asCarryStatus(refreshedStatus));
+      }
+      await loadIncome(nextSources);
     }).catch((error) => {
       log.error('Failed to load budget page', { operation: 'loadBudgetPage', error });
     }).finally(() => {
@@ -82,7 +113,7 @@ export default function BudgetPage() {
     return () => {
       cancelled = true;
     };
-  }, [budgetVersion, transactionVersion, period, fundsAsOfMonth, getBudgetPlans, getBudgetStatus, getFundStatus, getIncomeSources, historyPeriods]);
+  }, [budgetVersion, transactionVersion, period, fundsAsOfMonth, getBudgetPlans, getBudgetStatus, getFundStatus, getIncomePaycheckSummaries, getIncomeSources, historyPeriods, syncIncomeDeposits]);
 
   return (
     <Box sx={{ flexGrow: 1, p: { xs: 2, sm: 3 } }}>
@@ -106,9 +137,16 @@ export default function BudgetPage() {
                 accounts={accounts}
                 users={users}
                 sources={incomeSources}
+                summaries={paycheckSummaries}
                 onAdd={async (input) => { await addIncomeSource(input); }}
                 onUpdate={async (id, input) => { await updateIncomeSource(id, input); }}
                 onDelete={async (id) => { await deleteIncomeSource(id); }}
+                onUpdateAmount={updateIncomeSourceAmount}
+                previewMatches={previewIncomeMatches}
+                detectPayroll={detectPayroll}
+                getPaychecks={getIncomePaychecks}
+                setPaycheckKind={setIncomePaycheckKind}
+                excludeDeposit={excludeIncomeDeposit}
               />
             </Stack>
           </Box>

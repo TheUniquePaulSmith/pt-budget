@@ -50,7 +50,7 @@ test('@smoke upgrades a schema v1 archive to the current schema without losing r
 
   // Opening an older database runs the pending migrations before the app
   // reports Connected, so the version is already current here.
-  expect(await runQueryAndReadFirstCell(page, 'SELECT user_version FROM pragma_user_version')).toBe('9');
+  expect(await runQueryAndReadFirstCell(page, 'SELECT user_version FROM pragma_user_version')).toBe('10');
 
   // Version 8: how far each account's data is complete, and the posting grace.
   expect(
@@ -276,7 +276,7 @@ test('upgrades a schema v2 archive to the current version, keeping rows and addi
   test.skip(!fs.existsSync(V2_ARCHIVE_PATH), 'v2 baseline archive not captured (see tests/e2e-tools)');
   await loadArchiveAndUnlock(page, V2_ARCHIVE_PATH);
 
-  expect(await runQueryAndReadFirstCell(page, 'SELECT user_version FROM pragma_user_version')).toBe('9');
+  expect(await runQueryAndReadFirstCell(page, 'SELECT user_version FROM pragma_user_version')).toBe('10');
   // A v2 database already has import_batches; version 7 only adds its three columns.
   expect(
     await runQueryAndReadFirstCell(
@@ -289,6 +289,30 @@ test('upgrades a schema v2 archive to the current version, keeping rows and addi
     await runQueryAndReadFirstCell(
       page,
       "SELECT (SELECT COUNT(*) FROM account_data_checkpoints WHERE through_source = 'backfill') = (SELECT COUNT(*) FROM (SELECT DISTINCT t.import_batch_id, t.account_id FROM transactions t JOIN import_batches b ON b.id = t.import_batch_id JOIN accounts a ON a.id = t.account_id))"
+    )
+  ).toBe('1');
+  // Version 10: income source splits, rules and deposits; every salary source
+  // with a v2 deposit account gets it as its remainder split, and every v2
+  // match pattern becomes a rule.
+  expect(
+    await runQueryAndReadFirstCell(
+      page,
+      "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('income_source_splits', 'income_source_match_rules', 'income_source_deposits')"
+    )
+  ).toBe('3');
+  expect(
+    await runQueryAndReadFirstCell(page, "SELECT COUNT(*) FROM pragma_table_info('income_sources') WHERE name = 'employer_name'")
+  ).toBe('1');
+  expect(
+    await runQueryAndReadFirstCell(
+      page,
+      "SELECT (SELECT COUNT(*) FROM income_source_splits WHERE allocation = 'remainder') = (SELECT COUNT(*) FROM income_sources s JOIN accounts a ON a.id = s.deposit_account_id WHERE s.kind = 'recurring_salary')"
+    )
+  ).toBe('1');
+  expect(
+    await runQueryAndReadFirstCell(
+      page,
+      "SELECT (SELECT COUNT(*) FROM income_source_match_rules) = (SELECT COUNT(*) FROM income_sources WHERE TRIM(COALESCE(match_pattern, '')) != '')"
     )
   ).toBe('1');
 

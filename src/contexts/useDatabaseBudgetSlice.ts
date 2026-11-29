@@ -1,15 +1,28 @@
 "use client";
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 
 import type { DatabaseService } from '../lib/databaseService';
+import { logger } from '../lib/logging';
+import type { IncomeSourceSaveInput } from '../lib/databaseServiceIncomeSources';
 import type {
   BudgetCarryMode,
   BudgetPeriod,
   BudgetPlanWithCategories,
   BudgetStatus,
+  IncomeDepositKind,
   IncomeSource,
+  IncomeSourceMatchRuleInput,
 } from '../types/database';
+import type {
+  DetectedPayroll,
+  DetectPayrollOptions,
+  IncomeDepositRow,
+  IncomePaycheck,
+  IncomeSourcePaycheckSummary,
+} from '../types/incomeSources';
+
+const log = logger.child({ component: 'BudgetSlice' });
 
 export interface BudgetPlanInput {
   effectiveMonth: string;
@@ -23,10 +36,14 @@ export interface BudgetPlanInput {
   }>;
 }
 
-export type IncomeSourceInput = Omit<
-  IncomeSource,
-  'id' | 'created_at' | 'updated_at' | 'account_name'
->;
+/** A source with its direct-deposit split and statement descriptions (schema v10). */
+export type IncomeSourceInput = IncomeSourceSaveInput;
+
+export interface IncomeMatchPreviewInput {
+  rules: IncomeSourceMatchRuleInput[];
+  accountIds?: number[];
+  sourceId?: number | null;
+}
 
 export interface DatabaseBudgetSlice {
   getBudgetPlans: () => Promise<BudgetPlanWithCategories[]>;
@@ -38,6 +55,20 @@ export interface DatabaseBudgetSlice {
   addIncomeSource: (input: IncomeSourceInput) => Promise<number>;
   updateIncomeSource: (id: number, input: IncomeSourceInput) => Promise<void>;
   deleteIncomeSource: (id: number) => Promise<void>;
+  /**
+   * Links income rows to the salary sources (idempotent). The Budget page runs
+   * it before it reads its figures, so edited, imported and deleted rows are
+   * reflected; saving a source runs it too.
+   */
+  /** Resolves true when links changed (the page then reloads its income figures). */
+  syncIncomeDeposits: () => Promise<boolean>;
+  getIncomePaychecks: (source: IncomeSource) => Promise<IncomePaycheck[]>;
+  getIncomePaycheckSummaries: (sources: IncomeSource[]) => Promise<Record<number, IncomeSourcePaycheckSummary>>;
+  previewIncomeMatches: (input: IncomeMatchPreviewInput) => Promise<IncomeDepositRow[]>;
+  detectPayroll: (options: DetectPayrollOptions & { sourceId?: number | null }) => Promise<DetectedPayroll[]>;
+  setIncomePaycheckKind: (sourceId: number, payDate: string, fromKind: IncomeDepositKind, toKind: IncomeDepositKind) => Promise<void>;
+  excludeIncomeDeposit: (transactionId: number) => Promise<void>;
+  updateIncomeSourceAmount: (id: number, amount: number) => Promise<void>;
 }
 
 type BudgetService = Pick<
@@ -51,6 +82,7 @@ type BudgetService = Pick<
   | 'addIncomeSource'
   | 'updateIncomeSource'
   | 'deleteIncomeSource'
+  | 'incomeSources'
 >;
 
 interface UseDatabaseBudgetSliceOptions {
@@ -108,26 +140,97 @@ export function useDatabaseBudgetSlice({
     [requireService]
   );
 
+  // Re-matches after a source changed. The change itself is saved by then, so
+  // a failure here is logged, not reported as a failed save (which would
+  // invite a duplicate); the Budget page matches again on its next load.
+  const rematchAfterSave = useCallback(async (operation: string) => {
+    try {
+      await requireService().incomeSources.applyMatching();
+    } catch (error) {
+      log.warn('Matching income deposits after a save failed', { operation, error });
+    }
+  }, [requireService]);
+
   const addIncomeSource = useCallback(
     async (input: IncomeSourceInput): Promise<number> => {
       const id = await requireService().addIncomeSource(input);
+      await rematchAfterSave('addIncomeSource');
       await refreshBudgets();
       return id;
     },
-    [refreshBudgets, requireService]
+    [refreshBudgets, rematchAfterSave, requireService]
   );
 
   const updateIncomeSource = useCallback(
     async (id: number, input: IncomeSourceInput): Promise<void> => {
       await requireService().updateIncomeSource(id, input);
+      await rematchAfterSave('updateIncomeSource');
       await refreshBudgets();
     },
-    [refreshBudgets, requireService]
+    [refreshBudgets, rematchAfterSave, requireService]
   );
 
   const deleteIncomeSource = useCallback(
     async (id: number): Promise<void> => {
       await requireService().deleteIncomeSource(id);
+      // The deposits it held may belong to another source.
+      await rematchAfterSave('deleteIncomeSource');
+      await refreshBudgets();
+    },
+    [refreshBudgets, rematchAfterSave, requireService]
+  );
+
+  // Calls while a run is in flight share it, so each caller learns whether
+  // links changed (a page effect that runs twice must not miss the change).
+  const syncInFlight = useRef<Promise<boolean> | null>(null);
+  const syncIncomeDeposits = useCallback((): Promise<boolean> => {
+    if (!syncInFlight.current) {
+      syncInFlight.current = requireService().incomeSources.applyMatching()
+        .then((summary) => summary.changed > 0)
+        .finally(() => { syncInFlight.current = null; });
+    }
+    return syncInFlight.current;
+  }, [requireService]);
+
+  const getIncomePaychecks = useCallback(
+    async (source: IncomeSource): Promise<IncomePaycheck[]> => requireService().incomeSources.getPaychecks(source),
+    [requireService]
+  );
+
+  const getIncomePaycheckSummaries = useCallback(
+    async (sources: IncomeSource[]) => requireService().incomeSources.getPaycheckSummaries(sources),
+    [requireService]
+  );
+
+  const previewIncomeMatches = useCallback(
+    async (input: IncomeMatchPreviewInput) => requireService().incomeSources.previewMatches(input),
+    [requireService]
+  );
+
+  const detectPayroll = useCallback(
+    async (options: DetectPayrollOptions & { sourceId?: number | null }) => requireService().incomeSources.detectPayroll(options),
+    [requireService]
+  );
+
+  const setIncomePaycheckKind = useCallback(
+    async (sourceId: number, payDate: string, fromKind: IncomeDepositKind, toKind: IncomeDepositKind): Promise<void> => {
+      await requireService().incomeSources.setPaycheckKind(sourceId, payDate, fromKind, toKind);
+      await refreshBudgets();
+    },
+    [refreshBudgets, requireService]
+  );
+
+  const excludeIncomeDeposit = useCallback(
+    async (transactionId: number): Promise<void> => {
+      await requireService().incomeSources.excludeDeposit(transactionId);
+      await refreshBudgets();
+    },
+    [refreshBudgets, requireService]
+  );
+
+  const updateIncomeSourceAmount = useCallback(
+    async (id: number, amount: number): Promise<void> => {
+      await requireService().incomeSources.updateAmount(id, amount);
       await refreshBudgets();
     },
     [refreshBudgets, requireService]
@@ -144,17 +247,33 @@ export function useDatabaseBudgetSlice({
       addIncomeSource,
       updateIncomeSource,
       deleteIncomeSource,
+      syncIncomeDeposits,
+      getIncomePaychecks,
+      getIncomePaycheckSummaries,
+      previewIncomeMatches,
+      detectPayroll,
+      setIncomePaycheckKind,
+      excludeIncomeDeposit,
+      updateIncomeSourceAmount,
     }),
     [
       addIncomeSource,
       deleteBudgetPlan,
       deleteIncomeSource,
+      detectPayroll,
+      excludeIncomeDeposit,
       getBudgetPlans,
       getBudgetStatus,
       getEffectiveBudgetPlan,
+      getIncomePaycheckSummaries,
+      getIncomePaychecks,
       getIncomeSources,
+      previewIncomeMatches,
       saveBudgetPlan,
+      setIncomePaycheckKind,
+      syncIncomeDeposits,
       updateIncomeSource,
+      updateIncomeSourceAmount,
     ]
   );
 }

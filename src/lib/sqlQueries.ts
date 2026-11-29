@@ -21,6 +21,7 @@ export { LOAN_QUERIES } from './sqlQueriesLoans';
 export { EXCHANGE_RATE_QUERIES } from './sqlQueriesPreferences';
 export { IMPORT_QUERIES } from './sqlQueriesImports';
 export { TRIP_EXPENSE_QUERIES } from './sqlQueriesTripExpenses';
+export { INCOME_SOURCE_QUERIES } from './sqlQueriesIncomeSources';
 
 // Transaction Queries
 export const TRANSACTION_QUERIES = {
@@ -472,39 +473,31 @@ export const BUDGET_PLAN_QUERIES = {
     WHERE ${spendingRowsPredicate()} AND t.date BETWEEN ? AND ?
     GROUP BY strftime('%Y-%m', t.date), t.category_id
   `,
+  /**
+   * Income received from the active income sources by month (schema v10):
+   * deposits linked to a salary source plus income rows on a linked account,
+   * each row once. `extra` is the part that is not regular pay.
+   */
   ACTUAL_INCOME_LINKED_BY_MONTH: `
     SELECT
-      strftime('%Y-%m', t.date) as month,
-      SUM(${incomeExpr()}) as total
+      strftime('%Y-%m', t.date) AS month,
+      SUM(${incomeExpr()}) AS total,
+      SUM(CASE WHEN d.kind IS NOT NULL AND d.kind != 'regular' THEN ${incomeExpr()} ELSE 0 END) AS extra
     FROM transactions t
-    JOIN accounts a ON a.id = t.account_id
-    JOIN income_sources src ON src.kind = 'linked_account' AND src.account_id = t.account_id AND src.is_active = 1
+    LEFT JOIN income_source_deposits d
+      ON d.transaction_id = t.id
+     AND d.match_source != 'excluded'
+     AND EXISTS (SELECT 1 FROM income_sources s WHERE s.id = d.income_source_id AND s.is_active = 1)
     WHERE t.type = 'income' AND t.is_excluded = 0 AND t.date BETWEEN ? AND ?
+      AND (
+        d.transaction_id IS NOT NULL
+        OR EXISTS (
+          SELECT 1 FROM income_sources src
+          WHERE src.kind = 'linked_account' AND src.account_id = t.account_id AND src.is_active = 1
+        )
+      )
     GROUP BY strftime('%Y-%m', t.date)
   `,
-};
-
-export const INCOME_SOURCE_QUERIES = {
-  GET_ALL: `
-    SELECT src.*, a.name as account_name, source_user.display_name as user_display_name, owner_user.display_name as owner_display_name
-    FROM income_sources src
-    LEFT JOIN accounts a ON src.account_id = a.id
-    LEFT JOIN users source_user ON src.user_id = source_user.id
-    LEFT JOIN users owner_user ON a.owner_user_id = owner_user.id
-    ORDER BY src.is_active DESC, src.name
-  `,
-  CREATE: `
-    INSERT INTO income_sources (name, kind, user_id, account_id, amount, frequency, start_date, end_date, is_active, notes)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    RETURNING id
-  `,
-  UPDATE: `
-    UPDATE income_sources
-    SET name = ?, kind = ?, user_id = ?, account_id = ?, amount = ?, frequency = ?, start_date = ?, end_date = ?, is_active = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
-    WHERE id = ?
-  `,
-  DELETE: `DELETE FROM income_sources WHERE id = ?`,
-  SET_ACTIVE: `UPDATE income_sources SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
 };
 
 // Project Queries
@@ -978,7 +971,9 @@ export const SAMPLE_DATA_QUERIES = {
   INSERT_TRIP_REIMBURSEMENT: `INSERT OR REPLACE INTO trip_reimbursements (id, trip_id, amount, received_date, transaction_id, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
   INSERT_BUDGET_PLAN: `INSERT OR REPLACE INTO budget_plans (id, effective_month, total_amount, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
   INSERT_BUDGET_PLAN_CATEGORY: `INSERT OR REPLACE INTO budget_plan_categories (id, plan_id, category_id, amount, carry_mode, carry_reset, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  INSERT_INCOME_SOURCE: `INSERT OR REPLACE INTO income_sources (id, name, kind, user_id, account_id, amount, frequency, start_date, end_date, is_active, notes, deposit_account_id, match_pattern, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  INSERT_INCOME_SOURCE: `INSERT OR REPLACE INTO income_sources (id, name, kind, user_id, account_id, amount, frequency, start_date, end_date, is_active, notes, deposit_account_id, match_pattern, employer_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  INSERT_INCOME_SOURCE_SPLIT: `INSERT OR REPLACE INTO income_source_splits (id, income_source_id, account_id, allocation, value, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  INSERT_INCOME_SOURCE_MATCH_RULE: `INSERT OR REPLACE INTO income_source_match_rules (id, income_source_id, pattern, match_type, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
   // Schema v4/v5 feature tables: the scans derive the rest (loan_payments,
   // recurring_series, transfer pairing) from these seeds and the transactions.
   INSERT_LOAN: `INSERT OR REPLACE INTO loans (id, name, loan_type, status, owner_user_id, project_id, account_id, lender, opened_date, original_principal, interest_rate, term_months, expected_payment, payment_due_day, first_payment_date, allows_full_payoff, prepayment_terms, promo_end_date, deferred_interest_rate, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

@@ -125,7 +125,13 @@ export function BudgetStatusPanel({ status, loading }: BudgetStatusPanelProps) {
           </Box>
         )}
         <Box flex={1} minWidth={120}><Typography variant="caption">{t('statusPanel.expectedIncome')}</Typography><Typography fontWeight={700}>{formatCurrency(status.expectedIncome)}</Typography></Box>
-        <Box flex={1} minWidth={120}><Typography variant="caption">{t('statusPanel.linkedIncome')}</Typography><Typography fontWeight={700}>{formatCurrency(status.actualLinkedIncome)}</Typography></Box>
+        <Box flex={1} minWidth={120} data-testid="budget-received-income"><Typography variant="caption">{t('statusPanel.receivedIncome')}</Typography><Typography fontWeight={700}>{formatCurrency(status.actualLinkedIncome)}</Typography></Box>
+        {(status.extraIncome ?? 0) > 0 && (
+          <Box flex={1} minWidth={120} data-testid="budget-extra-income">
+            <Typography variant="caption">{t('statusPanel.extraIncome')}</Typography>
+            <Typography fontWeight={700}>{formatCurrency(status.extraIncome)}</Typography>
+          </Box>
+        )}
       </Stack>
 
       {hasBudget && status.categories.length > 0 && (

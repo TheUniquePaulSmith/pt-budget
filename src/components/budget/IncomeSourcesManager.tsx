@@ -1,23 +1,56 @@
 'use client';
 
 import { useState } from 'react';
-import { Add, Delete, Edit } from '@mui/icons-material';
-import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, IconButton, InputLabel, MenuItem, Paper, Select, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material';
+import { Add, Delete, Edit, ReceiptLong } from '@mui/icons-material';
+import {
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  IconButton,
+  Paper,
+  Stack,
+  Tooltip,
+  Typography,
+} from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
-import AccountOptionContent from '@/components/accounts/AccountOptionContent';
 import { useAccountLabels } from '@/components/accounts/useAccountLabels';
 import { useFormatters } from '@/contexts/useFormatters';
+import type { IncomeMatchPreviewInput, IncomeSourceInput } from '@/contexts/useDatabaseBudgetSlice';
 import { accountLabelText } from '@/lib/accountLabels';
-import type { Account, IncomeSource, User } from '@/types/database';
+import { orderedSplits } from '@/lib/incomeMatching';
+import type { Account, IncomeDepositKind, IncomeSource, User } from '@/types/database';
+import type {
+  DetectedPayroll,
+  DetectPayrollOptions,
+  IncomeDepositRow,
+  IncomePaycheck,
+  IncomeSourcePaycheckSummary,
+} from '@/types/incomeSources';
+
+import { IncomeSourceDialog } from './IncomeSourceDialog';
+import { PaycheckHistoryDialog } from './PaycheckHistoryDialog';
+import { PaycheckStatusChip } from './PaycheckStatusChip';
 
 interface IncomeSourcesManagerProps {
   accounts: Account[];
   users: User[];
   sources: IncomeSource[];
-  onAdd: (input: Omit<IncomeSource, 'id' | 'created_at' | 'updated_at' | 'account_name'>) => Promise<void>;
-  onUpdate: (id: number, input: Omit<IncomeSource, 'id' | 'created_at' | 'updated_at' | 'account_name'>) => Promise<void>;
+  summaries: Record<number, IncomeSourcePaycheckSummary>;
+  onAdd: (input: IncomeSourceInput) => Promise<void>;
+  onUpdate: (id: number, input: IncomeSourceInput) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
+  onUpdateAmount: (id: number, amount: number) => Promise<void>;
+  previewMatches: (input: IncomeMatchPreviewInput) => Promise<IncomeDepositRow[]>;
+  detectPayroll: (options: DetectPayrollOptions & { sourceId?: number | null }) => Promise<DetectedPayroll[]>;
+  getPaychecks: (source: IncomeSource) => Promise<IncomePaycheck[]>;
+  setPaycheckKind: (sourceId: number, payDate: string, fromKind: IncomeDepositKind, toKind: IncomeDepositKind) => Promise<void>;
+  excludeDeposit: (transactionId: number) => Promise<void>;
 }
 
 const FREQUENCIES = ['weekly', 'biweekly', 'semi_monthly', 'monthly'] as const;
@@ -44,111 +77,116 @@ function monthlyEquivalent(source: IncomeSource) {
   }
 }
 
-export function IncomeSourcesManager({ accounts, users, sources, onAdd, onUpdate, onDelete }: IncomeSourcesManagerProps) {
+export function IncomeSourcesManager({
+  accounts,
+  users,
+  sources,
+  summaries,
+  onAdd,
+  onUpdate,
+  onDelete,
+  onUpdateAmount,
+  previewMatches,
+  detectPayroll,
+  getPaychecks,
+  setPaycheckKind,
+  excludeDeposit,
+}: IncomeSourcesManagerProps) {
   const { t } = useTranslation(['budget', 'common']);
   const accountLabels = useAccountLabels(accounts, users);
   // Income-source amounts are in the default currency.
-  const { money } = useFormatters();
+  const { money, date } = useFormatters();
   const formatCurrency = (value: number | null | undefined) => (value == null ? t('incomeSources.notSet') : money(value));
   const frequencyWord = (frequency: IncomeSource['frequency'] | undefined, fallback?: Frequency) => {
     const key = isFrequency(frequency) ? frequency : fallback;
     return key ? t(`incomeSources.frequency.${key}`) : '';
   };
 
-  const [open, setOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [editingSource, setEditingSource] = useState<IncomeSource | null>(null);
-  const [kind, setKind] = useState<IncomeSource['kind']>('recurring_salary');
-  const [name, setName] = useState('');
-  const [accountId, setAccountId] = useState<number | ''>('');
-  const [userId, setUserId] = useState<number | ''>('');
-  const [amount, setAmount] = useState('');
-  const [frequency, setFrequency] = useState<IncomeSource['frequency']>('monthly');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [isActive, setIsActive] = useState(true);
-  const [notes, setNotes] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [historySource, setHistorySource] = useState<IncomeSource | null>(null);
+  const [deletingSource, setDeletingSource] = useState<IncomeSource | null>(null);
 
-  const resetForm = () => {
-    setEditingSource(null);
-    setKind('recurring_salary');
-    setName('');
-    setAccountId('');
-    setUserId('');
-    setAmount('');
-    setFrequency('monthly');
-    setStartDate('');
-    setEndDate('');
-    setIsActive(true);
-    setNotes('');
+  const splitAccount = (accountId: number | null) => (
+    accountId == null
+      ? t('incomeSources.splits.untracked')
+      : accountLabelText(accountLabels, accountId, '') || t('incomeSources.unknownAccount')
+  );
+
+  const renderSalaryDetails = (source: IncomeSource) => {
+    const summary = summaries[source.id];
+    const splits = orderedSplits(source.splits ?? []);
+    const hasRules = (source.match_rules ?? []).some((rule) => rule.enabled);
+    return (
+      <Stack spacing={0.5}>
+        <Typography variant="body2" color="text.secondary">
+          {t('incomeSources.summary', {
+            amount: formatCurrency(source.amount),
+            frequency: frequencyWord(source.frequency),
+            monthly: formatCurrency(monthlyEquivalent(source)),
+          })}
+        </Typography>
+        {splits.length > 0 && (
+          <Stack direction="row" spacing={0.5} useFlexGap flexWrap="wrap" data-testid="income-source-splits">
+            {splits.map((split) => (
+              <Chip
+                key={`${split.sort_order}:${split.account_id}`}
+                size="small"
+                variant="outlined"
+                label={split.allocation === 'fixed'
+                  ? t('incomeSources.splits.summaryFixed', { amount: money(Number(split.value)), account: splitAccount(split.account_id) })
+                  : split.allocation === 'percent'
+                    ? t('incomeSources.splits.summaryPercent', { percent: split.value, account: splitAccount(split.account_id) })
+                    : t('incomeSources.splits.summaryRemainder', { account: splitAccount(split.account_id) })}
+              />
+            ))}
+          </Stack>
+        )}
+        {!hasRules ? (
+          <Typography variant="body2" color="text.secondary">{t('incomeSources.noRulesHint')}</Typography>
+        ) : summary?.last ? (
+          <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
+            <Typography variant="body2" color="text.secondary">
+              {t('incomeSources.lastPaycheck', { date: date(summary.last.pay_date), amount: money(summary.last.received) })}
+            </Typography>
+            <PaycheckStatusChip paycheck={summary.last} />
+          </Stack>
+        ) : (
+          <Typography variant="body2" color="text.secondary">{t('incomeSources.noPaychecksYet')}</Typography>
+        )}
+        {summary && summary.extraCount > 0 && (
+          <Typography variant="body2" color="text.secondary">
+            {t('incomeSources.extraSummary', { count: summary.extraCount, amount: money(summary.extraTotal) })}
+          </Typography>
+        )}
+        {summary && summary.missingCount > 0 && (
+          <Typography variant="body2" color="warning.main">
+            {t('incomeSources.missingSummary', { count: summary.missingCount })}
+          </Typography>
+        )}
+        {summary?.suggestedAmount != null && (
+          <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap" data-testid="income-source-suggestion">
+            <Typography variant="body2" color="info.main">
+              {t('incomeSources.suggestion', { amount: money(summary.suggestedAmount) })}
+            </Typography>
+            <Button size="small" onClick={() => { void onUpdateAmount(source.id, summary.suggestedAmount!); }}>
+              {t('incomeSources.suggestionAction')}
+            </Button>
+          </Stack>
+        )}
+      </Stack>
+    );
   };
-
-  const openForAdd = () => {
-    resetForm();
-    setOpen(true);
-  };
-
-  const openForEdit = (source: IncomeSource) => {
-    setEditingSource(source);
-    setKind(source.kind);
-    setName(source.name);
-    setAccountId(source.account_id ?? '');
-    setUserId(source.user_id ?? '');
-    setAmount(source.amount == null ? '' : String(source.amount));
-    setFrequency(source.frequency ?? 'monthly');
-    setStartDate(source.start_date ?? '');
-    setEndDate(source.end_date ?? '');
-    setIsActive(source.is_active === 1);
-    setNotes(source.notes ?? '');
-    setOpen(true);
-  };
-
-  const closeDialog = () => {
-    setOpen(false);
-    resetForm();
-  };
-
-  const buildInput = (): Omit<IncomeSource, 'id' | 'created_at' | 'updated_at' | 'account_name'> => ({
-      name,
-      kind,
-      user_id: userId === '' ? null : Number(userId),
-      account_id: kind === 'linked_account' ? Number(accountId) : null,
-      amount: amount ? Number(amount) : null,
-      frequency: amount ? frequency : null,
-      start_date: startDate || null,
-      end_date: endDate || null,
-      is_active: isActive ? 1 : 0,
-      notes: notes || null,
-  });
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      const input = buildInput();
-      if (editingSource) {
-        await onUpdate(editingSource.id, input);
-      } else {
-        await onAdd(input);
-      }
-      closeDialog();
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const frequencyOptions = FREQUENCIES.map((value) => (
-    <MenuItem key={value} value={value}>{t(`incomeSources.frequencyOption.${value}`)}</MenuItem>
-  ));
 
   return (
     <Paper sx={{ p: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, mb: 2 }}>
         <Typography variant="h6">{t('incomeSources.title')}</Typography>
-        <Button size="small" startIcon={<Add />} onClick={openForAdd}>{t('common:actions.add')}</Button>
+        <Button size="small" startIcon={<Add />} onClick={() => { setEditingSource(null); setDialogOpen(true); }}>{t('common:actions.add')}</Button>
       </Box>
-      <Stack spacing={1.5}>
+      <Stack spacing={2}>
         {sources.map((source) => (
-          <Box key={source.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, alignItems: 'flex-start' }}>
+          <Box key={source.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, alignItems: 'flex-start' }} data-testid="income-source-row">
             <Box sx={{ minWidth: 0 }}>
               <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.25 }}>
                 <Typography variant="body2" fontWeight={700} noWrap>{source.name}</Typography>
@@ -174,24 +212,23 @@ export function IncomeSourcesManager({ accounts, users, sources, onAdd, onUpdate
                     </Typography>
                   )}
                 </Stack>
-              ) : (
-                <Typography variant="body2" color="text.secondary">
-                  {t('incomeSources.summary', {
-                    amount: formatCurrency(source.amount),
-                    frequency: frequencyWord(source.frequency),
-                    monthly: formatCurrency(monthlyEquivalent(source)),
-                  })}
-                </Typography>
-              )}
+              ) : renderSalaryDetails(source)}
             </Box>
             <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
+              {source.kind === 'recurring_salary' && (
+                <Tooltip title={t('incomeSources.paychecksTooltip')}>
+                  <IconButton size="small" aria-label={t('incomeSources.paychecksTooltip')} onClick={() => setHistorySource(source)} data-testid="income-source-paychecks">
+                    <ReceiptLong fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              )}
               <Tooltip title={t('incomeSources.editTooltip')}>
-                <IconButton size="small" onClick={() => openForEdit(source)}>
+                <IconButton size="small" aria-label={t('incomeSources.editTooltip')} onClick={() => { setEditingSource(source); setDialogOpen(true); }}>
                   <Edit fontSize="small" />
                 </IconButton>
               </Tooltip>
               <Tooltip title={t('incomeSources.deleteTooltip')}>
-                <IconButton size="small" color="error" onClick={() => { void onDelete(source.id); }}>
+                <IconButton size="small" color="error" aria-label={t('incomeSources.deleteTooltip')} onClick={() => setDeletingSource(source)}>
                   <Delete fontSize="small" />
                 </IconButton>
               </Tooltip>
@@ -201,77 +238,47 @@ export function IncomeSourcesManager({ accounts, users, sources, onAdd, onUpdate
         {sources.length === 0 && <Typography variant="body2" color="text.secondary">{t('incomeSources.empty')}</Typography>}
       </Stack>
 
-      <Dialog open={open} onClose={closeDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>{editingSource ? t('incomeSources.editTitle') : t('incomeSources.addTitle')}</DialogTitle>
+      <IncomeSourceDialog
+        open={dialogOpen}
+        source={editingSource}
+        accounts={accounts}
+        users={users}
+        accountLabels={accountLabels}
+        onClose={() => setDialogOpen(false)}
+        onSave={async (input) => {
+          if (editingSource) await onUpdate(editingSource.id, input);
+          else await onAdd(input);
+        }}
+        previewMatches={previewMatches}
+        detectPayroll={detectPayroll}
+      />
+
+      <PaycheckHistoryDialog
+        source={historySource}
+        accountLabels={accountLabels}
+        onClose={() => setHistorySource(null)}
+        getPaychecks={getPaychecks}
+        setPaycheckKind={setPaycheckKind}
+        excludeDeposit={excludeDeposit}
+      />
+
+      <Dialog open={deletingSource != null} onClose={() => setDeletingSource(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>{t('incomeSources.deleteConfirm.title', { name: deletingSource?.name ?? '' })}</DialogTitle>
         <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField label={t('common:fields.name')} value={name} onChange={(event) => setName(event.target.value)} fullWidth />
-            <FormControl fullWidth>
-              <InputLabel>{t('incomeSources.kind')}</InputLabel>
-              <Select value={kind} label={t('incomeSources.kind')} onChange={(event) => setKind(event.target.value as IncomeSource['kind'])}>
-                <MenuItem value="recurring_salary">{t('incomeSources.kindOption.recurring_salary')}</MenuItem>
-                <MenuItem value="linked_account">{t('incomeSources.kindOption.linked_account')}</MenuItem>
-              </Select>
-            </FormControl>
-            <FormControl fullWidth>
-              <InputLabel>{t('common:fields.user')}</InputLabel>
-              <Select<number | ''> value={userId} label={t('common:fields.user')} onChange={(event) => setUserId(event.target.value === '' ? '' : Number(event.target.value))}>
-                <MenuItem value="">{t('incomeSources.unassigned')}</MenuItem>
-                {users.map((user) => <MenuItem key={user.id} value={user.id}>{user.display_name}</MenuItem>)}
-              </Select>
-            </FormControl>
-            {kind === 'linked_account' ? (
-              <>
-                <FormControl fullWidth>
-                  <InputLabel>{t('common:fields.account')}</InputLabel>
-                  <Select
-                    value={accountId}
-                    label={t('common:fields.account')}
-                    onChange={(event) => setAccountId(Number(event.target.value))}
-                    // The open menu shows each account's second line; the closed field its compact name.
-                    renderValue={(value) => accountLabels.get(Number(value))?.text ?? ''}
-                  >
-                    {accounts.map((account) => (
-                      <MenuItem key={account.id} value={account.id}>
-                        <AccountOptionContent label={accountLabels.get(account.id)} fallback={account.name} />
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <TextField label={t('incomeSources.expectedAmount')} type="number" value={amount} onChange={(event) => setAmount(event.target.value)} fullWidth helperText={t('incomeSources.expectedAmountHelp')} />
-                <FormControl fullWidth disabled={!amount}>
-                  <InputLabel>{t('incomeSources.frequencyLabel')}</InputLabel>
-                  <Select value={frequency || 'monthly'} label={t('incomeSources.frequencyLabel')} onChange={(event) => setFrequency(event.target.value as IncomeSource['frequency'])}>
-                    {frequencyOptions}
-                  </Select>
-                </FormControl>
-              </>
-            ) : (
-              <>
-                <TextField label={t('common:fields.amount')} type="number" value={amount} onChange={(event) => setAmount(event.target.value)} fullWidth />
-                <FormControl fullWidth>
-                  <InputLabel>{t('incomeSources.frequencyLabel')}</InputLabel>
-                  <Select value={frequency || 'monthly'} label={t('incomeSources.frequencyLabel')} onChange={(event) => setFrequency(event.target.value as IncomeSource['frequency'])}>
-                    {frequencyOptions}
-                  </Select>
-                </FormControl>
-              </>
-            )}
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <TextField label={t('incomeSources.startDate')} type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true } }} />
-              <TextField label={t('incomeSources.endDate')} type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true } }} />
-            </Stack>
-            <TextField label={t('common:fields.notes')} value={notes} onChange={(event) => setNotes(event.target.value)} fullWidth multiline minRows={2} />
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography variant="body2">{t('common:status.active')}</Typography>
-              <Switch checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
-            </Box>
-          </Stack>
+          <DialogContentText>{t('incomeSources.deleteConfirm.body')}</DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={closeDialog}>{t('common:actions.cancel')}</Button>
-          <Button variant="contained" onClick={handleSave} disabled={saving || !name.trim()}>
-            {saving ? t('incomeSources.saving') : editingSource ? t('common:actions.save') : t('common:actions.add')}
+          <Button onClick={() => setDeletingSource(null)}>{t('common:actions.cancel')}</Button>
+          <Button
+            color="error"
+            variant="contained"
+            onClick={() => {
+              const target = deletingSource;
+              setDeletingSource(null);
+              if (target) void onDelete(target.id);
+            }}
+          >
+            {t('common:actions.delete')}
           </Button>
         </DialogActions>
       </Dialog>

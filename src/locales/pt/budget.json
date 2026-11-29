@@ -46,7 +46,8 @@
     "actualExpenses": "Despesas reais",
     "fundContributions": "Aportes em reservas",
     "expectedIncome": "Receita esperada",
-    "linkedIncome": "Receita vinculada",
+    "receivedIncome": "Receita recebida",
+    "extraIncome": "Pagamento extra",
     "categories": "Categorias",
     "categoriesTable": "Categorias do orçamento",
     "columnBudget": "Orçamento",
@@ -163,6 +164,118 @@
     "frequencyLabel": "Frequência",
     "startDate": "Data inicial",
     "endDate": "Data final",
-    "saving": "Salvando..."
+    "saving": "Salvando...",
+    "employer": "Empregador",
+    "employerHelp": "Ajuda a encontrar os salários nos seus extratos.",
+    "netPay": "Salário líquido por pagamento",
+    "netPayHelp": "O valor líquido: o que cai nas suas contas.",
+    "firstPayday": "Primeiro dia de pagamento",
+    "firstPaydayHelp": "Qualquer dia de pagamento passado; o calendário é contado a partir dele.",
+    "saveFailed": "Não foi possível salvar a fonte de receita. Verifique os campos e tente novamente.",
+    "noRulesHint": "Adicione a descrição do extrato para encontrar os salários.",
+    "lastPaycheck": "Último salário em {{date}}: {{amount}}",
+    "noPaychecksYet": "Nenhum salário encontrado ainda.",
+    "extraSummary_one": "{{count}} pagamento extra ({{amount}})",
+    "extraSummary_other": "{{count}} pagamentos extras ({{amount}})",
+    "missingSummary_one": "{{count}} dia de pagamento sem salário",
+    "missingSummary_other": "{{count}} dias de pagamento sem salário",
+    "suggestion": "Os salários recentes têm média de {{amount}}.",
+    "suggestionAction": "Atualizar salário esperado",
+    "paychecksTooltip": "Salários",
+    "splits": {
+      "title": "Depósito do salário",
+      "help": "Como o seu empregador divide cada salário entre as contas. Valores fixos e percentuais saem primeiro, nesta ordem; a conta do restante recebe o que sobrar.",
+      "empty": "Não configurado: os salários são procurados em todas as contas.",
+      "untracked": "Uma conta fora deste app",
+      "noAccount": "Escolha uma conta",
+      "allocation": "Depósito",
+      "allocationOption": {
+        "fixed": "Valor fixo",
+        "percent": "Percentual do salário líquido",
+        "remainder": "Restante"
+      },
+      "percent": "Percentual",
+      "remainderHint": "Recebe o restante",
+      "moveUp": "Mover para cima",
+      "moveDown": "Mover para baixo",
+      "remove": "Remover conta de depósito",
+      "add": "Adicionar conta de depósito",
+      "errors": {
+        "missingRemainder": "Escolha uma conta para receber o restante.",
+        "multipleRemainders": "Apenas uma conta pode receber o restante.",
+        "invalidFixed": "Os valores fixos devem ser maiores que zero.",
+        "invalidPercent": "Os percentuais devem ser maiores que 0 e no máximo 100.",
+        "percentOver100": "A soma dos percentuais passa de 100.",
+        "missingAccount": "Escolha uma conta para cada linha."
+      },
+      "preview": "Em um salário de {{amount}}:",
+      "previewPart": "{{amount}} → {{account}}",
+      "summaryFixed": "{{amount}} para {{account}}",
+      "summaryPercent": "{{percent}}% para {{account}}",
+      "summaryRemainder": "Restante para {{account}}"
+    },
+    "rules": {
+      "title": "Como aparece no seu extrato",
+      "help": "A descrição do depósito, por exemplo \"SYNOPSYS INC PAYROLL\". Números de referência no final são ignorados.",
+      "empty": "Nenhuma descrição ainda: o app não consegue encontrar os salários desta receita.",
+      "chip": "{{matchType}}: {{pattern}}",
+      "pattern": "Descrição no extrato",
+      "savedAs": "Salvo como {{pattern}}",
+      "matchType": "Correspondência",
+      "matchTypeOption": {
+        "prefix": "Começa com",
+        "contains": "Contém",
+        "exact": "É exatamente"
+      },
+      "add": "Adicionar descrição",
+      "checking": "Verificando…",
+      "noMatches": "Nenhum depósito corresponde ainda.",
+      "wouldMatch_one": "Corresponde a {{count}} depósito",
+      "wouldMatch_other": "Corresponde a {{count}} depósitos",
+      "previewRow": "{{date}} · {{description}} · {{amount}} · {{account}}",
+      "andMore": "e mais {{count}}"
+    },
+    "detect": {
+      "button": "Encontrar meus salários",
+      "help": "Procura nos depósitos do último ano por este empregador, salário líquido e calendário de pagamento.",
+      "searching": "Procurando salários…",
+      "none": "Nenhum depósito de salário encontrado. Informe o empregador ou o salário líquido, ou digite a descrição do seu extrato.",
+      "title": "Salários encontrados",
+      "seen_one": "Visto {{count}} vez · {{frequency}} · geralmente {{amount}}",
+      "seen_other": "Visto {{count}} vezes · {{frequency}} · geralmente {{amount}}",
+      "seenNoFrequency_one": "Visto {{count}} vez · geralmente {{amount}}",
+      "seenNoFrequency_other": "Visto {{count}} vezes · geralmente {{amount}}",
+      "lastSeen": "Visto pela última vez em {{date}}",
+      "employerMatched": "Corresponde ao empregador",
+      "use": "Usar este"
+    },
+    "paycheckStatus": {
+      "as_expected": "Conforme esperado",
+      "above": "{{amount}} acima",
+      "below": "{{amount}} abaixo",
+      "missing": "Não recebido"
+    },
+    "history": {
+      "title": "Salários: {{name}}",
+      "loadFailed": "Não foi possível carregar os salários.",
+      "empty": "Nenhum salário encontrado ainda. Adicione a descrição que o seu banco mostra para este pagamento.",
+      "expected": "Esperado {{amount}}",
+      "includesReimbursement": "Inclui um reembolso de {{amount}}",
+      "missingDetail": "Nenhum salário perto deste dia de pagamento. Importe os extratos mais recentes ou verifique a descrição do extrato.",
+      "deposit": "{{amount}} para {{account}} · {{description}}",
+      "removeDeposit": "Não é desta fonte de receita",
+      "kind": "Tipo de pagamento",
+      "kindOption": {
+        "regular": "Salário normal",
+        "bonus": "Bônus",
+        "reimbursement": "Reembolso",
+        "other": "Outro"
+      },
+      "kindHelp": "Um bônus, reembolso ou outro pagamento conta como receita, mas não é comparado com o salário esperado e nunca altera o calendário."
+    },
+    "deleteConfirm": {
+      "title": "Excluir {{name}}?",
+      "body": "A divisão do depósito do salário, as descrições do extrato e os salários associados são removidos. As transações permanecem."
+    }
   }
 }

@@ -346,7 +346,12 @@ describe('DatabaseService income sources', () => {
       null,
       1,
       null,
+      null,
     ]);
+    // The source, its split and its descriptions are written in one transaction.
+    const issued = query.mock.calls.map((call: unknown[]) => call[0]);
+    expect(issued[0]).toBe('BEGIN TRANSACTION');
+    expect(issued.at(-1)).toBe('COMMIT');
   });
 
   it('rejects a linked-account source without an account before querying', async () => {
@@ -390,9 +395,13 @@ describe('DatabaseService income sources', () => {
       null,
       1,
       null,
+      null,
       5,
     ]);
     expect(query).toHaveBeenCalledWith(INCOME_SOURCE_QUERIES.DELETE, [5]);
+    // Its deposits, split and descriptions go with it (foreign keys are off on reopened databases).
+    expect(query).toHaveBeenCalledWith(INCOME_SOURCE_QUERIES.DELETE_DEPOSITS_FOR_SOURCE, [5]);
+    expect(query).toHaveBeenCalledWith(INCOME_SOURCE_QUERIES.DELETE_SPLITS_FOR_SOURCE, [5]);
   });
 });
 

@@ -251,6 +251,14 @@ export function useBudgetPageSlice() {
     addIncomeSource: budgets.addIncomeSource,
     updateIncomeSource: budgets.updateIncomeSource,
     deleteIncomeSource: budgets.deleteIncomeSource,
+    syncIncomeDeposits: budgets.syncIncomeDeposits,
+    getIncomePaychecks: budgets.getIncomePaychecks,
+    getIncomePaycheckSummaries: budgets.getIncomePaycheckSummaries,
+    previewIncomeMatches: budgets.previewIncomeMatches,
+    detectPayroll: budgets.detectPayroll,
+    setIncomePaycheckKind: budgets.setIncomePaycheckKind,
+    excludeIncomeDeposit: budgets.excludeIncomeDeposit,
+    updateIncomeSourceAmount: budgets.updateIncomeSourceAmount,
   };
 }
 

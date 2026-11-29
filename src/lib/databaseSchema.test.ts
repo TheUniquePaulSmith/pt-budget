@@ -17,8 +17,8 @@ type MigrationOp =
 const migrations = MIGRATIONS as Array<{ version: number; statements: MigrationOp[] }>;
 
 describe('database schema', () => {
-  it('is at version 9 with migrations in ascending order ending at the current version', () => {
-    expect(SCHEMA_VERSION).toBe(9);
+  it('is at version 10 with migrations in ascending order ending at the current version', () => {
+    expect(SCHEMA_VERSION).toBe(10);
     const versions = migrations.map((migration) => migration.version);
     expect(versions).toEqual([...versions].sort((a, b) => a - b));
     expect(versions.at(-1)).toBe(SCHEMA_VERSION);
@@ -276,6 +276,38 @@ describe('database schema', () => {
     const indexes = CREATE_INDEXES.join(' ');
     expect(indexes).toContain('ON trip_expense_allocations(trip_id)');
     expect(indexes).toContain('ON trip_reimbursements(trip_id)');
+  });
+
+  it('version 10 adds split direct deposit, match rules and received deposits to income sources', () => {
+    const v10 = migrations.find((migration) => migration.version === 10)!;
+    const addedColumns = v10.statements.filter(
+      (op): op is Extract<MigrationOp, { op: 'addColumn' }> => typeof op !== 'string' && op.op === 'addColumn'
+    );
+    expect(addedColumns.map((op) => `${op.table}.${op.column}`)).toEqual(['income_sources.employer_name']);
+    expect(CREATE_TABLES.INCOME_SOURCES).toContain(addedColumns[0].ddl);
+    expect(v10.statements).toContain(CREATE_TABLES.INCOME_SOURCE_SPLITS);
+    expect(v10.statements).toContain(CREATE_TABLES.INCOME_SOURCE_MATCH_RULES);
+    expect(v10.statements).toContain(CREATE_TABLES.INCOME_SOURCE_DEPOSITS);
+    expect(v10.statements.some((op) => typeof op !== 'string' && op.op === 'rebuild')).toBe(false);
+
+    expect(CREATE_TABLES.INCOME_SOURCE_SPLITS).toContain("CHECK(allocation IN ('fixed', 'percent', 'remainder'))");
+    // Deleting an account keeps the split as "an account the app does not track".
+    expect(CREATE_TABLES.INCOME_SOURCE_SPLITS).toContain('FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE SET NULL');
+    expect(CREATE_TABLES.INCOME_SOURCE_MATCH_RULES).toContain("CHECK(match_type IN ('exact', 'prefix', 'contains'))");
+    // A deposit belongs to one source.
+    expect(CREATE_TABLES.INCOME_SOURCE_DEPOSITS).toContain('transaction_id INTEGER PRIMARY KEY');
+    expect(CREATE_TABLES.INCOME_SOURCE_DEPOSITS).toContain("CHECK(kind IN ('regular', 'bonus', 'reimbursement', 'other'))");
+
+    // The v2 fields are copied once into the new tables.
+    const copies = v10.statements.filter((op): op is string => typeof op === 'string' && op.trim().startsWith('INSERT'));
+    expect(copies).toHaveLength(2);
+    expect(copies[0]).toContain('INSERT INTO income_source_splits');
+    expect(copies[0]).toContain("'remainder'");
+    expect(copies[1]).toContain('INSERT INTO income_source_match_rules');
+
+    const indexes = CREATE_INDEXES.join(' ');
+    expect(indexes).toContain('ON income_source_splits(income_source_id, sort_order)');
+    expect(indexes).toContain('ON income_source_deposits(income_source_id, pay_date)');
   });
 
   it('indexes the new sparse columns', () => {

@@ -326,20 +326,61 @@ export interface BudgetPlanWithCategories extends BudgetPlan {
   categories: BudgetPlanCategory[];
 }
 
+export type IncomeFrequency = 'weekly' | 'biweekly' | 'semi_monthly' | 'monthly';
+
+/**
+ * One line of an employer's direct-deposit setup (schema v10). Lines apply in
+ * sort_order: 'fixed' takes `value` (capped at what is left), 'percent' takes
+ * `value` % of the net pay, the one 'remainder' line gets the rest.
+ */
+export type IncomeSplitAllocation = 'fixed' | 'percent' | 'remainder';
+
+export interface IncomeSourceSplit {
+  id?: number;
+  income_source_id?: number;
+  account_id: number | null; // null = an account the app does not track
+  allocation: IncomeSplitAllocation;
+  value: number | null; // null for the remainder
+  sort_order: number;
+}
+
+export type IncomeSourceSplitInput = Pick<IncomeSourceSplit, 'account_id' | 'allocation' | 'value'>;
+
+/** A statement description that identifies the source's deposits (schema v10). */
+export interface IncomeSourceMatchRule {
+  id?: number;
+  income_source_id?: number;
+  pattern: string; // normalized (normalizeDescription)
+  match_type: MerchantRuleMatchType;
+  enabled: number;
+}
+
+export type IncomeSourceMatchRuleInput = Pick<IncomeSourceMatchRule, 'pattern' | 'match_type'> & { enabled?: number };
+
+/** What a received deposit was: the scheduled paycheck or extra pay. */
+export type IncomeDepositKind = 'regular' | 'bonus' | 'reimbursement' | 'other';
+
 export interface IncomeSource {
   id: number;
   name: string;
   kind: 'linked_account' | 'recurring_salary';
   user_id: number | null;
   account_id: number | null;
-  amount: number | null;
-  frequency: 'weekly' | 'biweekly' | 'semi_monthly' | 'monthly' | null;
-  start_date: string | null;
+  amount: number | null; // recurring_salary: the net (take-home) pay per paycheck
+  frequency: IncomeFrequency | null;
+  start_date: string | null; // recurring_salary: the first payday (anchors the schedule)
   end_date: string | null;
   is_active: number;
   notes?: string | null;
-  deposit_account_id?: number | null; // Where the pay lands; null = an account the app does not track
-  match_pattern?: string | null; // Description text that identifies the payroll deposit
+  employer_name?: string | null;
+  /** recurring_salary: the direct-deposit split, in order (empty = not set up). */
+  splits?: IncomeSourceSplit[];
+  /** recurring_salary: the descriptions its deposits show on statements. */
+  match_rules?: IncomeSourceMatchRule[];
+  /** @deprecated v2 single deposit account, copied into `splits` by the v10 migration and no longer read. */
+  deposit_account_id?: number | null;
+  /** @deprecated v2 description, copied into `match_rules` by the v10 migration and no longer read. */
+  match_pattern?: string | null;
   created_at: string;
   updated_at: string;
   account_name?: string;
@@ -372,7 +413,13 @@ export interface BudgetStatus {
   categories: BudgetCategoryStatus[];
   unbudgetedSpend: number;
   expectedIncome: number;
+  /**
+   * Income received from the income sources: deposits matched to a salary
+   * source plus income rows on a linked account, each transaction counted once.
+   */
   actualLinkedIncome: number;
+  /** The part of actualLinkedIncome that is extra pay (bonus, reimbursement, other). */
+  extraIncome?: number;
   monthsWithPlan: string[];
 }
 

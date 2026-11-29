@@ -45,7 +45,8 @@
     "actualExpenses": "实际支出",
     "fundContributions": "储备金存入",
     "expectedIncome": "预期收入",
-    "linkedIncome": "关联收入",
+    "receivedIncome": "已收到收入",
+    "extraIncome": "额外收入",
     "categories": "分类",
     "categoriesTable": "预算分类",
     "columnBudget": "预算",
@@ -161,6 +162,113 @@
     "frequencyLabel": "频率",
     "startDate": "开始日期",
     "endDate": "结束日期",
-    "saving": "正在保存..."
+    "saving": "正在保存...",
+    "employer": "雇主",
+    "employerHelp": "有助于在对账单中找到工资入账。",
+    "netPay": "每笔工资的实发金额",
+    "netPayHelp": "到手工资：即存入您账户的金额。",
+    "firstPayday": "首个发薪日",
+    "firstPaydayHelp": "任意一个过去的发薪日；发薪计划从该日起算。",
+    "saveFailed": "无法保存收入来源。请检查各字段后重试。",
+    "noRulesHint": "添加对账单描述以匹配工资入账。",
+    "lastPaycheck": "最近一次工资 {{date}}：{{amount}}",
+    "noPaychecksYet": "尚未匹配到工资入账。",
+    "extraSummary_other": "{{count}}笔额外入账（{{amount}}）",
+    "missingSummary_other": "{{count}}个发薪日未收到工资",
+    "suggestion": "近期工资平均为{{amount}}。",
+    "suggestionAction": "更新预期工资",
+    "paychecksTooltip": "工资入账",
+    "splits": {
+      "title": "工资入账分配",
+      "help": "您的雇主如何在各账户之间分配每笔工资。固定金额和百分比按此顺序先行分配；其余部分存入接收剩余金额的账户。",
+      "empty": "未设置：将在所有账户中查找工资入账。",
+      "untracked": "不在此应用中的账户",
+      "noAccount": "选择账户",
+      "allocation": "入账方式",
+      "allocationOption": {
+        "fixed": "固定金额",
+        "percent": "实发工资的百分比",
+        "remainder": "剩余金额"
+      },
+      "percent": "百分比",
+      "remainderHint": "获得剩余部分",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "remove": "移除入账账户",
+      "add": "添加入账账户",
+      "errors": {
+        "missingRemainder": "请选择一个账户接收剩余金额。",
+        "multipleRemainders": "只能有一个账户接收剩余金额。",
+        "invalidFixed": "固定金额必须大于零。",
+        "invalidPercent": "百分比必须大于 0 且不超过 100。",
+        "percentOver100": "百分比合计超过 100。",
+        "missingAccount": "请为每一行选择账户。"
+      },
+      "preview": "以{{amount}}的工资为例：",
+      "previewPart": "{{amount}} → {{account}}",
+      "summaryFixed": "{{amount}}存入{{account}}",
+      "summaryPercent": "{{percent}}%存入{{account}}",
+      "summaryRemainder": "剩余部分存入{{account}}"
+    },
+    "rules": {
+      "title": "在对账单上的显示方式",
+      "help": "该笔入账的描述，例如“SYNOPSYS INC PAYROLL”。末尾的参考编号会被忽略。",
+      "empty": "尚无描述：应用无法找到此收入的工资入账。",
+      "chip": "{{matchType}}：{{pattern}}",
+      "pattern": "对账单描述",
+      "savedAs": "已保存为{{pattern}}",
+      "matchType": "匹配方式",
+      "matchTypeOption": {
+        "prefix": "开头是",
+        "contains": "包含",
+        "exact": "完全一致"
+      },
+      "add": "添加描述",
+      "checking": "正在检查…",
+      "noMatches": "尚无匹配的入账。",
+      "wouldMatch_other": "匹配{{count}}笔入账",
+      "previewRow": "{{date}} · {{description}} · {{amount}} · {{account}}",
+      "andMore": "还有{{count}}笔"
+    },
+    "detect": {
+      "button": "查找我的工资",
+      "help": "在过去一年的入账中查找此雇主、实发工资和发薪周期。",
+      "searching": "正在查找工资入账…",
+      "none": "未找到工资入账。请输入雇主或实发工资，或填写对账单上的描述。",
+      "title": "找到的工资入账",
+      "seen_other": "出现{{count}}次 · {{frequency}} · 通常为{{amount}}",
+      "seenNoFrequency_other": "出现{{count}}次 · 通常为{{amount}}",
+      "lastSeen": "最近一次：{{date}}",
+      "employerMatched": "与雇主匹配",
+      "use": "使用此项"
+    },
+    "paycheckStatus": {
+      "as_expected": "符合预期",
+      "above": "高出{{amount}}",
+      "below": "低于{{amount}}",
+      "missing": "未收到"
+    },
+    "history": {
+      "title": "工资入账：{{name}}",
+      "loadFailed": "无法加载工资入账。",
+      "empty": "尚未匹配到工资入账。请添加银行为这笔工资显示的描述。",
+      "expected": "预期{{amount}}",
+      "includesReimbursement": "含{{amount}}报销款",
+      "missingDetail": "此发薪日前后没有工资入账。请导入最新的对账单，或检查对账单描述。",
+      "deposit": "{{amount}}存入{{account}} · {{description}}",
+      "removeDeposit": "不属于此收入来源",
+      "kind": "工资类型",
+      "kindOption": {
+        "regular": "常规工资",
+        "bonus": "奖金",
+        "reimbursement": "报销",
+        "other": "其他"
+      },
+      "kindHelp": "奖金、报销或其他款项计入收入，但不会与预期工资比较，也不会改变发薪计划。"
+    },
+    "deleteConfirm": {
+      "title": "删除{{name}}？",
+      "body": "其工资入账分配、对账单描述和已匹配的工资入账将被移除。交易会保留。"
+    }
   }
 }

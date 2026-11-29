@@ -207,7 +207,7 @@
       "preview": "給与が {{amount}} の場合：",
       "previewPart": "{{amount}} → {{account}}",
       "summaryFixed": "{{amount}} を {{account}} へ",
-      "summaryPercent": "{{percent}}% を {{account}} へ",
+      "summaryPercent": "{{percent}} を {{account}} へ",
       "summaryRemainder": "残りを {{account}} へ"
     },
     "rules": {
@@ -251,6 +251,7 @@
     "history": {
       "title": "給与：{{name}}",
       "loadFailed": "給与を読み込めませんでした。",
+      "actionFailed": "変更を保存できませんでした。もう一度お試しください。",
       "empty": "照合された給与はまだありません。銀行がこの給与に表示する摘要を追加してください。",
       "expected": "見込み {{amount}}",
       "includesReimbursement": "{{amount}} の精算金を含む",

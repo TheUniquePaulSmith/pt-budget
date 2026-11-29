@@ -211,7 +211,7 @@
       "preview": "Sur une paie de {{amount}} :",
       "previewPart": "{{amount}} → {{account}}",
       "summaryFixed": "{{amount}} vers {{account}}",
-      "summaryPercent": "{{percent}} % vers {{account}}",
+      "summaryPercent": "{{percent}} vers {{account}}",
       "summaryRemainder": "Le reste vers {{account}}"
     },
     "rules": {
@@ -258,6 +258,7 @@
     "history": {
       "title": "Paies : {{name}}",
       "loadFailed": "Impossible de charger les paies.",
+      "actionFailed": "Impossible d'enregistrer ce changement. Réessayez.",
       "empty": "Aucune paie retrouvée pour le moment. Ajoutez le libellé que votre banque affiche pour ce salaire.",
       "expected": "Attendu {{amount}}",
       "includesReimbursement": "Comprend un remboursement de {{amount}}",

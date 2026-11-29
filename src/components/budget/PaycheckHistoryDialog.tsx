@@ -53,6 +53,7 @@ export function PaycheckHistoryDialog({ source, accountLabels, onClose, getPaych
   const { money, date } = useFormatters();
   const [paychecks, setPaychecks] = useState<IncomePaycheck[] | null>(null);
   const [error, setError] = useState(false);
+  const [actionFailed, setActionFailed] = useState(false);
 
   const load = useCallback(async (target: IncomeSource) => {
     try {
@@ -69,23 +70,31 @@ export function PaycheckHistoryDialog({ source, accountLabels, onClose, getPaych
     if (source) void load(source);
   }, [load, source]);
 
-  const changeKind = async (paycheck: IncomePaycheck, kind: IncomeDepositKind) => {
-    if (!source || kind === paycheck.kind) return;
-    await setPaycheckKind(source.id, paycheck.pay_date, paycheck.kind, kind);
+  const runAction = async (operation: string, action: () => Promise<void>) => {
+    if (!source) return;
+    setActionFailed(false);
+    try {
+      await action();
+    } catch (actionError) {
+      log.error('Paycheck change failed', { operation, error: actionError });
+      setActionFailed(true);
+    }
     await load(source);
   };
 
-  const removeDeposit = async (transactionId: number) => {
-    if (!source) return;
-    await excludeDeposit(transactionId);
-    await load(source);
+  const changeKind = (paycheck: IncomePaycheck, kind: IncomeDepositKind) => {
+    if (!source || kind === paycheck.kind) return Promise.resolve();
+    return runAction('setPaycheckKind', () => setPaycheckKind(source.id, paycheck.pay_date, paycheck.kind, kind));
   };
+
+  const removeDeposit = (transactionId: number) => runAction('excludeDeposit', () => excludeDeposit(transactionId));
 
   return (
     <Dialog open={source != null} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>{t('incomeSources.history.title', { name: source?.name ?? '' })}</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{t('incomeSources.history.loadFailed')}</Alert>}
+        {actionFailed && <Alert severity="error" sx={{ mb: 2 }}>{t('incomeSources.history.actionFailed')}</Alert>}
         {paychecks == null && !error && <Typography variant="body2" color="text.secondary">{t('incomeSources.rules.checking')}</Typography>}
         {paychecks?.length === 0 && <Typography variant="body2" color="text.secondary">{t('incomeSources.history.empty')}</Typography>}
         <Stack spacing={1.5} data-testid="paycheck-history">

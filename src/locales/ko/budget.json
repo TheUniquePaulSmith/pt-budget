@@ -207,7 +207,7 @@
       "preview": "급여가 {{amount}}일 때:",
       "previewPart": "{{amount}} → {{account}}",
       "summaryFixed": "{{account}}에 {{amount}}",
-      "summaryPercent": "{{account}}에 {{percent}}%",
+      "summaryPercent": "{{account}}에 {{percent}}",
       "summaryRemainder": "나머지는 {{account}}에"
     },
     "rules": {
@@ -251,6 +251,7 @@
     "history": {
       "title": "급여: {{name}}",
       "loadFailed": "급여를 불러오지 못했어요.",
+      "actionFailed": "변경 사항을 저장하지 못했어요. 다시 시도해 주세요.",
       "empty": "아직 일치하는 급여가 없어요. 은행이 이 급여에 표시하는 설명을 추가하세요.",
       "expected": "예상 {{amount}}",
       "includesReimbursement": "환급금 {{amount}} 포함",

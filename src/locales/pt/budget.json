@@ -211,7 +211,7 @@
       "preview": "Em um salário de {{amount}}:",
       "previewPart": "{{amount}} → {{account}}",
       "summaryFixed": "{{amount}} para {{account}}",
-      "summaryPercent": "{{percent}}% para {{account}}",
+      "summaryPercent": "{{percent}} para {{account}}",
       "summaryRemainder": "Restante para {{account}}"
     },
     "rules": {
@@ -258,6 +258,7 @@
     "history": {
       "title": "Salários: {{name}}",
       "loadFailed": "Não foi possível carregar os salários.",
+      "actionFailed": "Não foi possível salvar a alteração. Tente novamente.",
       "empty": "Nenhum salário encontrado ainda. Adicione a descrição que o seu banco mostra para este pagamento.",
       "expected": "Esperado {{amount}}",
       "includesReimbursement": "Inclui um reembolso de {{amount}}",

@@ -24,6 +24,7 @@ import { useFormatters } from '@/contexts/useFormatters';
 import type { IncomeMatchPreviewInput, IncomeSourceInput } from '@/contexts/useDatabaseBudgetSlice';
 import { accountLabelText } from '@/lib/accountLabels';
 import { orderedSplits } from '@/lib/incomeMatching';
+import { logger } from '@/lib/logging';
 import type { Account, IncomeDepositKind, IncomeSource, User } from '@/types/database';
 import type {
   DetectedPayroll,
@@ -52,6 +53,8 @@ interface IncomeSourcesManagerProps {
   setPaycheckKind: (sourceId: number, payDate: string, fromKind: IncomeDepositKind, toKind: IncomeDepositKind) => Promise<void>;
   excludeDeposit: (transactionId: number) => Promise<void>;
 }
+
+const log = logger.child({ component: 'IncomeSourcesManager' });
 
 const FREQUENCIES = ['weekly', 'biweekly', 'semi_monthly', 'monthly'] as const;
 type Frequency = (typeof FREQUENCIES)[number];
@@ -95,7 +98,7 @@ export function IncomeSourcesManager({
   const { t } = useTranslation(['budget', 'common']);
   const accountLabels = useAccountLabels(accounts, users);
   // Income-source amounts are in the default currency.
-  const { money, date } = useFormatters();
+  const { money, date, percent } = useFormatters();
   const formatCurrency = (value: number | null | undefined) => (value == null ? t('incomeSources.notSet') : money(value));
   const frequencyWord = (frequency: IncomeSource['frequency'] | undefined, fallback?: Frequency) => {
     const key = isFrequency(frequency) ? frequency : fallback;
@@ -136,7 +139,7 @@ export function IncomeSourcesManager({
                 label={split.allocation === 'fixed'
                   ? t('incomeSources.splits.summaryFixed', { amount: money(Number(split.value)), account: splitAccount(split.account_id) })
                   : split.allocation === 'percent'
-                    ? t('incomeSources.splits.summaryPercent', { percent: split.value, account: splitAccount(split.account_id) })
+                    ? t('incomeSources.splits.summaryPercent', { percent: percent(split.value, { fromPercent: true, maximumFractionDigits: 2 }), account: splitAccount(split.account_id) })
                     : t('incomeSources.splits.summaryRemainder', { account: splitAccount(split.account_id) })}
               />
             ))}
@@ -169,7 +172,14 @@ export function IncomeSourcesManager({
             <Typography variant="body2" color="info.main">
               {t('incomeSources.suggestion', { amount: money(summary.suggestedAmount) })}
             </Typography>
-            <Button size="small" onClick={() => { void onUpdateAmount(source.id, summary.suggestedAmount!); }}>
+            <Button
+              size="small"
+              onClick={() => {
+                onUpdateAmount(source.id, summary.suggestedAmount!).catch((error) => {
+                  log.error('Updating the expected pay failed', { operation: 'updateIncomeSourceAmount', error });
+                });
+              }}
+            >
               {t('incomeSources.suggestionAction')}
             </Button>
           </Stack>

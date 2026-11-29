@@ -105,7 +105,8 @@ export function mapToIncomeSourceMatchRule(row: any): IncomeSourceMatchRule {
   return {
     id: Number(row.id),
     income_source_id: Number(row.income_source_id),
-    pattern: String(row.pattern ?? ''),
+    // Normalized on read too: patterns copied by the v10 migration were only upper-cased.
+    pattern: normalizeDescription(String(row.pattern ?? '')),
     match_type: MATCH_TYPES.has(row.match_type) ? row.match_type : 'prefix',
     enabled: Number(row.enabled ?? 1),
   };
@@ -116,6 +117,7 @@ function mapToDepositRow(row: any): IncomeDepositRow {
     id: Number(row.id),
     date: String(row.date),
     amount: Number(row.amount),
+    default_amount: row.default_amount == null ? null : Number(row.default_amount),
     description: String(row.description ?? ''),
     account_id: Number(row.account_id),
     account_name: row.account_name ?? null,
@@ -339,7 +341,9 @@ export class IncomeSourcesService {
       .map(mapToDepositRow)
       .filter((row: IncomeDepositRow) => {
         const link = links.get(row.id);
-        if (link && link.match_source !== 'excluded' && link.income_source_id !== input.sourceId) return false;
+        // As in applyMatching: a row another source holds, or one the user
+        // took off a source, is never matched here.
+        if (link && (link.match_source === 'excluded' || link.income_source_id !== input.sourceId)) return false;
         if (accounts.size > 0 && !accounts.has(row.account_id)) return false;
         const normalized = normalizeDescription(row.description);
         return rules.some((rule) => incomeRuleMatches(normalized, rule));

@@ -199,6 +199,39 @@ describe.skipIf(!sqlite)('income sources on SQLite', () => {
     expect(await incomeSources.previewMatches({ rules: [{ pattern: '  ', match_type: 'prefix' }] })).toEqual([]);
   });
 
+  it('leaves deposits taken off a source out of its preview, as matching does', async () => {
+    const id = await service.addIncomeSource(synopsys);
+    const ids = insertPaychecks();
+    await incomeSources.applyMatching();
+    await incomeSources.excludeDeposit(ids[2]);
+    const rows = await incomeSources.previewMatches({ rules: synopsys.match_rules!, accountIds: [CHECKING, SAVINGS, JOINT], sourceId: id });
+    expect(rows.some((row) => row.id === ids[2])).toBe(false);
+    expect(rows).toHaveLength(9);
+  });
+
+  it('reads rules back normalized, so a pattern copied by the migration still matches', async () => {
+    const id = await service.addIncomeSource({ ...synopsys, match_rules: [] });
+    db.prepare("INSERT INTO income_source_match_rules (income_source_id, pattern, match_type) VALUES (?, 'SYNOPSYS INC PAYROLL RBR2611', 'prefix')").run(id);
+    const [source] = await service.getIncomeSources();
+    expect(source.match_rules?.[0].pattern).toBe('SYNOPSYS INC PAYROLL');
+    insertPaychecks();
+    expect((await incomeSources.applyMatching()).linked).toBe(10);
+  });
+
+  it('totals deposits in the default currency', async () => {
+    const id = await service.addIncomeSource(synopsys);
+    db.exec("UPDATE accounts SET currency = 'EUR' WHERE id = 2");
+    db.exec("INSERT INTO exchange_rates (currency, rate) VALUES ('EUR', 1.1)");
+    insertPaychecks();
+    await incomeSources.applyMatching();
+    const [source] = await service.getIncomeSources();
+    const paycheck = (await incomeSources.getPaychecks(source, '2026-03-10')).find((candidate) => candidate.pay_date === '2026-03-06');
+    // 500 EUR on savings counts as 550 in the default currency.
+    expect(paycheck?.received).toBe(3250);
+    expect(paycheck?.deposits.find((deposit) => deposit.account_id === SAVINGS)).toMatchObject({ amount: 500, account_currency: 'EUR' });
+    expect(id).toBeGreaterThan(0);
+  });
+
   it('detects a payroll of the last year from the employer name and proposes its split', async () => {
     const recent = addDaysISO(new Date().toISOString().slice(0, 10), -60);
     for (let index = 0; index < 3; index++) {

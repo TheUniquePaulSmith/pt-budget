@@ -211,7 +211,7 @@
       "preview": "On a {{amount}} paycheck:",
       "previewPart": "{{amount}} → {{account}}",
       "summaryFixed": "{{amount}} to {{account}}",
-      "summaryPercent": "{{percent}}% to {{account}}",
+      "summaryPercent": "{{percent}} to {{account}}",
       "summaryRemainder": "Rest to {{account}}"
     },
     "rules": {
@@ -258,6 +258,7 @@
     "history": {
       "title": "Paychecks: {{name}}",
       "loadFailed": "Couldn't load the paychecks.",
+      "actionFailed": "Couldn't save that change. Try again.",
       "empty": "No paychecks matched yet. Add the description your bank shows for this pay.",
       "expected": "Expected {{amount}}",
       "includesReimbursement": "Includes a {{amount}} reimbursement",

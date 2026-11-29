@@ -61,6 +61,17 @@ export function roundCents(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+/**
+ * A deposit in the default currency, for totals across accounts: the
+ * converted amount when the query gave one, the amount itself when it gave
+ * none (a single currency), 0 while the account's rate is unknown (it drops
+ * out of totals, as every money aggregate does).
+ */
+export function defaultAmount(row: Pick<IncomeDepositRow, 'amount' | 'default_amount'>): number {
+  if (row.default_amount === undefined) return row.amount;
+  return row.default_amount ?? 0;
+}
+
 function median(values: number[]): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
@@ -405,7 +416,7 @@ export function planIncomeLinks({ source, rows, existing, claimed }: PlanIncomeL
         if (distance <= PAYDAY_WINDOW_DAYS && (!nearest || distance < nearest.distance)) nearest = { payday, distance };
       }
       if (!nearest) return;
-      const total = group.deposits.reduce((sum, deposit) => sum + deposit.amount, 0);
+      const total = group.deposits.reduce((sum, deposit) => sum + defaultAmount(deposit), 0);
       const best = bestByPayday.get(nearest.payday);
       if (!best || nearest.distance < best.distance || (nearest.distance === best.distance && total > best.total)) {
         bestByPayday.set(nearest.payday, { index, distance: nearest.distance, total });
@@ -470,9 +481,9 @@ export function buildPaychecks({ source, deposits, today }: BuildPaychecksInput)
   const paychecks: IncomePaycheck[] = [];
   for (const [key, list] of byKey) {
     const [payDate, kind] = key.split('|') as [string, IncomeDepositKind];
-    const received = roundCents(list.reduce((sum, deposit) => sum + deposit.amount, 0));
+    const received = roundCents(list.reduce((sum, deposit) => sum + defaultAmount(deposit), 0));
     const reimbursement = roundCents(
-      list.reduce((sum, deposit) => sum + Math.min(Math.max(0, deposit.reimbursement_amount), deposit.amount), 0)
+      list.reduce((sum, deposit) => sum + Math.min(Math.max(0, deposit.reimbursement_amount), defaultAmount(deposit)), 0)
     );
     const sortedDeposits = [...list].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
     if (kind !== 'regular') {
@@ -490,6 +501,11 @@ export function buildPaychecks({ source, deposits, today }: BuildPaychecksInput)
   }
 
   const regularDates = paychecks.filter((paycheck) => paycheck.kind === 'regular').map((paycheck) => paycheck.pay_date).sort();
+  // A paycheck the user re-labelled (a regular payday that carried a bonus,
+  // say) was still that payday's pay: it covers the payday.
+  const coveringDates = paychecks
+    .filter((paycheck) => paycheck.kind === 'regular' || paycheck.deposits.some((deposit) => deposit.kind_source === 'manual'))
+    .map((paycheck) => paycheck.pay_date);
   if (regularDates.length > 0 && source.is_active === 1 && source.frequency) {
     // Missed paydays come from the schedule that fits the paychecks, from the
     // first one on (never before the start date, never after the end date).
@@ -498,7 +514,7 @@ export function buildPaychecks({ source, deposits, today }: BuildPaychecksInput)
     const last = source.end_date && source.end_date < until ? source.end_date : until;
     const schedule = fitSchedule(source, regularDates);
     for (const payday of from <= last ? paydaysAround(schedule, from, last) ?? [] : []) {
-      const covered = regularDates.some((date) => Math.abs(daysBetween(payday, date)) <= PAYDAY_WINDOW_DAYS);
+      const covered = coveringDates.some((date) => Math.abs(daysBetween(payday, date)) <= PAYDAY_WINDOW_DAYS);
       if (!covered) {
         paychecks.push({ pay_date: payday, kind: 'regular', deposits: [], received: 0, expected, difference: expected == null ? null : -expected, reimbursement: 0, status: 'missing' });
       }
@@ -690,7 +706,7 @@ export function detectPayrollCandidates(rows: ReadonlyArray<IncomeDepositRow>, o
     const matchedEmployer = wantedTokens.filter((wanted) => descriptionTokens.some((token) => tokensMatch(wanted, token)));
     const employerMatched = wantedTokens.length > 0 && matchedEmployer.length === wantedTokens.length;
 
-    const totals = paychecks.map((deposits) => deposits.reduce((sum, deposit) => sum + deposit.amount, 0));
+    const totals = paychecks.map((deposits) => deposits.reduce((sum, deposit) => sum + defaultAmount(deposit), 0));
     const typicalNet = roundCents(median(totals));
     const frequency = inferFrequency(paychecks.map((deposits) => deposits[0].date));
 

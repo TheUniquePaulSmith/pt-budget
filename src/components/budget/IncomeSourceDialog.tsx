@@ -203,7 +203,7 @@ export function IncomeSourceDialog({
     setSearching(true);
     try {
       setCandidates(await detectPayroll({
-        employerName: employer || name || null,
+        employerName: employer.trim() || null,
         expectedNet: netPay,
         frequency: isSalary ? frequency : null,
         sourceId: source?.id ?? null,

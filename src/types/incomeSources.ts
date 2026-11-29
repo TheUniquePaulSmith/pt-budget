@@ -13,7 +13,10 @@ import type {
 export interface IncomeDepositRow {
   id: number;
   date: string;
+  /** In the account's currency. */
   amount: number;
+  /** In the default currency, for totals across accounts (null while the rate is unknown; absent = same currency). */
+  default_amount?: number | null;
   description: string;
   account_id: number;
   account_name?: string | null;

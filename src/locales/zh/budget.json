@@ -207,7 +207,7 @@
       "preview": "以{{amount}}的工资为例：",
       "previewPart": "{{amount}} → {{account}}",
       "summaryFixed": "{{amount}}存入{{account}}",
-      "summaryPercent": "{{percent}}%存入{{account}}",
+      "summaryPercent": "{{percent}}存入{{account}}",
       "summaryRemainder": "剩余部分存入{{account}}"
     },
     "rules": {
@@ -251,6 +251,7 @@
     "history": {
       "title": "工资入账：{{name}}",
       "loadFailed": "无法加载工资入账。",
+      "actionFailed": "无法保存此更改，请重试。",
       "empty": "尚未匹配到工资入账。请添加银行为这笔工资显示的描述。",
       "expected": "预期{{amount}}",
       "includesReimbursement": "含{{amount}}报销款",

@@ -211,7 +211,7 @@
       "preview": "Bei einer Gehaltszahlung von {{amount}}:",
       "previewPart": "{{amount}} → {{account}}",
       "summaryFixed": "{{amount}} auf {{account}}",
-      "summaryPercent": "{{percent}} % auf {{account}}",
+      "summaryPercent": "{{percent}} auf {{account}}",
       "summaryRemainder": "Rest auf {{account}}"
     },
     "rules": {
@@ -258,6 +258,7 @@
     "history": {
       "title": "Gehaltszahlungen: {{name}}",
       "loadFailed": "Die Gehaltszahlungen konnten nicht geladen werden.",
+      "actionFailed": "Die Änderung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
       "empty": "Noch keine Gehaltszahlungen zugeordnet. Fügen Sie die Beschreibung hinzu, die Ihre Bank für dieses Gehalt anzeigt.",
       "expected": "Erwartet {{amount}}",
       "includesReimbursement": "Enthält eine Erstattung von {{amount}}",

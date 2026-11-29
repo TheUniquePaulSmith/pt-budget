@@ -21,7 +21,7 @@ interface PayrollDetectPanelProps {
  */
 export function PayrollDetectPanel({ candidates, searching, accountLabels, onUse }: PayrollDetectPanelProps) {
   const { t } = useTranslation('budget');
-  const { money, date } = useFormatters();
+  const { money, date, percent } = useFormatters();
 
   if (searching) {
     return <Typography variant="body2" color="text.secondary">{t('incomeSources.detect.searching')}</Typography>;
@@ -60,7 +60,7 @@ export function PayrollDetectPanel({ candidates, searching, accountLabels, onUse
                     const label = split.allocation === 'fixed'
                       ? t('incomeSources.splits.summaryFixed', { amount: money(Number(split.value)), account })
                       : split.allocation === 'percent'
-                        ? t('incomeSources.splits.summaryPercent', { percent: split.value, account })
+                        ? t('incomeSources.splits.summaryPercent', { percent: percent(split.value, { fromPercent: true, maximumFractionDigits: 2 }), account })
                         : t('incomeSources.splits.summaryRemainder', { account });
                     return <Chip key={`${split.allocation}:${split.account_id}`} size="small" label={label} />;
                   })}

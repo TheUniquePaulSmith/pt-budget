@@ -211,7 +211,7 @@
       "preview": "Su uno stipendio di {{amount}}:",
       "previewPart": "{{amount}} → {{account}}",
       "summaryFixed": "{{amount}} su {{account}}",
-      "summaryPercent": "{{percent}}% su {{account}}",
+      "summaryPercent": "{{percent}} su {{account}}",
       "summaryRemainder": "Il resto su {{account}}"
     },
     "rules": {
@@ -258,6 +258,7 @@
     "history": {
       "title": "Stipendi: {{name}}",
       "loadFailed": "Impossibile caricare gli stipendi.",
+      "actionFailed": "Impossibile salvare la modifica. Riprova.",
       "empty": "Nessuno stipendio ancora abbinato. Aggiungi la descrizione che la tua banca mostra per questo stipendio.",
       "expected": "Previsti {{amount}}",
       "includesReimbursement": "Include un rimborso di {{amount}}",

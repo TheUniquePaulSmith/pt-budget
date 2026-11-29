@@ -211,7 +211,7 @@
       "preview": "En una nómina de {{amount}}:",
       "previewPart": "{{amount}} → {{account}}",
       "summaryFixed": "{{amount}} a {{account}}",
-      "summaryPercent": "{{percent}} % a {{account}}",
+      "summaryPercent": "{{percent}} a {{account}}",
       "summaryRemainder": "El resto a {{account}}"
     },
     "rules": {
@@ -258,6 +258,7 @@
     "history": {
       "title": "Nóminas: {{name}}",
       "loadFailed": "No se pudieron cargar las nóminas.",
+      "actionFailed": "No se pudo guardar el cambio. Inténtelo de nuevo.",
       "empty": "Aún no se ha encontrado ninguna nómina. Añada la descripción que muestra su banco para este pago.",
       "expected": "Previsto {{amount}}",
       "includesReimbursement": "Incluye un reembolso de {{amount}}",

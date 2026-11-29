@@ -2,13 +2,17 @@
 // adds the direct-deposit split, the statement descriptions and the deposits
 // received; the matching itself is the pure src/lib/incomeMatching.ts. The
 // budget's received-income query is BUDGET_PLAN_QUERIES.ACTUAL_INCOME_LINKED_BY_MONTH.
+// `default_amount` is the row in the default currency (NULL while its rate
+// is unknown), for totals across accounts; `amount` stays in the account's.
+
+import { rateExpr } from './sqlMoneyExpressions';
 
 /** A deposit counts only while its row is still income and not excluded. */
 const LIVE_DEPOSIT = `t.type = 'income' AND t.is_excluded = 0 AND d.match_source != 'excluded'`;
 
 const DEPOSIT_SELECT = `
   SELECT d.transaction_id AS id, d.income_source_id, d.pay_date, d.kind, d.kind_source, d.match_source,
-         t.date, t.amount, t.description, t.account_id,
+         t.date, t.amount, t.amount * ${rateExpr()} AS default_amount, t.description, t.account_id,
          a.name AS account_name, a.currency AS account_currency,
          COALESCE((SELECT SUM(r.amount) FROM trip_reimbursements r WHERE r.transaction_id = t.id), 0) AS reimbursement_amount
   FROM income_source_deposits d
@@ -58,7 +62,7 @@ export const INCOME_SOURCE_QUERIES = {
 
   /** Every income row that could be a deposit, oldest first. */
   GET_INCOME_ROWS: `
-    SELECT t.id, t.date, t.amount, t.description, t.account_id, a.name AS account_name, a.currency AS account_currency
+    SELECT t.id, t.date, t.amount, t.amount * ${rateExpr()} AS default_amount, t.description, t.account_id, a.name AS account_name, a.currency AS account_currency
     FROM transactions t
     JOIN accounts a ON a.id = t.account_id
     WHERE t.type = 'income' AND t.is_excluded = 0 AND t.amount > 0
@@ -66,7 +70,7 @@ export const INCOME_SOURCE_QUERIES = {
   `,
   /** Income rows since a date, for payroll detection. */
   GET_INCOME_ROWS_SINCE: `
-    SELECT t.id, t.date, t.amount, t.description, t.account_id, a.name AS account_name, a.currency AS account_currency
+    SELECT t.id, t.date, t.amount, t.amount * ${rateExpr()} AS default_amount, t.description, t.account_id, a.name AS account_name, a.currency AS account_currency
     FROM transactions t
     JOIN accounts a ON a.id = t.account_id
     WHERE t.type = 'income' AND t.is_excluded = 0 AND t.amount > 0 AND t.date >= ?

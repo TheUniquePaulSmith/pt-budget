@@ -245,6 +245,33 @@ describe('buildPaychecks and summarizePaychecks', () => {
     expect(summary.last?.pay_date).toBe('2026-02-13');
   });
 
+  it('totals a paycheck split across currencies in the default currency', () => {
+    const paychecks = buildPaychecks({
+      source,
+      today: '2026-01-05',
+      deposits: [
+        deposit('2026-01-02', 2900, { default_amount: 2900 }),
+        // 280 EUR at 1.08 into the default USD; an account with no rate drops out.
+        deposit('2026-01-02', 280, { account_currency: 'EUR', default_amount: 302.4 }),
+        deposit('2026-01-02', 50, { account_currency: 'GBP', default_amount: null }),
+      ],
+    });
+    expect(paychecks[0]).toMatchObject({ received: 3202.4, status: 'as_expected' });
+  });
+
+  it('keeps a payday covered when the user re-labels its paycheck', () => {
+    const paychecks = buildPaychecks({
+      source,
+      today: '2026-02-20',
+      deposits: [
+        deposit('2026-01-02', 3200),
+        deposit('2026-01-16', 4200, { kind: 'bonus', kind_source: 'manual' }),
+        deposit('2026-01-30', 3200),
+      ],
+    });
+    expect(paychecks.filter((paycheck) => paycheck.status === 'missing').map((paycheck) => paycheck.pay_date)).toEqual(['2026-02-13']);
+  });
+
   it('suggests a new expected amount after three paychecks off the same way', () => {
     const paychecks = buildPaychecks({
       source,

@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 
 import type { DatabaseService } from '../lib/databaseService';
+import { logger } from '../lib/logging';
 import type { IncomeSourceSaveInput } from '../lib/databaseServiceIncomeSources';
 import type {
   BudgetCarryMode,
@@ -20,6 +21,8 @@ import type {
   IncomePaycheck,
   IncomeSourcePaycheckSummary,
 } from '../types/incomeSources';
+
+const log = logger.child({ component: 'BudgetSlice' });
 
 export interface BudgetPlanInput {
   effectiveMonth: string;
@@ -137,36 +140,44 @@ export function useDatabaseBudgetSlice({
     [requireService]
   );
 
+  // Re-matches after a source changed. The change itself is saved by then, so
+  // a failure here is logged, not reported as a failed save (which would
+  // invite a duplicate); the Budget page matches again on its next load.
+  const rematchAfterSave = useCallback(async (operation: string) => {
+    try {
+      await requireService().incomeSources.applyMatching();
+    } catch (error) {
+      log.warn('Matching income deposits after a save failed', { operation, error });
+    }
+  }, [requireService]);
+
   const addIncomeSource = useCallback(
     async (input: IncomeSourceInput): Promise<number> => {
-      const service = requireService();
-      const id = await service.addIncomeSource(input);
-      await service.incomeSources.applyMatching();
+      const id = await requireService().addIncomeSource(input);
+      await rematchAfterSave('addIncomeSource');
       await refreshBudgets();
       return id;
     },
-    [refreshBudgets, requireService]
+    [refreshBudgets, rematchAfterSave, requireService]
   );
 
   const updateIncomeSource = useCallback(
     async (id: number, input: IncomeSourceInput): Promise<void> => {
-      const service = requireService();
-      await service.updateIncomeSource(id, input);
-      await service.incomeSources.applyMatching();
+      await requireService().updateIncomeSource(id, input);
+      await rematchAfterSave('updateIncomeSource');
       await refreshBudgets();
     },
-    [refreshBudgets, requireService]
+    [refreshBudgets, rematchAfterSave, requireService]
   );
 
   const deleteIncomeSource = useCallback(
     async (id: number): Promise<void> => {
-      const service = requireService();
-      await service.deleteIncomeSource(id);
+      await requireService().deleteIncomeSource(id);
       // The deposits it held may belong to another source.
-      await service.incomeSources.applyMatching();
+      await rematchAfterSave('deleteIncomeSource');
       await refreshBudgets();
     },
-    [refreshBudgets, requireService]
+    [refreshBudgets, rematchAfterSave, requireService]
   );
 
   // Calls while a run is in flight share it, so each caller learns whether

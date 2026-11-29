@@ -193,7 +193,7 @@
     "presets": {
       "light": {
         "label": "浅色",
-        "description": "日常使用的默认宽敞主题。"
+        "description": "日常使用的宽敞浅色主题。"
       },
       "dark": {
         "label": "深色",

@@ -193,7 +193,7 @@
     "presets": {
       "light": {
         "label": "ライト",
-        "description": "日常使いに適した標準のゆったりしたテーマ。"
+        "description": "日常使いに適した、ゆったりした明るいテーマ。"
       },
       "dark": {
         "label": "ダーク",

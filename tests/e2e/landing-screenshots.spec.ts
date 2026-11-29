@@ -762,6 +762,8 @@ test('capture landing-site screenshots', async ({ page }, testInfo) => {
 
   // --- Light theme ----------------------------------------------------------
   await step('light theme', async () => {
+    // A stored `light` without the chosen marker reads as the System default.
+    await page.evaluate(() => window.localStorage.setItem('budgetTracker_themePresetChosen', '1'));
     await setDeviceSetting(page, 'budgetTracker_themePreset', 'light');
     await setRail(page, false);
     await navigateToPage(page, 'dashboard');

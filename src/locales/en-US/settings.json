@@ -197,7 +197,7 @@
     "presets": {
       "light": {
         "label": "Light",
-        "description": "Default spacious theme for everyday use."
+        "description": "Spacious light theme for everyday use."
       },
       "dark": {
         "label": "Dark",

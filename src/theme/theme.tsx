@@ -11,8 +11,10 @@ import {
 import React, {
   ReactNode,
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
 } from 'react';
@@ -46,8 +48,14 @@ interface ThemePreferencesContextValue {
 
 export const THEME_PREFERENCE_STORAGE_KEY = 'budgetTracker_themePreset';
 export const THEME_DENSITY_STORAGE_KEY = 'budgetTracker_themeDensity';
+/**
+ * Set when the user picks a preset in Display Settings. Builds before System
+ * became the default wrote `light` on every first load, so a stored `light`
+ * without this marker was never a choice and reads as the default.
+ */
+export const THEME_PREFERENCE_CHOSEN_STORAGE_KEY = 'budgetTracker_themePresetChosen';
 
-const DEFAULT_THEME_PRESET_ID: ThemePresetId = 'light';
+export const DEFAULT_THEME_PRESET_ID: ThemePresetId = 'system';
 const DEFAULT_DENSITY_PREFERENCE: ThemeDensityPreference = 'auto';
 const SYSTEM_COLOR_SCHEME_QUERY = '(prefers-color-scheme: dark)';
 /** MUI's `md` breakpoint: desktop widths default to the compact density. */
@@ -55,9 +63,16 @@ export const DESKTOP_DENSITY_QUERY = '(min-width: 900px)';
 
 export const BUILT_IN_THEME_PRESETS: ThemePresetDefinition[] = [
   {
+    id: 'system',
+    label: 'System',
+    description: 'Follows your device light or dark appearance preference.',
+    paletteMode: 'system',
+    density: 'comfortable',
+  },
+  {
     id: 'light',
     label: 'Light',
-    description: 'Default spacious theme for everyday use.',
+    description: 'Spacious light theme for everyday use.',
     paletteMode: 'light',
     density: 'comfortable',
   },
@@ -74,13 +89,6 @@ export const BUILT_IN_THEME_PRESETS: ThemePresetDefinition[] = [
     description: 'Denser light theme that fits more information on screen.',
     paletteMode: 'light',
     density: 'compact',
-  },
-  {
-    id: 'system',
-    label: 'System',
-    description: 'Follows your device light or dark appearance preference.',
-    paletteMode: 'system',
-    density: 'comfortable',
   },
 ];
 
@@ -118,9 +126,16 @@ function readStoredThemePreference(): ThemePresetId {
       THEME_PREFERENCE_STORAGE_KEY
     );
 
-    return isThemePresetId(storedThemeId)
-      ? storedThemeId
-      : DEFAULT_THEME_PRESET_ID;
+    if (!isThemePresetId(storedThemeId)) {
+      return DEFAULT_THEME_PRESET_ID;
+    }
+    if (
+      storedThemeId === 'light' &&
+      window.localStorage.getItem(THEME_PREFERENCE_CHOSEN_STORAGE_KEY) === null
+    ) {
+      return DEFAULT_THEME_PRESET_ID;
+    }
+    return storedThemeId;
   } catch {
     return DEFAULT_THEME_PRESET_ID;
   }
@@ -487,39 +502,38 @@ export function useOptionalThemePreferences() {
 export const CustomThemeProvider: React.FC<CustomThemeProviderProps> = ({
   children,
 }) => {
-  const [selectedThemeId, setSelectedThemeId] = useState<ThemePresetId>(
-    readStoredThemePreference
+  // The first render uses what the server rendered (System, light, the
+  // default density, desktop width) so hydration matches; the device's own
+  // values are read in the layout effect below, before the first paint.
+  const [selectedThemeId, setSelectedThemeIdState] = useState<ThemePresetId>(
+    DEFAULT_THEME_PRESET_ID
   );
-  const [systemPaletteMode, setSystemPaletteMode] = useState<PaletteMode>(
-    readSystemPaletteMode
+  const [systemPaletteMode, setSystemPaletteMode] = useState<PaletteMode>('light');
+  const [densityPreference, setDensityPreferenceState] = useState<ThemeDensityPreference>(
+    DEFAULT_DENSITY_PREFERENCE
   );
-  const [densityPreference, setDensityPreference] = useState<ThemeDensityPreference>(
-    readStoredDensityPreference
-  );
-  const [isDesktopWidth, setIsDesktopWidth] = useState<boolean>(readIsDesktopWidth);
+  const [isDesktopWidth, setIsDesktopWidth] = useState<boolean>(true);
 
-  useEffect(() => {
-    const storedThemeId = readStoredThemePreference();
-
-    setSelectedThemeId((currentThemeId) =>
-      currentThemeId === storedThemeId ? currentThemeId : storedThemeId
-    );
-
-    const storedDensity = readStoredDensityPreference();
-    setDensityPreference((current) => (current === storedDensity ? current : storedDensity));
+  useLayoutEffect(() => {
+    setSelectedThemeIdState(readStoredThemePreference());
+    setSystemPaletteMode(readSystemPaletteMode());
+    setDensityPreferenceState(readStoredDensityPreference());
+    setIsDesktopWidth(readIsDesktopWidth());
   }, []);
 
-  useEffect(() => {
+  const setDensityPreference = useCallback((preference: ThemeDensityPreference) => {
+    setDensityPreferenceState(preference);
+
     if (typeof window === 'undefined') {
       return;
     }
 
     try {
-      window.localStorage.setItem(THEME_DENSITY_STORAGE_KEY, densityPreference);
+      window.localStorage.setItem(THEME_DENSITY_STORAGE_KEY, preference);
     } catch {
       // Ignore persistence failures so density selection remains usable.
     }
-  }, [densityPreference]);
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -539,20 +553,23 @@ export const CustomThemeProvider: React.FC<CustomThemeProviderProps> = ({
     };
   }, []);
 
-  useEffect(() => {
+  // Only a choice the user makes is saved: until then the default (System)
+  // stays in effect, and a later change of default reaches them too.
+  const setSelectedThemeId = useCallback((themeId: ThemePresetId) => {
+    setSelectedThemeIdState(themeId);
+
     if (typeof window === 'undefined') {
       return;
     }
 
     try {
-      window.localStorage.setItem(
-        THEME_PREFERENCE_STORAGE_KEY,
-        selectedThemeId
-      );
+      // The marker first, so another tab reading the preset sees it too.
+      window.localStorage.setItem(THEME_PREFERENCE_CHOSEN_STORAGE_KEY, '1');
+      window.localStorage.setItem(THEME_PREFERENCE_STORAGE_KEY, themeId);
     } catch {
       // Ignore persistence failures so theme selection remains usable.
     }
-  }, [selectedThemeId]);
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -564,7 +581,7 @@ export const CustomThemeProvider: React.FC<CustomThemeProviderProps> = ({
         const nextDensity = isThemeDensityPreference(event.newValue)
           ? event.newValue
           : DEFAULT_DENSITY_PREFERENCE;
-        setDensityPreference((current) => (current === nextDensity ? current : nextDensity));
+        setDensityPreferenceState((current) => (current === nextDensity ? current : nextDensity));
         return;
       }
 
@@ -576,7 +593,7 @@ export const CustomThemeProvider: React.FC<CustomThemeProviderProps> = ({
         ? event.newValue
         : DEFAULT_THEME_PRESET_ID;
 
-      setSelectedThemeId((currentThemeId) =>
+      setSelectedThemeIdState((currentThemeId) =>
         currentThemeId === nextThemeId ? currentThemeId : nextThemeId
       );
     };

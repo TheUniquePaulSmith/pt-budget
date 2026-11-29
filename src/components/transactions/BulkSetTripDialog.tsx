@@ -17,16 +17,18 @@ import { Clear as ClearIcon, FlightTakeoff as TripIcon } from '@mui/icons-materi
 import { useTranslation } from 'react-i18next';
 
 import { useTripAssignSlice } from '@/contexts/useDatabaseSlices';
-import type { Trip } from '@/types/database';
+import type { Transaction, Trip } from '@/types/database';
 
 interface BulkSetTripDialogProps {
   open: boolean;
   transactionIds: number[];
+  /** Opened from one row's menu: names the row and starts on its current trip. */
+  transaction?: Pick<Transaction, 'description' | 'trip_id'> | null;
   onClose: () => void;
 }
 
-/** Puts the selected transactions on a trip, or takes them off theirs. */
-export default function BulkSetTripDialog({ open, transactionIds, onClose }: BulkSetTripDialogProps) {
+/** Puts the selected transactions (or one row) on a trip, or takes them off theirs. */
+export default function BulkSetTripDialog({ open, transactionIds, transaction = null, onClose }: BulkSetTripDialogProps) {
   const { t } = useTranslation(['transactions', 'common']);
   const { trips, assignTransactionsToTrip } = useTripAssignSlice();
 
@@ -34,11 +36,14 @@ export default function BulkSetTripDialog({ open, transactionIds, onClose }: Bul
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const currentTripId = transaction?.trip_id ?? null;
   useEffect(() => {
     if (open) {
-      setSelected(null);
+      setSelected(currentTripId != null ? trips.find((trip) => trip.id === currentTripId) ?? null : null);
       setError(null);
     }
+    // Only when the dialog opens: a trips refresh must not reset the user's pick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const apply = async (tripId: number | null) => {
@@ -67,7 +72,9 @@ export default function BulkSetTripDialog({ open, transactionIds, onClose }: Bul
       <DialogContent>
         <Box sx={{ mb: 3 }}>
           <Typography variant="body2" color="text.secondary">
-            {t('bulkTrip.applyTo', { count: transactionIds.length })}
+            {transaction
+              ? t('bulkTrip.applyToRow', { description: transaction.description })
+              : t('bulkTrip.applyTo', { count: transactionIds.length })}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             {t('bulkTrip.clearsProject')}
@@ -106,13 +113,20 @@ export default function BulkSetTripDialog({ open, transactionIds, onClose }: Bul
 
       <DialogActions>
         <Button onClick={onClose}>{t('common:actions.cancel')}</Button>
-        <Button color="inherit" startIcon={<ClearIcon />} onClick={() => void apply(null)} disabled={loading}>
+        <Button
+          color="inherit"
+          startIcon={<ClearIcon />}
+          onClick={() => void apply(null)}
+          // One row that is on no trip has nothing to take off.
+          disabled={loading || (transaction !== null && currentTripId == null)}
+          data-testid="bulk-trip-remove"
+        >
           {t('bulkTrip.remove')}
         </Button>
         <Button
           variant="contained"
           onClick={() => void apply(selected?.id ?? null)}
-          disabled={loading || !selected}
+          disabled={loading || !selected || selected.id === currentTripId}
           data-testid="bulk-trip-apply"
         >
           {loading ? t('common:status.saving') : t('common:actions.apply')}

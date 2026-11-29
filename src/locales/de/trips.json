@@ -181,6 +181,16 @@
     "confirm_one": "{{count}} Transaktion hinzufügen",
     "confirm_other": "{{count}} Transaktionen hinzufügen"
   },
+  "candidates": {
+    "title": "Ebenfalls im Reisezeitraum",
+    "intro": "Ausgaben und Erstattungen vom {{start}} bis {{end}}, die noch keiner Reise zugeordnet sind.",
+    "add": "Zur Reise hinzufügen",
+    "addRow": "{{description}} zur Reise hinzufügen",
+    "addSelected_one": "{{count}} zur Reise hinzufügen",
+    "addSelected_other": "{{count}} zur Reise hinzufügen",
+    "empty": "Sonst nichts im Reisezeitraum",
+    "listLabel": "Transaktionen im Reisezeitraum"
+  },
   "insights": {
     "viewLabel": "Welcher Teil der Ausgaben",
     "view": {

@@ -177,6 +177,15 @@
     "businessDefault": "업무 출장이에요. 추가한 결제는 업무 경비로 처리돼요.",
     "confirm_other": "거래 {{count}}건 추가"
   },
+  "candidates": {
+    "title": "여행 기간의 다른 거래",
+    "intro": "{{start}}부터 {{end}}까지의 지출과 환불 중 아직 어느 여행에도 속하지 않은 거래입니다.",
+    "add": "여행에 추가",
+    "addRow": "{{description}}을(를) 여행에 추가",
+    "addSelected_other": "{{count}}건을 여행에 추가",
+    "empty": "여행 기간에 다른 거래가 없습니다",
+    "listLabel": "여행 기간의 거래"
+  },
   "insights": {
     "viewLabel": "지출 범위",
     "view": {

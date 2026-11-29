@@ -177,6 +177,15 @@
     "businessDefault": "这是一次公务旅行：添加的费用按公务计算。",
     "confirm_other": "添加{{count}}笔交易"
   },
+  "candidates": {
+    "title": "同样在旅行日期内",
+    "intro": "{{start}} 至 {{end}} 期间尚未归入任何旅行的支出和退款。",
+    "add": "添加到旅行",
+    "addRow": "将{{description}}添加到旅行",
+    "addSelected_other": "将{{count}}笔添加到旅行",
+    "empty": "旅行日期内没有其他交易",
+    "listLabel": "旅行日期内的交易"
+  },
   "insights": {
     "viewLabel": "支出的哪一部分",
     "view": {

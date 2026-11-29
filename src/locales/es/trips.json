@@ -181,6 +181,16 @@
     "confirm_one": "Añadir {{count}} transacción",
     "confirm_other": "Añadir {{count}} transacciones"
   },
+  "candidates": {
+    "title": "También en las fechas del viaje",
+    "intro": "Cargos y reembolsos del {{start}} al {{end}} que aún no están en ningún viaje.",
+    "add": "Añadir al viaje",
+    "addRow": "Añadir {{description}} al viaje",
+    "addSelected_one": "Añadir {{count}} al viaje",
+    "addSelected_other": "Añadir {{count}} al viaje",
+    "empty": "No hay nada más en las fechas del viaje",
+    "listLabel": "Transacciones en las fechas del viaje"
+  },
   "insights": {
     "viewLabel": "Qué parte del gasto",
     "view": {

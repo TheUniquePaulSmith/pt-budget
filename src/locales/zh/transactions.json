@@ -119,6 +119,8 @@
     "createTypeRule": "创建类型规则…",
     "setCategory": "设置分类…",
     "setCompany": "设置商家…",
+    "setTrip": "设置旅行…",
+    "changeTrip": "更改旅行…",
     "subscriptionLink": "订阅关联…",
     "delete": "删除…",
     "deleteTitle": "删除交易？",
@@ -288,6 +290,7 @@
   "bulkTrip": {
     "title": "设置旅行",
     "applyTo_other": "应用于所选的{{count}}笔交易",
+    "applyToRow": "应用于{{description}}",
     "clearsProject": "设置旅行会清除这些交易上的项目标签。",
     "businessDefault": "这是一次公务旅行：这些费用将按公务计算。",
     "searchPlaceholder": "搜索旅行...",

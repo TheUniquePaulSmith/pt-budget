@@ -119,6 +119,8 @@
     "createTypeRule": "種類ルールを作成…",
     "setCategory": "カテゴリを設定…",
     "setCompany": "取引先を設定…",
+    "setTrip": "旅行を設定…",
+    "changeTrip": "旅行を変更…",
     "subscriptionLink": "サブスクリプションのリンク…",
     "delete": "削除…",
     "deleteTitle": "取引を削除しますか？",
@@ -288,6 +290,7 @@
   "bulkTrip": {
     "title": "旅行を設定",
     "applyTo_other": "選択した {{count}} 件の取引に適用",
+    "applyToRow": "{{description}} に適用",
     "clearsProject": "旅行を設定すると、これらの取引のプロジェクトラベルは解除されます。",
     "businessDefault": "出張の旅行です。支払いは出張経費として扱われます。",
     "searchPlaceholder": "旅行を検索...",

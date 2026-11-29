@@ -181,6 +181,16 @@
     "confirm_one": "Aggiungi {{count}} transazione",
     "confirm_other": "Aggiungi {{count}} transazioni"
   },
+  "candidates": {
+    "title": "Anche nelle date del viaggio",
+    "intro": "Spese e rimborsi dal {{start}} al {{end}} non ancora assegnati a un viaggio.",
+    "add": "Aggiungi al viaggio",
+    "addRow": "Aggiungi {{description}} al viaggio",
+    "addSelected_one": "Aggiungi {{count}} al viaggio",
+    "addSelected_other": "Aggiungi {{count}} al viaggio",
+    "empty": "Nient'altro nelle date del viaggio",
+    "listLabel": "Transazioni nelle date del viaggio"
+  },
   "insights": {
     "viewLabel": "Quale parte della spesa",
     "view": {

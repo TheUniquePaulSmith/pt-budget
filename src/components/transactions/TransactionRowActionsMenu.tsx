@@ -23,6 +23,7 @@ import {
   Delete as DeleteIcon,
   Edit as EditIcon,
   Flag as FlagIcon,
+  FlightTakeoff as TripIcon,
   FlagOutlined as FlagOutlinedIcon,
   Link as LinkIcon,
   Rule as RuleIcon,
@@ -40,6 +41,7 @@ import { useFormatters } from '@/contexts/useFormatters';
 import { normalizeDescription } from '@/lib/merchantMatchingService';
 import { Transaction, TransactionType } from '@/types/database';
 import AddTransaction from './AddTransaction';
+import BulkSetTripDialog from './BulkSetTripDialog';
 import CategoryPickerDialog from './CategoryPickerDialog';
 import ClassificationRuleEditorDialog, { type ClassificationRulePrefill } from './ClassificationRuleEditorDialog';
 import CompanyPickerDialog from './CompanyPickerDialog';
@@ -56,7 +58,7 @@ export interface TransactionRowActionsMenuProps {
   onClose: () => void;
 }
 
-type PickerKind = 'category' | 'company' | 'series' | 'transfer';
+type PickerKind = 'category' | 'company' | 'series' | 'transfer' | 'trip';
 
 // Re-typing never changes the amount, so only types compatible with the row's
 // sign are offered: money out can be an expense or a transfer, money in can be
@@ -76,8 +78,8 @@ const TYPE_OPTIONS: Array<{
 /**
  * The one action menu for a transaction row. Opens from the row's kebab
  * button, from a right-click (anchorPosition), or from a long-press on touch.
- * Edit, delete, flag, exclude and re-type act directly; category, company and
- * series hand off to their picker dialogs.
+ * Edit, delete, flag, exclude and re-type act directly; category, company,
+ * trip and series hand off to their picker dialogs.
  */
 export default function TransactionRowActionsMenu({
   anchorEl = null,
@@ -224,6 +226,10 @@ export default function TransactionRowActionsMenu({
           <ListItemIcon><BusinessIcon fontSize="small" /></ListItemIcon>
           <ListItemText>{t('rowActions.setCompany')}</ListItemText>
         </MenuItem>
+        <MenuItem onClick={() => openPicker('trip')} data-testid="row-action-set-trip">
+          <ListItemIcon><TripIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>{transaction?.trip_id ? t('rowActions.changeTrip') : t('rowActions.setTrip')}</ListItemText>
+        </MenuItem>
         <MenuItem onClick={() => openPicker('series')}>
           <ListItemIcon><AutorenewIcon fontSize="small" /></ListItemIcon>
           <ListItemText>{t('rowActions.subscriptionLink')}</ListItemText>
@@ -250,6 +256,12 @@ export default function TransactionRowActionsMenu({
       <CompanyPickerDialog
         open={picker?.kind === 'company'}
         transaction={picker?.kind === 'company' ? picker.transaction : null}
+        onClose={() => setPicker(null)}
+      />
+      <BulkSetTripDialog
+        open={picker?.kind === 'trip'}
+        transactionIds={picker?.kind === 'trip' ? [picker.transaction.id] : []}
+        transaction={picker?.kind === 'trip' ? picker.transaction : null}
         onClose={() => setPicker(null)}
       />
       <SeriesPickerDialog

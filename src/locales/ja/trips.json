@@ -177,6 +177,15 @@
     "businessDefault": "出張の旅行です。追加した支払いは出張経費として扱われます。",
     "confirm_other": "{{count}} 件の取引を追加"
   },
+  "candidates": {
+    "title": "旅行期間内のその他の取引",
+    "intro": "{{start}}〜{{end}} の支出と返金のうち、まだどの旅行にも入っていないもの。",
+    "add": "旅行に追加",
+    "addRow": "{{description}} を旅行に追加",
+    "addSelected_other": "{{count}} 件を旅行に追加",
+    "empty": "旅行期間内に他の取引はありません",
+    "listLabel": "旅行期間内の取引"
+  },
   "insights": {
     "viewLabel": "支出の範囲",
     "view": {

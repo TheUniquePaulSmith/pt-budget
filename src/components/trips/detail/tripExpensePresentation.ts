@@ -48,6 +48,25 @@ export function todayIsoDate(): string {
 }
 
 /**
+ * The trip's own dates, for the "also in the trip's dates" suggestions: start
+ * through end, a trip with only a start runs through today (it is still going),
+ * one with only an end is that day. No dates, no window.
+ */
+export function tripDateWindow(
+  trip: { start_date?: string | null; end_date?: string | null },
+  today: string = todayIsoDate()
+): { start: string; end: string } | null {
+  if (trip.start_date && trip.end_date) {
+    return trip.start_date <= trip.end_date
+      ? { start: trip.start_date, end: trip.end_date }
+      : { start: trip.end_date, end: trip.start_date };
+  }
+  if (trip.start_date) return { start: trip.start_date, end: today > trip.start_date ? today : trip.start_date };
+  if (trip.end_date) return { start: trip.end_date, end: trip.end_date };
+  return null;
+}
+
+/**
  * The window to look for a trip's charges in: its dates widened by three days
  * (a flight booked ahead, a late hotel bill), or the last 30 days without dates.
  */

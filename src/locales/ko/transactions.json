@@ -119,6 +119,8 @@
     "createTypeRule": "유형 규칙 만들기…",
     "setCategory": "카테고리 설정…",
     "setCompany": "가맹점 설정…",
+    "setTrip": "여행 설정…",
+    "changeTrip": "여행 변경…",
     "subscriptionLink": "구독 연결…",
     "delete": "삭제…",
     "deleteTitle": "거래를 삭제할까요?",
@@ -288,6 +290,7 @@
   "bulkTrip": {
     "title": "여행 설정",
     "applyTo_other": "선택한 거래 {{count}}건에 적용",
+    "applyToRow": "{{description}}에 적용",
     "clearsProject": "여행을 설정하면 이 거래들의 프로젝트 라벨이 해제돼요.",
     "businessDefault": "업무 출장이에요. 결제는 업무 경비로 처리돼요.",
     "searchPlaceholder": "여행 검색...",

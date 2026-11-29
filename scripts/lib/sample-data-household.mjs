@@ -555,6 +555,12 @@ export function buildHouseholdScenario(config) {
     jordanPerCheck: 1480,
     rileyPerCheck: 142,
   };
+  // The first payday of each schedule inside the window (anchors the income sources).
+  const firstPaydays = {
+    avery: biweeklyDates(startDate, referenceDate, 5)[0] ?? rangeStart,
+    jordan: firstSemiMonthlyPayday(rangeStart),
+    riley: biweeklyDates(startDate, referenceDate, 4, 7)[0] ?? rangeStart,
+  };
 
   return {
     config,
@@ -563,6 +569,7 @@ export function buildHouseholdScenario(config) {
     referenceMonth,
     startMonth,
     rangeStart,
+    firstPaydays,
     rangeEnd,
     months,
     projects,
@@ -815,12 +822,13 @@ export function getHouseholdBaseRows(tableName, scenario) {
           account_id: null,
           amount: pay.averyPerCheck,
           frequency: 'biweekly',
-          start_date: scenario.rangeStart,
+          start_date: scenario.firstPaydays.avery,
           end_date: null,
           is_active: 1,
-          notes: 'Take-home pay per biweekly paycheck',
+          notes: 'Take-home pay per biweekly paycheck, split by direct deposit',
           deposit_account_id: ACCOUNT_IDS.HOUSEHOLD_CHECKING,
           match_pattern: 'CEDAR VALLEY PAYROLL',
+          employer_name: 'Cedar Valley',
         },
         {
           id: 2,
@@ -836,6 +844,7 @@ export function getHouseholdBaseRows(tableName, scenario) {
           notes: 'Actual income linked from deposits',
           deposit_account_id: null,
           match_pattern: null,
+          employer_name: null,
         },
         {
           id: 3,
@@ -845,12 +854,13 @@ export function getHouseholdBaseRows(tableName, scenario) {
           account_id: null,
           amount: pay.jordanPerCheck,
           frequency: 'semi_monthly',
-          start_date: scenario.rangeStart,
+          start_date: scenario.firstPaydays.jordan,
           end_date: null,
           is_active: 1,
           notes: 'Take-home pay on the 1st and 15th',
           deposit_account_id: ACCOUNT_IDS.HOUSEHOLD_JOINT,
           match_pattern: 'PINE RIDGE HEALTH',
+          employer_name: 'Pine Ridge Health Network',
         },
         {
           id: 4,
@@ -860,15 +870,37 @@ export function getHouseholdBaseRows(tableName, scenario) {
           account_id: null,
           amount: pay.rileyPerCheck,
           frequency: 'biweekly',
-          start_date: scenario.rangeStart,
+          start_date: scenario.firstPaydays.riley,
           end_date: null,
           is_active: 1,
           notes: 'Weekend shifts at Summit Cafe',
           deposit_account_id: ACCOUNT_IDS.RILEY_TEEN_CHECKING,
           match_pattern: 'SUMMIT CAFE PAYROLL',
+          employer_name: 'Summit Cafe',
         },
       ];
     }
+    // Schema v10: Avery's employer splits each paycheck three ways; Jordan's
+    // and Riley's pay lands in one account each.
+    case 'income_source_splits':
+      return [
+        ...AVERY_DEPOSIT_SPLIT.map((split, index) => ({
+          id: index + 1,
+          income_source_id: 1,
+          account_id: split.accountId,
+          allocation: split.allocation,
+          value: split.value ?? null,
+          sort_order: index,
+        })),
+        { id: 4, income_source_id: 3, account_id: ACCOUNT_IDS.HOUSEHOLD_JOINT, allocation: 'remainder', value: null, sort_order: 0 },
+        { id: 5, income_source_id: 4, account_id: ACCOUNT_IDS.RILEY_TEEN_CHECKING, allocation: 'remainder', value: null, sort_order: 0 },
+      ];
+    case 'income_source_match_rules':
+      return [
+        { id: 1, income_source_id: 1, pattern: 'CEDAR VALLEY PAYROLL', match_type: 'prefix', enabled: 1 },
+        { id: 2, income_source_id: 3, pattern: 'PINE RIDGE HEALTH', match_type: 'prefix', enabled: 1 },
+        { id: 3, income_source_id: 4, pattern: 'SUMMIT CAFE PAYROLL', match_type: 'prefix', enabled: 1 },
+      ];
     case 'loans':
       return scenario.loans.map((loan) => ({
         id: loan.id,
@@ -1123,6 +1155,10 @@ export function buildHouseholdTransactionEntries(scenario) {
     return map;
   };
   const averyByMonth = paydaysByMonth(averyPaydays);
+  // The summit's reimbursement comes with Avery's first paycheck after the trip.
+  const summitTrip = scenario.trips.find((trip) => trip.id === TRIP_IDS.SF_SUMMIT);
+  const summitPayday = averyPaydays.find((date) => date > summitTrip.end_date) ?? null;
+  const summitReimbursementCents = summitPayday ? summitClaimCents(scenario) - SUMMIT_REIMBURSEMENT_SHORTFALL_CENTS : 0;
   const rileyByMonth = paydaysByMonth(rileyPaydays);
 
   const raise = (base, month) => roundCurrency(base * (1 + ANNUAL_RAISE) ** month.yearOffset);
@@ -1132,15 +1168,22 @@ export function buildHouseholdTransactionEntries(scenario) {
 
     // --- Income -----------------------------------------------------------
     for (const day of averyByMonth.get(month.monthKey) ?? []) {
-      push(month, {
-        day,
-        amount: raise(scenario.paySchedule.averyPerCheck, month),
-        description: 'CEDAR VALLEY PAYROLL DIRECT DEP',
-        accountId: ACCOUNT_IDS.HOUSEHOLD_CHECKING,
-        categoryId: CATEGORY_IDS.SALARY,
-        companyId: COMPANY_IDS.PRIMARY_PAYROLL,
-        hour: 6,
-        minute: 15,
+      // Direct deposit splits the net pay (schema v10); a reimbursement the
+      // employer pays back on the payslip is part of that net pay.
+      const date = buildMonthDateString(month.monthDate, day);
+      const reimbursementCents = date === summitPayday ? summitReimbursementCents : 0;
+      const netCents = toCents(raise(scenario.paySchedule.averyPerCheck, month)) + reimbursementCents;
+      splitPaycheckCents(netCents, AVERY_DEPOSIT_SPLIT).forEach((cents, index) => {
+        push(month, {
+          day,
+          amount: fromCents(cents),
+          description: 'CEDAR VALLEY PAYROLL DIRECT DEP',
+          accountId: AVERY_DEPOSIT_SPLIT[index].accountId,
+          categoryId: CATEGORY_IDS.SALARY,
+          companyId: COMPANY_IDS.PRIMARY_PAYROLL,
+          hour: 6,
+          minute: 15 + index,
+        });
       });
     }
     for (const day of [1, 15]) {
@@ -1218,16 +1261,8 @@ export function buildHouseholdTransactionEntries(scenario) {
     }
 
     // --- Moving money between the household's accounts ---------------------
-    pushTransfer(month, {
-      key: 'joint-funding',
-      day: 2,
-      amount: 300,
-      fromAccountId: ACCOUNT_IDS.HOUSEHOLD_CHECKING,
-      toAccountId: ACCOUNT_IDS.HOUSEHOLD_JOINT,
-      outDescription: 'ONLINE TRANSFER TO HOUSEHOLD JOINT',
-      inDescription: 'ONLINE TRANSFER FROM HOUSEHOLD CHECKING',
-      hour: 7,
-    });
+    // The joint account gets 6 % of each of Avery's paychecks by direct
+    // deposit (schema v10) instead of a monthly transfer from checking.
     pushTransfer(month, {
       key: 'savings',
       day: 5,
@@ -1811,6 +1846,48 @@ function summitSpendFor(scenario, month) {
 /** What the employer paid back: the claim less a parking fee it did not cover. */
 const SUMMIT_REIMBURSEMENT_SHORTFALL_CENTS = 1460;
 
+/** The summit's claimed business parts in cents (reimbursed and pending ones; denied left out). */
+function summitClaimCents(scenario) {
+  const summit = scenario.trips.find((trip) => trip.id === TRIP_IDS.SF_SUMMIT);
+  return summitSpendFor(scenario, { monthKey: summit.start_date.slice(0, 7) })
+    .filter((spec) => spec.tripBusiness != null && spec.tripStatus !== 'denied')
+    .reduce((sum, spec) => sum + (spec.tripBusiness === 'full' ? toCents(-spec.amount) : toCents(spec.tripBusiness)), 0);
+}
+
+/**
+ * Avery's direct deposit (schema v10): $150 to savings, 6 % of the net pay to
+ * the joint account, the rest to checking. Mirrors allocatePaycheck in
+ * src/lib/incomeMatching.ts, which the app uses to read it back.
+ */
+export const AVERY_DEPOSIT_SPLIT = [
+  { accountId: ACCOUNT_IDS.RAINY_DAY_SAVINGS, allocation: 'fixed', value: 150 },
+  { accountId: ACCOUNT_IDS.HOUSEHOLD_JOINT, allocation: 'percent', value: 6 },
+  { accountId: ACCOUNT_IDS.HOUSEHOLD_CHECKING, allocation: 'remainder', value: null },
+];
+
+function splitPaycheckCents(netCents, split) {
+  let left = netCents;
+  const amounts = split.map((line) => {
+    if (line.allocation === 'remainder') return 0;
+    const wanted = line.allocation === 'fixed' ? toCents(line.value) : Math.round((netCents * line.value) / 100);
+    const amount = Math.min(Math.max(0, wanted), left);
+    left -= amount;
+    return amount;
+  });
+  const remainder = split.findIndex((line) => line.allocation === 'remainder');
+  amounts[remainder] = left;
+  return amounts;
+}
+
+/** The first 1st or 15th on or after a date. */
+function firstSemiMonthlyPayday(fromDate) {
+  const [year, month, day] = fromDate.split('-').map(Number);
+  if (day <= 1) return fromDate.slice(0, 8) + '01';
+  if (day <= 15) return fromDate.slice(0, 8) + '15';
+  const next = new Date(Date.UTC(year, month, 1));
+  return formatDate(next);
+}
+
 /**
  * Allocations for every row that carries a business part, and the one
  * reimbursement: folded into Avery's first paycheck after the trip, as it
@@ -1839,8 +1916,15 @@ export function buildTripExpenseRows(tableName, scenario, rowsWithEntries) {
     const claimedCents = rowsWithEntries
       .filter(({ entry }) => entry.tripId === TRIP_IDS.SF_SUMMIT && entry.tripBusinessCents != null && entry.tripStatus !== 'denied')
       .reduce((sum, { entry }) => sum + entry.tripBusinessCents, 0);
+    // The paycheck's remainder deposit (checking), which carried the money.
     const paycheck = rowsWithEntries
-      .filter(({ row, entry }) => entry.companyId === COMPANY_IDS.PRIMARY_PAYROLL && row.amount > 0 && row.date > summit.end_date)
+      .filter(({ row, entry }) => (
+        entry.companyId === COMPANY_IDS.PRIMARY_PAYROLL
+        && entry.accountId === ACCOUNT_IDS.HOUSEHOLD_CHECKING
+        && !entry.description.includes('BONUS')
+        && row.amount > 0
+        && row.date > summit.end_date
+      ))
       .sort((a, b) => a.row.date.localeCompare(b.row.date))[0];
     if (!paycheck || claimedCents === 0) return [];
     return [
@@ -2133,6 +2217,29 @@ export function buildSampleDataExpectations({ rowsWithEntries, scenario, meta })
           .reduce((sum, receipt) => sum + toCents(receipt.amount), 0)
       ),
     })),
+    // Income sources (schema v10): what matching each salary's statement
+    // description should find. A paycheck is one payday's deposits; a
+    // description with BONUS is extra pay of its own.
+    incomeSources: getHouseholdBaseRows('income_sources', scenario)
+      .filter((source) => source.kind === 'recurring_salary')
+      .map((source) => {
+        const deposits = rowsWithEntries
+          .map(({ entry }) => entry)
+          .filter((entry) => entry.amountCents > 0 && entry.description.startsWith(source.match_pattern));
+        const regular = deposits.filter((entry) => !entry.description.includes('BONUS'));
+        const bonus = deposits.filter((entry) => entry.description.includes('BONUS'));
+        return {
+          id: source.id,
+          name: source.name,
+          pattern: source.match_pattern,
+          depositRows: deposits.length,
+          regularPaychecks: new Set(regular.map((entry) => entry.date)).size,
+          depositAccountIds: [...new Set(regular.map((entry) => entry.accountId))].sort((a, b) => a - b),
+          bonusPaychecks: new Set(bonus.map((entry) => entry.date)).size,
+          bonusTotal: fromCents(bonus.reduce((sum, entry) => sum + entry.amountCents, 0)),
+          received: fromCents(deposits.reduce((sum, entry) => sum + entry.amountCents, 0)),
+        };
+      }),
   };
 }
 

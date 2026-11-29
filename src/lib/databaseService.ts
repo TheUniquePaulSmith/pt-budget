@@ -65,6 +65,8 @@ import { ClassificationService } from './databaseServiceClassification';
 import { ImportsService, mapToImportBatch } from './databaseServiceImports';
 import { LoansService } from './databaseServiceLoans';
 import { TripExpensesService, type TripLabelChange } from './databaseServiceTripExpenses';
+import { IncomeSourcesService, mapToIncomeSource, type IncomeSourceSaveInput } from './databaseServiceIncomeSources';
+import { scheduledPaydays } from './incomeMatching';
 import { PreferencesService } from './databaseServicePreferences';
 import { DEFAULT_CURRENCY } from './currencies';
 import { CLASSIFICATION_QUERIES } from './sqlQueriesClassification';
@@ -217,6 +219,8 @@ export class DatabaseService {
   readonly imports: ImportsService;
   /** Trip business expenses (schema v9): business parts, reimbursement status, money received. */
   readonly tripExpenses: TripExpensesService;
+  /** Income sources (schema v10): direct-deposit split, statement descriptions, deposits received. */
+  readonly incomeSources: IncomeSourcesService;
 
   constructor(
     private readonly workerService: DatabaseWorkerTransport = databaseWorkerService
@@ -229,7 +233,8 @@ export class DatabaseService {
     this.loans = new LoansService(workerService);
     this.preferences = new PreferencesService(workerService, this.appMetadata);
     this.tripExpenses = new TripExpensesService(workerService);
-    this.imports = new ImportsService(workerService, this.tripExpenses);
+    this.incomeSources = new IncomeSourcesService(workerService);
+    this.imports = new ImportsService(workerService, this.tripExpenses, this.incomeSources);
   }
 
   async initialize(): Promise<void> {
@@ -1076,7 +1081,7 @@ export class DatabaseService {
       const totalExpenses = Number(aggregateResult[0]?.total_expenses || 0);
       const range = this.getTransactionParamsDateRange(params);
       const expectedIncome = range
-        ? this.expectedIncomeForDateRange(incomeSourceRows.map(this.mapToIncomeSource), range.startDate, range.endDate, params)
+        ? this.expectedIncomeForDateRange(incomeSourceRows.map(mapToIncomeSource), range.startDate, range.endDate, params)
         : 0;
       const totalIncome = Math.max(actualIncome, expectedIncome);
 
@@ -1138,7 +1143,7 @@ export class DatabaseService {
       const actualIncome = Number(row.total_income || 0);
       const totalExpenses = Number(row.total_expenses || 0);
       const expectedIncome = this.expectedIncomeForDateRange(
-        incomeSourceRows.map(this.mapToIncomeSource),
+        incomeSourceRows.map(mapToIncomeSource),
         startDate,
         endDate,
         filters
@@ -1196,7 +1201,7 @@ export class DatabaseService {
         this.workerService.query(spendingQuery.sql, [comparison.start, comparison.end, ...spendingQuery.params]),
         this.workerService.query(SUBSCRIPTION_QUERIES.GET_ACTIVE_SERIES),
       ]);
-      const incomeSources = incomeSourceRows.map(this.mapToIncomeSource);
+      const incomeSources = incomeSourceRows.map(mapToIncomeSource);
       const selectedRangeIncomeSources = this.getIncomeSourceChartRows(incomeSources, startDate, endDate, filters);
 
       const spendingByCategory = spendingRows.map((r: any) => ({
@@ -2048,6 +2053,7 @@ export class DatabaseService {
     try {
       await this.workerService.query(SUBSCRIPTION_QUERIES.DELETE_LINK_FOR_TRANSACTION, [id]);
       await this.tripExpenses.cleanupForDeletedTransaction(id);
+      await this.incomeSources.cleanupForDeletedTransaction(id);
       await this.workerService.query(TRANSACTION_QUERIES.DELETE, [id]);
       if (transferGroupId) {
         await this.workerService.query(CLASSIFICATION_QUERIES.CLEAR_TRANSFER_GROUP, [transferGroupId]);
@@ -2347,10 +2353,12 @@ export class DatabaseService {
       });
 
       const linkedIncomeByMonth = new Map<string, number>();
+      let extraIncome = 0;
       for (const row of linkedIncomeRows) {
         linkedIncomeByMonth.set(row.month, Number(row.total || 0));
+        if (periodMonthSet.has(String(row.month))) extraIncome += Number(row.extra || 0);
       }
-      const incomeSources = incomeSourceRows.map(this.mapToIncomeSource);
+      const incomeSources = incomeSourceRows.map(mapToIncomeSource);
       const expectedIncome = months.reduce((sum, month) => (
         sum + incomeSources.reduce((monthSum, source) => monthSum + this.expectedMonthlyIncome(source, month), 0)
       ), 0);
@@ -2373,6 +2381,7 @@ export class DatabaseService {
         unbudgetedSpend,
         expectedIncome,
         actualLinkedIncome,
+        extraIncome,
         monthsWithPlan,
         carryRangeStart: rangeStart,
         carriedInTotal: carry.carriedInTotal,
@@ -2388,67 +2397,27 @@ export class DatabaseService {
   }
   // #endregion budget-carry
 
+  // Income sources live in `this.incomeSources` (schema v10); these delegates
+  // keep the provider slice and older callers unchanged.
   async getIncomeSources(): Promise<IncomeSource[]> {
     try {
-      const rows = await this.workerService.query(INCOME_SOURCE_QUERIES.GET_ALL);
-      return rows.map(this.mapToIncomeSource);
+      return await this.incomeSources.list();
     } catch (error) {
       log.error('Failed to get income sources', { operation: 'getIncomeSources', error });
       throw error;
     }
   }
 
-  async addIncomeSource(input: Omit<IncomeSource, 'id' | 'created_at' | 'updated_at' | 'account_name'>): Promise<number> {
-    this.validateIncomeSource(input);
-    try {
-      const result = await this.workerService.query(INCOME_SOURCE_QUERIES.CREATE, [
-        input.name,
-        input.kind,
-        input.user_id ?? null,
-        input.account_id ?? null,
-        input.amount ?? null,
-        input.frequency ?? null,
-        input.start_date ?? null,
-        input.end_date ?? null,
-        input.is_active ?? 1,
-        input.notes ?? null,
-      ]);
-      return Number(result[0].id);
-    } catch (error) {
-      log.error('Failed to add income source', { operation: 'addIncomeSource', error });
-      throw error;
-    }
+  async addIncomeSource(input: IncomeSourceSaveInput): Promise<number> {
+    return this.incomeSources.create(input);
   }
 
-  async updateIncomeSource(id: number, input: Omit<IncomeSource, 'id' | 'created_at' | 'updated_at' | 'account_name'>): Promise<void> {
-    this.validateIncomeSource(input);
-    try {
-      await this.workerService.query(INCOME_SOURCE_QUERIES.UPDATE, [
-        input.name,
-        input.kind,
-        input.user_id ?? null,
-        input.account_id ?? null,
-        input.amount ?? null,
-        input.frequency ?? null,
-        input.start_date ?? null,
-        input.end_date ?? null,
-        input.is_active ?? 1,
-        input.notes ?? null,
-        id,
-      ]);
-    } catch (error) {
-      log.error('Failed to update income source', { operation: 'updateIncomeSource', error });
-      throw error;
-    }
+  async updateIncomeSource(id: number, input: IncomeSourceSaveInput): Promise<void> {
+    return this.incomeSources.update(id, input);
   }
 
   async deleteIncomeSource(id: number): Promise<void> {
-    try {
-      await this.workerService.query(INCOME_SOURCE_QUERIES.DELETE, [id]);
-    } catch (error) {
-      log.error('Failed to delete income source', { operation: 'deleteIncomeSource', error });
-      throw error;
-    }
+    return this.incomeSources.delete(id);
   }
 
   // Project operations
@@ -3020,27 +2989,6 @@ export class DatabaseService {
     };
   }
 
-  private mapToIncomeSource(row: any): IncomeSource {
-    return {
-      id: row.id,
-      name: row.name,
-      kind: row.kind,
-      user_id: row.user_id ?? null,
-      account_id: row.account_id ?? null,
-      amount: row.amount == null ? null : Number(row.amount),
-      frequency: row.frequency ?? null,
-      start_date: row.start_date ?? null,
-      end_date: row.end_date ?? null,
-      is_active: Number(row.is_active ?? 1),
-      notes: row.notes,
-      created_at: row.created_at,
-      updated_at: row.updated_at,
-      account_name: row.account_name,
-      user_display_name: row.user_display_name,
-      owner_display_name: row.owner_display_name,
-    };
-  }
-
   private stitchBudgetPlans(plans: BudgetPlan[], categories: BudgetPlanCategory[]): BudgetPlanWithCategories[] {
     const categoriesByPlan = new Map<number, BudgetPlanCategory[]>();
     for (const category of categories) {
@@ -3228,99 +3176,7 @@ export class DatabaseService {
 
   private expectedIncomeOccurrencesForDateRange(source: IncomeSource, startDate: string, endDate: string): number {
     if (source.is_active !== 1 || source.amount == null) return 0;
-    const frequency = source.frequency ?? 'monthly';
-    const rangeStart = this.parseDateOnly(startDate);
-    const rangeEnd = this.parseDateOnly(endDate);
-    const sourceStart = this.parseDateOnly(source.start_date || startDate);
-    const sourceEnd = source.end_date ? this.parseDateOnly(source.end_date) : null;
-    const effectiveStart = sourceStart > rangeStart ? sourceStart : rangeStart;
-    const effectiveEnd = sourceEnd && sourceEnd < rangeEnd ? sourceEnd : rangeEnd;
-    if (effectiveStart > effectiveEnd) return 0;
-
-    const amount = Number(source.amount || 0);
-    if (frequency === 'semi_monthly') {
-      return this.countSemiMonthlyOccurrences(sourceStart, effectiveStart, effectiveEnd) * amount;
-    }
-    if (frequency === 'monthly') {
-      return this.countMonthlyOccurrences(sourceStart, effectiveStart, effectiveEnd) * amount;
-    }
-
-    const intervalDays = frequency === 'weekly' ? 7 : 14;
-    return this.countFixedIntervalOccurrences(sourceStart, effectiveStart, effectiveEnd, intervalDays) * amount;
-  }
-
-  private parseDateOnly(value: string): Date {
-    const [year, month, day] = value.split('-').map(Number);
-    return new Date(Date.UTC(year, month - 1, day));
-  }
-
-  private addUtcDays(date: Date, days: number): Date {
-    const next = new Date(date.getTime());
-    next.setUTCDate(next.getUTCDate() + days);
-    return next;
-  }
-
-  private addUtcMonths(date: Date, months: number): Date {
-    const next = new Date(date.getTime());
-    const day = next.getUTCDate();
-    next.setUTCDate(1);
-    next.setUTCMonth(next.getUTCMonth() + months);
-    const lastDay = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate();
-    next.setUTCDate(Math.min(day, lastDay));
-    return next;
-  }
-
-  private countFixedIntervalOccurrences(sourceStart: Date, rangeStart: Date, rangeEnd: Date, intervalDays: number): number {
-    let current = new Date(sourceStart.getTime());
-    while (current < rangeStart) {
-      current = this.addUtcDays(current, intervalDays);
-    }
-
-    let count = 0;
-    while (current <= rangeEnd) {
-      count += 1;
-      current = this.addUtcDays(current, intervalDays);
-    }
-    return count;
-  }
-
-  private countMonthlyOccurrences(sourceStart: Date, rangeStart: Date, rangeEnd: Date): number {
-    let current = new Date(sourceStart.getTime());
-    while (current < rangeStart) {
-      current = this.addUtcMonths(current, 1);
-    }
-
-    let count = 0;
-    while (current <= rangeEnd) {
-      count += 1;
-      current = this.addUtcMonths(current, 1);
-    }
-    return count;
-  }
-
-  private countSemiMonthlyOccurrences(sourceStart: Date, rangeStart: Date, rangeEnd: Date): number {
-    const firstDay = sourceStart.getUTCDate();
-    const secondDay = firstDay <= 15 ? Math.min(firstDay + 15, 28) : Math.max(firstDay - 15, 1);
-    let count = 0;
-    let year = rangeStart.getUTCFullYear();
-    let month = rangeStart.getUTCMonth();
-
-    while (year < rangeEnd.getUTCFullYear() || (year === rangeEnd.getUTCFullYear() && month <= rangeEnd.getUTCMonth())) {
-      for (const day of [firstDay, secondDay]) {
-        const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-        const occurrence = new Date(Date.UTC(year, month, Math.min(day, lastDay)));
-        if (occurrence >= sourceStart && occurrence >= rangeStart && occurrence <= rangeEnd) {
-          count += 1;
-        }
-      }
-      month += 1;
-      if (month > 11) {
-        month = 0;
-        year += 1;
-      }
-    }
-
-    return count;
+    return scheduledPaydays(source, startDate, endDate).length * Number(source.amount || 0);
   }
 
   private expectedMonthlyIncome(source: IncomeSource, month: string): number {
@@ -3349,15 +3205,6 @@ export class DatabaseService {
         return amount;
       default:
         return 0;
-    }
-  }
-
-  private validateIncomeSource(input: Pick<IncomeSource, 'kind' | 'account_id' | 'amount' | 'frequency'>): void {
-    if (input.kind === 'linked_account' && input.account_id == null) {
-      throw new Error('Linked account income sources require an account');
-    }
-    if (input.kind === 'recurring_salary' && (input.amount == null || !input.frequency)) {
-      throw new Error('Recurring salary income sources require an amount and frequency');
     }
   }
 

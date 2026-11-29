@@ -46,7 +46,8 @@
     "actualExpenses": "Tatsächliche Ausgaben",
     "fundContributions": "Rücklagenbeiträge",
     "expectedIncome": "Erwartete Einnahmen",
-    "linkedIncome": "Verknüpfte Einnahmen",
+    "receivedIncome": "Erhaltene Einnahmen",
+    "extraIncome": "Zusätzliche Zahlungen",
     "categories": "Kategorien",
     "categoriesTable": "Budgetkategorien",
     "columnBudget": "Budget",
@@ -163,6 +164,119 @@
     "frequencyLabel": "Häufigkeit",
     "startDate": "Startdatum",
     "endDate": "Enddatum",
-    "saving": "Wird gespeichert..."
+    "saving": "Wird gespeichert...",
+    "employer": "Arbeitgeber",
+    "employerHelp": "Hilft, die Gehaltszahlungen in Ihren Kontoauszügen zu finden.",
+    "netPay": "Netto pro Gehaltszahlung",
+    "netPayHelp": "Der Auszahlungsbetrag: was auf Ihren Konten ankommt.",
+    "firstPayday": "Erster Zahltag",
+    "firstPaydayHelp": "Ein beliebiger vergangener Zahltag; der Zahlungsplan zählt ab diesem Tag.",
+    "saveFailed": "Die Einnahmequelle konnte nicht gespeichert werden. Prüfen Sie die Felder und versuchen Sie es erneut.",
+    "noRulesHint": "Fügen Sie die Beschreibung aus dem Kontoauszug hinzu, um Gehaltszahlungen zuzuordnen.",
+    "lastPaycheck": "Letzte Gehaltszahlung {{date}}: {{amount}}",
+    "noPaychecksYet": "Noch keine Gehaltszahlungen zugeordnet.",
+    "extraSummary_one": "{{count}} zusätzliche Zahlung ({{amount}})",
+    "extraSummary_other": "{{count}} zusätzliche Zahlungen ({{amount}})",
+    "missingSummary_one": "{{count}} Zahltag ohne Gehaltszahlung",
+    "missingSummary_other": "{{count}} Zahltage ohne Gehaltszahlung",
+    "suggestion": "Die letzten Gehaltszahlungen liegen im Schnitt bei {{amount}}.",
+    "suggestionAction": "Erwartetes Gehalt aktualisieren",
+    "paychecksTooltip": "Gehaltszahlungen",
+    "splits": {
+      "title": "Gehaltsüberweisung",
+      "help": "Wie Ihr Arbeitgeber jede Gehaltszahlung auf Konten aufteilt. Feste Beträge und Prozentsätze werden zuerst abgezogen, in dieser Reihenfolge; das Restkonto erhält den Rest.",
+      "empty": "Nicht eingerichtet: Gehaltszahlungen werden in allen Konten gesucht.",
+      "untracked": "Ein Konto, das nicht in dieser App ist",
+      "noAccount": "Konto auswählen",
+      "allocation": "Anteil",
+      "allocationOption": {
+        "fixed": "Fester Betrag",
+        "percent": "Prozent vom Nettogehalt",
+        "remainder": "Rest"
+      },
+      "percent": "Prozent",
+      "remainderHint": "Erhält den Rest",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten",
+      "remove": "Zielkonto entfernen",
+      "add": "Zielkonto hinzufügen",
+      "errors": {
+        "missingRemainder": "Wählen Sie ein Konto, das den Rest erhält.",
+        "multipleRemainders": "Nur ein Konto kann den Rest erhalten.",
+        "invalidFixed": "Feste Beträge müssen größer als null sein.",
+        "invalidPercent": "Prozentsätze müssen größer als 0 und höchstens 100 sein.",
+        "percentOver100": "Die Prozentsätze ergeben zusammen mehr als 100.",
+        "missingAccount": "Wählen Sie für jede Zeile ein Konto."
+      },
+      "preview": "Bei einer Gehaltszahlung von {{amount}}:",
+      "previewPart": "{{amount}} → {{account}}",
+      "summaryFixed": "{{amount}} auf {{account}}",
+      "summaryPercent": "{{percent}} auf {{account}}",
+      "summaryRemainder": "Rest auf {{account}}"
+    },
+    "rules": {
+      "title": "So erscheint sie auf Ihrem Kontoauszug",
+      "help": "Die Beschreibung der Gutschrift, zum Beispiel „CEDAR VALLEY PAYROLL“. Referenznummern am Ende werden ignoriert.",
+      "empty": "Noch keine Beschreibung: Die App kann die Gehaltszahlungen dieser Einnahme nicht finden.",
+      "chip": "{{matchType}}: {{pattern}}",
+      "pattern": "Beschreibung im Kontoauszug",
+      "savedAs": "Gespeichert als {{pattern}}",
+      "matchType": "Abgleich",
+      "matchTypeOption": {
+        "prefix": "Beginnt mit",
+        "contains": "Enthält",
+        "exact": "Ist genau"
+      },
+      "add": "Beschreibung hinzufügen",
+      "checking": "Wird geprüft…",
+      "noMatches": "Noch keine passenden Gutschriften.",
+      "wouldMatch_one": "Passt zu {{count}} Gutschrift",
+      "wouldMatch_other": "Passt zu {{count}} Gutschriften",
+      "previewRow": "{{date}} · {{description}} · {{amount}} · {{account}}",
+      "andMore": "und {{count}} weitere"
+    },
+    "detect": {
+      "button": "Meine Gehaltszahlungen finden",
+      "help": "Durchsucht die Gutschriften des letzten Jahres nach diesem Arbeitgeber, dem Nettogehalt und dem Zahlungsrhythmus.",
+      "searching": "Gehaltszahlungen werden gesucht…",
+      "none": "Keine Gehaltsgutschriften gefunden. Geben Sie den Arbeitgeber oder das Nettogehalt ein, oder tippen Sie die Beschreibung aus Ihrem Kontoauszug ein.",
+      "title": "Gefundene Gehaltszahlungen",
+      "seen_one": "{{count}}-mal gesehen · {{frequency}} · meist {{amount}}",
+      "seen_other": "{{count}}-mal gesehen · {{frequency}} · meist {{amount}}",
+      "seenNoFrequency_one": "{{count}}-mal gesehen · meist {{amount}}",
+      "seenNoFrequency_other": "{{count}}-mal gesehen · meist {{amount}}",
+      "lastSeen": "Zuletzt gesehen am {{date}}",
+      "employerMatched": "Passt zum Arbeitgeber",
+      "use": "Übernehmen"
+    },
+    "paycheckStatus": {
+      "as_expected": "Wie erwartet",
+      "above": "{{amount}} darüber",
+      "below": "{{amount}} darunter",
+      "missing": "Fehlt"
+    },
+    "history": {
+      "title": "Gehaltszahlungen: {{name}}",
+      "loadFailed": "Die Gehaltszahlungen konnten nicht geladen werden.",
+      "actionFailed": "Die Änderung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+      "empty": "Noch keine Gehaltszahlungen zugeordnet. Fügen Sie die Beschreibung hinzu, die Ihre Bank für dieses Gehalt anzeigt.",
+      "expected": "Erwartet {{amount}}",
+      "includesReimbursement": "Enthält eine Erstattung von {{amount}}",
+      "missingDetail": "Keine Gehaltszahlung um diesen Zahltag. Importieren Sie die neuesten Kontoauszüge oder prüfen Sie die Beschreibung im Kontoauszug.",
+      "deposit": "{{amount}} auf {{account}} · {{description}}",
+      "removeDeposit": "Nicht aus dieser Einnahmequelle",
+      "kind": "Art der Zahlung",
+      "kindOption": {
+        "regular": "Reguläres Gehalt",
+        "bonus": "Prämie",
+        "reimbursement": "Erstattung",
+        "other": "Sonstiges"
+      },
+      "kindHelp": "Eine Prämie, Erstattung oder sonstige Zahlung zählt als Einnahme, wird aber nicht mit dem erwarteten Gehalt verglichen und ändert nie den Zahlungsplan."
+    },
+    "deleteConfirm": {
+      "title": "{{name}} löschen?",
+      "body": "Die Aufteilung der Gehaltsüberweisung, die Kontoauszugsbeschreibungen und die zugeordneten Gehaltszahlungen werden entfernt. Die Transaktionen bleiben erhalten."
+    }
   }
 }

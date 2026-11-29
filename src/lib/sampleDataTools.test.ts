@@ -146,6 +146,8 @@ describe('sample data tools', () => {
       'budget_plans',
       'budget_plan_categories',
       'income_sources',
+      'income_source_splits',
+      'income_source_match_rules',
       'loans',
       'loan_match_rules',
       'classification_rules',

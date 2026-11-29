@@ -38,6 +38,8 @@ const GENERATED_FIXTURES = [
   'budget_plans',
   'budget_plan_categories',
   'income_sources',
+  'income_source_splits',
+  'income_source_match_rules',
   'loans',
   'loan_match_rules',
   'trip_reimbursements',

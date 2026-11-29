@@ -46,7 +46,8 @@
     "actualExpenses": "Dépenses réelles",
     "fundContributions": "Contributions aux fonds",
     "expectedIncome": "Revenus attendus",
-    "linkedIncome": "Revenus liés",
+    "receivedIncome": "Revenus reçus",
+    "extraIncome": "Paie supplémentaire",
     "categories": "Catégories",
     "categoriesTable": "Catégories budgétaires",
     "columnBudget": "Budget",
@@ -163,6 +164,119 @@
     "frequencyLabel": "Fréquence",
     "startDate": "Date de début",
     "endDate": "Date de fin",
-    "saving": "Enregistrement..."
+    "saving": "Enregistrement...",
+    "employer": "Employeur",
+    "employerHelp": "Aide à trouver les paies sur vos relevés.",
+    "netPay": "Salaire net par paie",
+    "netPayHelp": "Le net à payer : ce qui arrive sur vos comptes.",
+    "firstPayday": "Premier jour de paie",
+    "firstPaydayHelp": "N'importe quel jour de paie passé ; le calendrier est compté à partir de celui-ci.",
+    "saveFailed": "Impossible d'enregistrer la source de revenus. Vérifiez les champs et réessayez.",
+    "noRulesHint": "Ajoutez le libellé du relevé pour retrouver les paies.",
+    "lastPaycheck": "Dernière paie le {{date}} : {{amount}}",
+    "noPaychecksYet": "Aucune paie retrouvée pour le moment.",
+    "extraSummary_one": "{{count}} paiement supplémentaire ({{amount}})",
+    "extraSummary_other": "{{count}} paiements supplémentaires ({{amount}})",
+    "missingSummary_one": "{{count}} jour de paie sans versement",
+    "missingSummary_other": "{{count}} jours de paie sans versement",
+    "suggestion": "Les paies récentes s'élèvent en moyenne à {{amount}}.",
+    "suggestionAction": "Mettre à jour le salaire attendu",
+    "paychecksTooltip": "Paies",
+    "splits": {
+      "title": "Versement du salaire",
+      "help": "Comment votre employeur répartit chaque paie entre vos comptes. Les montants fixes et les pourcentages sont prélevés d'abord, dans cet ordre ; le compte du reste reçoit le solde.",
+      "empty": "Non configuré : les paies sont recherchées sur tous les comptes.",
+      "untracked": "Un compte absent de cette application",
+      "noAccount": "Choisissez un compte",
+      "allocation": "Versement",
+      "allocationOption": {
+        "fixed": "Montant fixe",
+        "percent": "Pourcentage du salaire net",
+        "remainder": "Reste"
+      },
+      "percent": "Pourcentage",
+      "remainderHint": "Reçoit le reste",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "remove": "Retirer le compte de versement",
+      "add": "Ajouter un compte de versement",
+      "errors": {
+        "missingRemainder": "Choisissez un compte qui reçoit le reste.",
+        "multipleRemainders": "Un seul compte peut recevoir le reste.",
+        "invalidFixed": "Les montants fixes doivent être supérieurs à zéro.",
+        "invalidPercent": "Les pourcentages doivent être supérieurs à 0 et au plus égaux à 100.",
+        "percentOver100": "La somme des pourcentages dépasse 100.",
+        "missingAccount": "Choisissez un compte pour chaque ligne."
+      },
+      "preview": "Sur une paie de {{amount}} :",
+      "previewPart": "{{amount}} → {{account}}",
+      "summaryFixed": "{{amount}} vers {{account}}",
+      "summaryPercent": "{{percent}} vers {{account}}",
+      "summaryRemainder": "Le reste vers {{account}}"
+    },
+    "rules": {
+      "title": "Comment elle apparaît sur votre relevé",
+      "help": "Le libellé du versement, par exemple « CEDAR VALLEY PAYROLL ». Les numéros de référence en fin de libellé sont ignorés.",
+      "empty": "Aucun libellé pour l'instant : l'application ne peut pas retrouver les paies de ce revenu.",
+      "chip": "{{matchType}} : {{pattern}}",
+      "pattern": "Libellé du relevé",
+      "savedAs": "Enregistré sous {{pattern}}",
+      "matchType": "Correspondance",
+      "matchTypeOption": {
+        "prefix": "Commence par",
+        "contains": "Contient",
+        "exact": "Est exactement"
+      },
+      "add": "Ajouter un libellé",
+      "checking": "Vérification…",
+      "noMatches": "Aucun versement ne correspond pour le moment.",
+      "wouldMatch_one": "Correspond à {{count}} versement",
+      "wouldMatch_other": "Correspond à {{count}} versements",
+      "previewRow": "{{date}} · {{description}} · {{amount}} · {{account}}",
+      "andMore": "et {{count}} de plus"
+    },
+    "detect": {
+      "button": "Trouver mes paies",
+      "help": "Parcourt les versements de l'année écoulée pour trouver cet employeur, le salaire net et le rythme de paie.",
+      "searching": "Recherche des paies…",
+      "none": "Aucun versement de salaire trouvé. Saisissez l'employeur ou le salaire net, ou tapez le libellé de votre relevé.",
+      "title": "Paies trouvées",
+      "seen_one": "Vue {{count}} fois · {{frequency}} · généralement {{amount}}",
+      "seen_other": "Vue {{count}} fois · {{frequency}} · généralement {{amount}}",
+      "seenNoFrequency_one": "Vue {{count}} fois · généralement {{amount}}",
+      "seenNoFrequency_other": "Vue {{count}} fois · généralement {{amount}}",
+      "lastSeen": "Vue pour la dernière fois le {{date}}",
+      "employerMatched": "Correspond à l'employeur",
+      "use": "Utiliser"
+    },
+    "paycheckStatus": {
+      "as_expected": "Comme prévu",
+      "above": "{{amount}} au-dessus",
+      "below": "{{amount}} en dessous",
+      "missing": "Manquante"
+    },
+    "history": {
+      "title": "Paies : {{name}}",
+      "loadFailed": "Impossible de charger les paies.",
+      "actionFailed": "Impossible d'enregistrer ce changement. Réessayez.",
+      "empty": "Aucune paie retrouvée pour le moment. Ajoutez le libellé que votre banque affiche pour ce salaire.",
+      "expected": "Attendu {{amount}}",
+      "includesReimbursement": "Comprend un remboursement de {{amount}}",
+      "missingDetail": "Aucune paie autour de ce jour de paie. Importez les derniers relevés, ou vérifiez le libellé du relevé.",
+      "deposit": "{{amount}} vers {{account}} · {{description}}",
+      "removeDeposit": "Ne provient pas de cette source de revenus",
+      "kind": "Type de paie",
+      "kindOption": {
+        "regular": "Salaire habituel",
+        "bonus": "Prime",
+        "reimbursement": "Remboursement",
+        "other": "Autre"
+      },
+      "kindHelp": "Une prime, un remboursement ou un autre paiement compte comme revenu, mais n'est pas comparé au salaire attendu et ne modifie jamais le calendrier."
+    },
+    "deleteConfirm": {
+      "title": "Supprimer {{name}} ?",
+      "body": "Sa répartition du versement, ses libellés de relevé et les paies associées sont supprimés. Les transactions sont conservées."
+    }
   }
 }

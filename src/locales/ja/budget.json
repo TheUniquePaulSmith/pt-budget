@@ -45,7 +45,8 @@
     "actualExpenses": "実際の支出",
     "fundContributions": "積立への拠出",
     "expectedIncome": "見込み収入",
-    "linkedIncome": "リンクされた収入",
+    "receivedIncome": "受け取った収入",
+    "extraIncome": "追加の支給",
     "categories": "カテゴリ",
     "categoriesTable": "予算カテゴリ",
     "columnBudget": "予算",
@@ -161,6 +162,114 @@
     "frequencyLabel": "頻度",
     "startDate": "開始日",
     "endDate": "終了日",
-    "saving": "保存中..."
+    "saving": "保存中...",
+    "employer": "勤務先",
+    "employerHelp": "明細から給与の入金を見つけるのに役立ちます。",
+    "netPay": "1 回あたりの手取り額",
+    "netPayHelp": "手取り額：口座に入金される金額です。",
+    "firstPayday": "最初の給料日",
+    "firstPaydayHelp": "過去の任意の給料日。スケジュールはこの日から数えます。",
+    "saveFailed": "収入源を保存できませんでした。入力内容を確認して、もう一度お試しください。",
+    "noRulesHint": "給与の入金を照合するには、明細の摘要を追加してください。",
+    "lastPaycheck": "前回の給与 {{date}}：{{amount}}",
+    "noPaychecksYet": "照合された給与はまだありません。",
+    "extraSummary_other": "追加の入金 {{count}} 件（{{amount}}）",
+    "missingSummary_other": "給与の入金がない給料日 {{count}} 回",
+    "suggestion": "最近の給与の平均は {{amount}} です。",
+    "suggestionAction": "見込み給与を更新",
+    "paychecksTooltip": "給与",
+    "splits": {
+      "title": "給与振込",
+      "help": "勤務先が毎回の給与を口座間でどのように振り分けるかを設定します。固定額と割合がこの順番で先に振り分けられ、残額の口座が残りを受け取ります。",
+      "empty": "未設定：すべての口座から給与を探します。",
+      "untracked": "このアプリにない口座",
+      "noAccount": "口座を選択",
+      "allocation": "振込方法",
+      "allocationOption": {
+        "fixed": "固定額",
+        "percent": "手取り額に対する割合",
+        "remainder": "残額"
+      },
+      "percent": "割合",
+      "remainderHint": "残りを受け取る",
+      "moveUp": "上へ移動",
+      "moveDown": "下へ移動",
+      "remove": "振込先口座を削除",
+      "add": "振込先口座を追加",
+      "errors": {
+        "missingRemainder": "残額を受け取る口座を 1 つ選んでください。",
+        "multipleRemainders": "残額を受け取れる口座は 1 つだけです。",
+        "invalidFixed": "固定額は 0 より大きくしてください。",
+        "invalidPercent": "割合は 0 より大きく 100 以下にしてください。",
+        "percentOver100": "割合の合計が 100 を超えています。",
+        "missingAccount": "すべての行で口座を選んでください。"
+      },
+      "preview": "給与が {{amount}} の場合：",
+      "previewPart": "{{amount}} → {{account}}",
+      "summaryFixed": "{{amount}} を {{account}} へ",
+      "summaryPercent": "{{percent}} を {{account}} へ",
+      "summaryRemainder": "残りを {{account}} へ"
+    },
+    "rules": {
+      "title": "明細での表示",
+      "help": "入金の摘要です（例：「CEDAR VALLEY PAYROLL」）。末尾の参照番号は無視されます。",
+      "empty": "摘要が未設定のため、この収入の給与を見つけられません。",
+      "chip": "{{matchType}}：{{pattern}}",
+      "pattern": "明細の摘要",
+      "savedAs": "{{pattern}} として保存",
+      "matchType": "照合方法",
+      "matchTypeOption": {
+        "prefix": "前方一致",
+        "contains": "部分一致",
+        "exact": "完全一致"
+      },
+      "add": "摘要を追加",
+      "checking": "確認中…",
+      "noMatches": "一致する入金はまだありません。",
+      "wouldMatch_other": "{{count}} 件の入金に一致",
+      "previewRow": "{{date}} · {{description}} · {{amount}} · {{account}}",
+      "andMore": "ほか {{count}} 件"
+    },
+    "detect": {
+      "button": "給与を探す",
+      "help": "過去 1 年間の入金から、この勤務先、手取り額、支給スケジュールを探します。",
+      "searching": "給与を探しています…",
+      "none": "給与の入金が見つかりませんでした。勤務先か手取り額を入力するか、明細の摘要を入力してください。",
+      "title": "見つかった給与",
+      "seen_other": "{{count}} 回確認 · {{frequency}} · 通常 {{amount}}",
+      "seenNoFrequency_other": "{{count}} 回確認 · 通常 {{amount}}",
+      "lastSeen": "最終確認 {{date}}",
+      "employerMatched": "勤務先と一致",
+      "use": "これを使う"
+    },
+    "paycheckStatus": {
+      "as_expected": "見込みどおり",
+      "above": "{{amount}} 多い",
+      "below": "{{amount}} 少ない",
+      "missing": "未入金"
+    },
+    "history": {
+      "title": "給与：{{name}}",
+      "loadFailed": "給与を読み込めませんでした。",
+      "actionFailed": "変更を保存できませんでした。もう一度お試しください。",
+      "empty": "照合された給与はまだありません。銀行がこの給与に表示する摘要を追加してください。",
+      "expected": "見込み {{amount}}",
+      "includesReimbursement": "{{amount}} の精算金を含む",
+      "missingDetail": "この給料日の前後に給与の入金がありません。最新の明細をインポートするか、明細の摘要を確認してください。",
+      "deposit": "{{amount}} を {{account}} へ · {{description}}",
+      "removeDeposit": "この収入源の入金ではない",
+      "kind": "支給の種類",
+      "kindOption": {
+        "regular": "通常の給与",
+        "bonus": "賞与",
+        "reimbursement": "精算金",
+        "other": "その他"
+      },
+      "kindHelp": "賞与、精算金、その他の支払いは収入として計上されますが、見込み給与とは比較されず、スケジュールも変わりません。"
+    },
+    "deleteConfirm": {
+      "title": "{{name}} を削除しますか？",
+      "body": "給与振込の振り分け、明細の摘要、照合された給与は削除されます。取引はそのまま残ります。"
+    }
   }
 }

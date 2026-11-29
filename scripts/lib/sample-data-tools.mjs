@@ -70,6 +70,9 @@ export const MANAGED_SAMPLE_TABLES = [
   'budget_plans',
   'budget_plan_categories',
   'income_sources',
+  // Schema v10: an income source's direct-deposit split and statement descriptions.
+  'income_source_splits',
+  'income_source_match_rules',
   'loans',
   'loan_match_rules',
   'classification_rules',

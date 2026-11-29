@@ -49,6 +49,7 @@ import type {
 } from './statementImport/types';
 import { computeTransactionHash } from './transactionHash';
 import type { TripExpensesService } from './databaseServiceTripExpenses';
+import type { IncomeSourcesService } from './databaseServiceIncomeSources';
 
 type ImportsTransport = Pick<DatabaseWorkerTransport, 'query' | 'batchQueryReturning'>;
 
@@ -194,7 +195,9 @@ export class ImportsService {
   constructor(
     private readonly worker: ImportsTransport,
     /** Trip business expenses whose rows an undo removes (optional for tests of the import path alone). */
-    private readonly tripExpenses?: Pick<TripExpensesService, 'cleanupForImportBatch'>
+    private readonly tripExpenses?: Pick<TripExpensesService, 'cleanupForImportBatch'>,
+    /** Income-source deposits whose rows an undo removes (optional likewise). */
+    private readonly incomeSources?: Pick<IncomeSourcesService, 'cleanupForImportBatch'>
   ) {}
 
   /**
@@ -703,6 +706,7 @@ export class ImportsService {
         await this.worker.query(IMPORT_QUERIES.DELETE_BATCH_SERIES_LINKS, [batchId]);
         await this.worker.query(IMPORT_QUERIES.DELETE_BATCH_LOAN_PAYMENTS, [batchId]);
         await this.tripExpenses?.cleanupForImportBatch(batchId);
+        await this.incomeSources?.cleanupForImportBatch(batchId);
         await this.worker.query(IMPORT_QUERIES.REVERT_SURVIVING_PAIRED_LEGS, [batchId, batchId]);
         await this.worker.query(IMPORT_QUERIES.CLEAR_SURVIVING_TRANSFER_GROUPS, [batchId, batchId]);
         await this.worker.query(IMPORT_QUERIES.DELETE_BATCH_TRANSACTIONS, [batchId]);

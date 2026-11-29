@@ -46,7 +46,8 @@
     "actualExpenses": "Actual expenses",
     "fundContributions": "Fund contributions",
     "expectedIncome": "Expected income",
-    "linkedIncome": "Linked income",
+    "receivedIncome": "Received income",
+    "extraIncome": "Extra pay",
     "categories": "Categories",
     "categoriesTable": "Budget categories",
     "columnBudget": "Budget",
@@ -163,6 +164,119 @@
     "frequencyLabel": "Frequency",
     "startDate": "Start Date",
     "endDate": "End Date",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "employer": "Employer",
+    "employerHelp": "Helps find the paychecks on your statements.",
+    "netPay": "Net pay per paycheck",
+    "netPayHelp": "Take-home pay: what lands in your accounts.",
+    "firstPayday": "First payday",
+    "firstPaydayHelp": "Any past payday; the schedule counts from it.",
+    "saveFailed": "Couldn't save the income source. Check the fields and try again.",
+    "noRulesHint": "Add the statement description to match paychecks.",
+    "lastPaycheck": "Last paycheck {{date}}: {{amount}}",
+    "noPaychecksYet": "No paychecks matched yet.",
+    "extraSummary_one": "{{count}} extra payment ({{amount}})",
+    "extraSummary_other": "{{count}} extra payments ({{amount}})",
+    "missingSummary_one": "{{count}} payday with no paycheck",
+    "missingSummary_other": "{{count}} paydays with no paycheck",
+    "suggestion": "Recent paychecks average {{amount}}.",
+    "suggestionAction": "Update expected pay",
+    "paychecksTooltip": "Paychecks",
+    "splits": {
+      "title": "Direct deposit",
+      "help": "How your employer splits each paycheck between accounts. Fixed amounts and percentages come out first, in this order; the remainder account gets the rest.",
+      "empty": "Not set up: paychecks are looked for in every account.",
+      "untracked": "An account not in this app",
+      "noAccount": "Choose an account",
+      "allocation": "Deposit",
+      "allocationOption": {
+        "fixed": "Fixed amount",
+        "percent": "Percent of net pay",
+        "remainder": "Remainder"
+      },
+      "percent": "Percent",
+      "remainderHint": "Gets the rest",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "remove": "Remove deposit account",
+      "add": "Add deposit account",
+      "errors": {
+        "missingRemainder": "Choose one account to get the remainder.",
+        "multipleRemainders": "Only one account can get the remainder.",
+        "invalidFixed": "Fixed amounts must be above zero.",
+        "invalidPercent": "Percentages must be above 0 and at most 100.",
+        "percentOver100": "The percentages add up to more than 100.",
+        "missingAccount": "Choose an account for every line."
+      },
+      "preview": "On a {{amount}} paycheck:",
+      "previewPart": "{{amount}} → {{account}}",
+      "summaryFixed": "{{amount}} to {{account}}",
+      "summaryPercent": "{{percent}} to {{account}}",
+      "summaryRemainder": "Rest to {{account}}"
+    },
+    "rules": {
+      "title": "How it shows on your statement",
+      "help": "The description of the deposit, for example \"CEDAR VALLEY PAYROLL\". Reference numbers at the end are ignored.",
+      "empty": "No description yet: the app can't find this income's paychecks.",
+      "chip": "{{matchType}}: {{pattern}}",
+      "pattern": "Statement description",
+      "savedAs": "Saved as {{pattern}}",
+      "matchType": "Match",
+      "matchTypeOption": {
+        "prefix": "Starts with",
+        "contains": "Contains",
+        "exact": "Is exactly"
+      },
+      "add": "Add description",
+      "checking": "Checking…",
+      "noMatches": "No deposits match yet.",
+      "wouldMatch_one": "Matches {{count}} deposit",
+      "wouldMatch_other": "Matches {{count}} deposits",
+      "previewRow": "{{date}} · {{description}} · {{amount}} · {{account}}",
+      "andMore": "and {{count}} more"
+    },
+    "detect": {
+      "button": "Find my paychecks",
+      "help": "Looks through the last year's deposits for this employer, net pay and pay schedule.",
+      "searching": "Looking for paychecks…",
+      "none": "No payroll deposits found. Enter the employer or the net pay, or type the description from your statement.",
+      "title": "Paychecks found",
+      "seen_one": "Seen {{count}} time · {{frequency}} · usually {{amount}}",
+      "seen_other": "Seen {{count}} times · {{frequency}} · usually {{amount}}",
+      "seenNoFrequency_one": "Seen {{count}} time · usually {{amount}}",
+      "seenNoFrequency_other": "Seen {{count}} times · usually {{amount}}",
+      "lastSeen": "Last seen {{date}}",
+      "employerMatched": "Matches the employer",
+      "use": "Use this"
+    },
+    "paycheckStatus": {
+      "as_expected": "As expected",
+      "above": "{{amount}} above",
+      "below": "{{amount}} below",
+      "missing": "Missing"
+    },
+    "history": {
+      "title": "Paychecks: {{name}}",
+      "loadFailed": "Couldn't load the paychecks.",
+      "actionFailed": "Couldn't save that change. Try again.",
+      "empty": "No paychecks matched yet. Add the description your bank shows for this pay.",
+      "expected": "Expected {{amount}}",
+      "includesReimbursement": "Includes a {{amount}} reimbursement",
+      "missingDetail": "No paycheck around this payday. Import the latest statements, or check the statement description.",
+      "deposit": "{{amount}} to {{account}} · {{description}}",
+      "removeDeposit": "Not from this income source",
+      "kind": "Kind of pay",
+      "kindOption": {
+        "regular": "Regular pay",
+        "bonus": "Bonus",
+        "reimbursement": "Reimbursement",
+        "other": "Other"
+      },
+      "kindHelp": "A bonus, reimbursement or other payment counts as income but is not compared with the expected pay, and never changes the schedule."
+    },
+    "deleteConfirm": {
+      "title": "Delete {{name}}?",
+      "body": "Its direct-deposit split, statement descriptions and matched paychecks are removed. The transactions stay."
+    }
   }
 }

@@ -181,6 +181,16 @@
     "confirm_one": "Add {{count}} transaction",
     "confirm_other": "Add {{count}} transactions"
   },
+  "candidates": {
+    "title": "Also in the trip's dates",
+    "intro": "Charges and refunds from {{start}} to {{end}} that are not on a trip yet.",
+    "add": "Add to trip",
+    "addRow": "Add {{description}} to the trip",
+    "addSelected_one": "Add {{count}} to trip",
+    "addSelected_other": "Add {{count}} to trip",
+    "empty": "Nothing else in the trip's dates",
+    "listLabel": "Transactions in the trip's dates"
+  },
   "insights": {
     "viewLabel": "Which part of the spending",
     "view": {

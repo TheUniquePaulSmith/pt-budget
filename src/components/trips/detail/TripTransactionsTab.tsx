@@ -36,6 +36,7 @@ import type { TripInsightRow, TripReimbursementStatus } from '@/types/tripExpens
 import { TRIP_REIMBURSEMENT_STATUSES } from '@/types/tripExpenses';
 
 import AddTripTransactionsDialog from './AddTripTransactionsDialog';
+import TripCandidatesTable from './TripCandidatesTable';
 import TripSplitDialog from './TripSplitDialog';
 import { reimbursementStatusColor, tripExpenseErrorKey } from './tripExpensePresentation';
 
@@ -257,7 +258,7 @@ export default function TripTransactionsTab({ trip, rows }: TripTransactionsTabP
           {error}
         </Alert>
       )}
-      <Paper variant="outlined" sx={{ p: 2 }}>
+      <Paper variant="outlined" sx={{ p: 2 }} data-testid="trip-linked-transactions">
         <Stack direction="row" alignItems="center" sx={{ mb: 1.5, gap: 1, flexWrap: 'wrap' }}>
           <Typography variant="subtitle1" component="h2" fontWeight="bold" sx={{ flexGrow: 1 }}>
             {t('transactions.title', { count: rows.length })}
@@ -352,7 +353,9 @@ export default function TripTransactionsTab({ trip, rows }: TripTransactionsTabP
         />
       </Paper>
 
-      {splitRow && <TripSplitDialog row={splitRow} onClose={() => setSplitRow(null)} />}
+      <TripCandidatesTable trip={trip} />
+
+      {splitRow &&<TripSplitDialog row={splitRow} onClose={() => setSplitRow(null)} />}
       {addOpen && <AddTripTransactionsDialog trip={trip} onClose={() => setAddOpen(false)} />}
     </Stack>
   );

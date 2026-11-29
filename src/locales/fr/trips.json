@@ -181,6 +181,16 @@
     "confirm_one": "Ajouter {{count}} transaction",
     "confirm_other": "Ajouter {{count}} transactions"
   },
+  "candidates": {
+    "title": "Aussi dans les dates du voyage",
+    "intro": "Dépenses et remboursements du {{start}} au {{end}} qui ne sont encore sur aucun voyage.",
+    "add": "Ajouter au voyage",
+    "addRow": "Ajouter {{description}} au voyage",
+    "addSelected_one": "Ajouter {{count}} au voyage",
+    "addSelected_other": "Ajouter {{count}} au voyage",
+    "empty": "Rien d'autre dans les dates du voyage",
+    "listLabel": "Transactions dans les dates du voyage"
+  },
   "insights": {
     "viewLabel": "Quelle part des dépenses",
     "view": {

@@ -71,6 +71,68 @@ test('@smoke the seeded work trip shows business, personal and what came back', 
   await expect(page.getByTestId('trip-insights-total')).toHaveText(currency(trip.linkedSpend));
 });
 
+test("puts one row on a trip from its menu and adds the rest from the trip's dates", async ({ page }) => {
+  await bootstrapDatabase(page);
+  const stamp = Date.now();
+  const tripName = `Lisbon Weekend ${stamp}`;
+  const dinner = `Lisbon Dinner ${stamp}`;
+  const tram = `Lisbon Tram ${stamp}`;
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+  // A one-day trip today: the charges added from the dashboard land inside its dates.
+  await navigateToPage(page, 'trips');
+  await page.getByRole('button', { name: 'Add Trip' }).click();
+  const tripDialog = page.getByRole('dialog', { name: 'Add New Trip' });
+  await tripDialog.getByLabel('Trip Name').fill(tripName);
+  await tripDialog.getByLabel('Start Date').fill(today);
+  await tripDialog.getByLabel('End Date').fill(today);
+  await tripDialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(tripDialog).not.toBeVisible();
+
+  await addTransactionFromDashboard(page, dinner, '45');
+  await addTransactionFromDashboard(page, tram, '3.1');
+
+  // Transactions page: right-click one row and set its trip, no selection needed.
+  await navigateToPage(page, 'transactions');
+  await page.getByRole('textbox', { name: 'Search' }).fill(String(stamp));
+  const dinnerRow = page.getByRole('row').filter({ hasText: dinner });
+  await expect(dinnerRow).toHaveCount(1);
+  await dinnerRow.getByRole('gridcell', { name: dinner }).click({ button: 'right' });
+  await page.getByTestId('row-action-set-trip').click();
+  const tripPicker = page.getByRole('dialog', { name: 'Set Trip' });
+  await expect(tripPicker).toContainText(`Apply to ${dinner}`);
+  await tripPicker.getByTestId('bulk-trip-select').fill(tripName);
+  await page.getByRole('option', { name: tripName }).click();
+  await tripPicker.getByTestId('bulk-trip-apply').click();
+  await expect(tripPicker).not.toBeVisible();
+
+  // The row's menu now offers to change it, starting on the trip it is on.
+  await dinnerRow.getByRole('gridcell', { name: dinner }).click({ button: 'right' });
+  await expect(page.getByTestId('row-action-set-trip')).toHaveText('Change Trip…');
+  await page.keyboard.press('Escape');
+
+  // The trip: the dinner is linked, the tram waits below with the trip's other charges.
+  await openTrip(page, tripName);
+  await page.getByTestId('trip-tab-transactions').click();
+  const linked = page.getByTestId('trip-linked-transactions');
+  const candidates = page.getByTestId('trip-candidates');
+  await expect(linked.getByRole('row').filter({ hasText: dinner })).toHaveCount(1);
+  await expect(candidates.getByRole('row').filter({ hasText: tram })).toHaveCount(1);
+  await expect(candidates).not.toContainText(dinner);
+
+  await candidates.getByRole('button', { name: `Add ${tram} to the trip` }).click();
+  await expect(linked.getByRole('row').filter({ hasText: tram })).toHaveCount(1);
+  await expect(candidates.getByRole('row').filter({ hasText: tram })).toHaveCount(0);
+
+  expect(
+    await runQueryAndReadFirstCell(
+      page,
+      `SELECT COUNT(*) FROM transactions t JOIN trips tr ON tr.id = t.trip_id WHERE tr.name = '${tripName}'`
+    )
+  ).toBe('2');
+});
+
 test('assigns charges to a mixed trip, splits them and records the reimbursement', async ({ page }) => {
   await bootstrapDatabase(page);
   const stamp = Date.now();

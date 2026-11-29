@@ -197,7 +197,7 @@
     "presets": {
       "light": {
         "label": "Clair",
-        "description": "Thème aéré par défaut pour un usage quotidien."
+        "description": "Thème clair et aéré pour un usage quotidien."
       },
       "dark": {
         "label": "Sombre",

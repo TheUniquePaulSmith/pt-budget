@@ -175,8 +175,19 @@ describe('SettingsPage theme presets', () => {
     const compactRadio = getThemeRadio('compact');
     const systemRadio = getThemeRadio('system');
 
-    expect(lightRadio).toBeChecked();
+    // System is the default and follows the device (dark in this mock).
+    expect(systemRadio).toBeChecked();
+    expect(screen.getByTestId('theme-probe')).toHaveAttribute('data-mode', 'dark');
     expect(screen.getByText(/saved locally in this browser/i)).toBeInTheDocument();
+
+    fireEvent.click(lightRadio);
+
+    await waitFor(() => {
+      expect(lightRadio).toBeChecked();
+      expect(screen.getByTestId('theme-probe')).toHaveAttribute('data-mode', 'light');
+    });
+
+    expect(localStorage.getItem(THEME_PREFERENCE_STORAGE_KEY)).toBe('light');
 
     fireEvent.click(systemRadio);
 

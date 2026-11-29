@@ -11,6 +11,7 @@ import {
   CustomThemeProvider,
   DESKTOP_DENSITY_QUERY,
   THEME_DENSITY_STORAGE_KEY,
+  THEME_PREFERENCE_CHOSEN_STORAGE_KEY,
   THEME_PREFERENCE_STORAGE_KEY,
   createAppTheme,
   resolveThemeDensity,
@@ -132,14 +133,56 @@ describe('CustomThemeProvider', () => {
     vi.restoreAllMocks();
   });
 
-  it('exposes the four built-in presets and defaults to light', () => {
+  it('exposes the four built-in presets, System first, and defaults to System', () => {
     const { result } = renderHook(() => useThemePreferences(), {
       wrapper: ThemeWrapper,
     });
 
     expect(result.current.availableThemes).toEqual(BUILT_IN_THEME_PRESETS);
-    expect(result.current.selectedThemeId).toBe('light');
+    expect(BUILT_IN_THEME_PRESETS[0].id).toBe('system');
+    expect(result.current.selectedThemeId).toBe('system');
     expect(result.current.densityPreference).toBe('auto');
+  });
+
+  it('follows a dark device appearance on first load and saves nothing until the user chooses', () => {
+    installMatchMediaMock('dark');
+
+    render(
+      <CustomThemeProvider>
+        <ThemeProbe />
+      </CustomThemeProvider>
+    );
+
+    expect(screen.getByTestId('theme-probe')).toHaveAttribute('data-mode', 'dark');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+    expect(localStorage.getItem(THEME_PREFERENCE_STORAGE_KEY)).toBeNull();
+  });
+
+  it('treats a light preset saved by older builds as the default, but keeps a chosen light', () => {
+    localStorage.setItem(THEME_PREFERENCE_STORAGE_KEY, 'light');
+
+    const first = renderHook(() => useThemePreferences(), { wrapper: ThemeWrapper });
+    expect(first.result.current.selectedThemeId).toBe('system');
+    first.unmount();
+
+    localStorage.setItem(THEME_PREFERENCE_CHOSEN_STORAGE_KEY, '1');
+
+    const second = renderHook(() => useThemePreferences(), { wrapper: ThemeWrapper });
+    expect(second.result.current.selectedThemeId).toBe('light');
+  });
+
+  it('saves the preset and the chosen marker when the user picks one', () => {
+    const { result } = renderHook(() => useThemePreferences(), {
+      wrapper: ThemeWrapper,
+    });
+
+    act(() => {
+      result.current.setSelectedThemeId('light');
+    });
+
+    expect(result.current.selectedThemeId).toBe('light');
+    expect(localStorage.getItem(THEME_PREFERENCE_STORAGE_KEY)).toBe('light');
+    expect(localStorage.getItem(THEME_PREFERENCE_CHOSEN_STORAGE_KEY)).toBe('1');
   });
 
   it('defaults the automatic density from the viewport width and persists an explicit choice', async () => {
@@ -207,7 +250,7 @@ describe('CustomThemeProvider', () => {
     });
   });
 
-  it('falls back to light for invalid stored values and responds to storage sync', async () => {
+  it('falls back to System for invalid stored values and responds to storage sync', async () => {
     localStorage.setItem(THEME_PREFERENCE_STORAGE_KEY, 'unexpected');
 
     const { result } = renderHook(() => useThemePreferences(), {
@@ -215,7 +258,7 @@ describe('CustomThemeProvider', () => {
     });
 
     await waitFor(() => {
-      expect(result.current.selectedThemeId).toBe('light');
+      expect(result.current.selectedThemeId).toBe('system');
     });
 
     act(() => {
@@ -242,6 +285,19 @@ describe('CustomThemeProvider', () => {
     );
 
     expect(screen.getByTestId('theme-probe')).toHaveAttribute('data-mode', 'light');
+
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: THEME_PREFERENCE_STORAGE_KEY,
+          newValue: 'dark',
+        })
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('theme-probe')).toHaveAttribute('data-mode', 'dark');
+    });
 
     localStorage.setItem(THEME_PREFERENCE_STORAGE_KEY, 'system');
 

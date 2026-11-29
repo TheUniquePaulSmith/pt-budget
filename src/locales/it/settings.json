@@ -197,7 +197,7 @@
     "presets": {
       "light": {
         "label": "Chiaro",
-        "description": "Tema spazioso predefinito per l'uso quotidiano."
+        "description": "Tema chiaro e spazioso per l'uso quotidiano."
       },
       "dark": {
         "label": "Scuro",

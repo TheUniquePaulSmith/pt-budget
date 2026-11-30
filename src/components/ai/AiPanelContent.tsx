@@ -2,7 +2,7 @@
 
 /**
  * The panel body shared by every window mode: header (provider + mode
- * controls) and the Chat / Automation / Tools / Setup tabs.
+ * controls) and the Chat / Automation / Changes / Tools / Setup tabs.
  */
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -21,13 +21,22 @@ import { useFormatters } from '@/contexts/useFormatters';
 import { useAiChatRuntimeSlice } from '@/contexts/useWllamaSlices';
 import { kindLabel } from '@/lib/aiProviderConfig';
 import AiAutomationPanel from './AiAutomationPanel';
+import { AiChangesProvider, useAiChanges } from './AiChangesContext';
+import AiChangesTab from './AiChangesTab';
 import AiChat from './AiChat';
 import { useAiPanel } from './AiPanelProvider';
 import { useAiProviderContext } from './AiProviderContext';
 import AiProviderSetup from './AiProviderSetup';
 import AiToolsTab from './AiToolsTab';
 
-export type AiPanelTab = 'chat' | 'automation' | 'tools' | 'setup';
+export type AiPanelTab = 'chat' | 'automation' | 'changes' | 'tools' | 'setup';
+
+/**
+ * Five tabs in a sidebar that can be 320 px wide, with labels that are much
+ * longer in some languages: each tab is as wide as its label and they share
+ * what is left over; when they do not fit, the strip scrolls.
+ */
+const TAB_SX = { minHeight: 44, minWidth: 0, maxWidth: 'none', px: 1.25, flex: '1 0 auto' } as const;
 
 interface AiPanelContentProps {
   onClose: () => void;
@@ -60,8 +69,18 @@ function CountBadge({ count }: { count: number }) {
   );
 }
 
-export default function AiPanelContent({ onClose }: AiPanelContentProps) {
+/** The AI change log is read and undone from several places of the panel (the tab, the tool badges in the chat). */
+export default function AiPanelContent(props: AiPanelContentProps) {
+  return (
+    <AiChangesProvider>
+      <AiPanelBody {...props} />
+    </AiChangesProvider>
+  );
+}
+
+function AiPanelBody({ onClose }: AiPanelContentProps) {
   const { t } = useTranslation('ai');
+  const { undoableInChat } = useAiChanges();
   const { number } = useFormatters();
   const panel = useAiPanel();
   const { provider, providerLabel, isLocalProvider, isProviderReady, activeProfile } = useAiProviderContext();
@@ -170,10 +189,12 @@ export default function AiPanelContent({ onClose }: AiPanelContentProps) {
       <Tabs
         value={activeTab}
         onChange={(_, value: AiPanelTab) => setActiveTab(value)}
-        variant="fullWidth"
-        sx={{ borderBottom: 1, borderColor: 'divider', minHeight: 44 }}
+        variant="scrollable"
+        scrollButtons="auto"
+        allowScrollButtonsMobile
+        sx={{ borderBottom: 1, borderColor: 'divider', minHeight: 44, '& .MuiTabs-scrollButtons': { width: 28 } }}
       >
-        <Tab value="chat" label={t('panelContent.tabChat')} sx={{ minHeight: 44 }} data-testid="ai-tab-chat" />
+        <Tab value="chat" label={t('panelContent.tabChat')} sx={TAB_SX} data-testid="ai-tab-chat" />
         <Tab
           value="automation"
           label={
@@ -182,11 +203,22 @@ export default function AiPanelContent({ onClose }: AiPanelContentProps) {
               <CountBadge count={automationCount} />
             </Stack>
           }
-          sx={{ minHeight: 44 }}
+          sx={TAB_SX}
           data-testid="ai-tab-automation"
         />
-        <Tab value="tools" label={t('panelContent.tabTools')} sx={{ minHeight: 44 }} data-testid="ai-tab-tools" />
-        <Tab value="setup" label={t('panelContent.tabSetup')} sx={{ minHeight: 44 }} data-testid="ai-tab-setup" />
+        <Tab
+          value="changes"
+          label={
+            <Stack direction="row" spacing={0.75} alignItems="center">
+              <span>{t('panelContent.tabChanges')}</span>
+              <CountBadge count={undoableInChat.length} />
+            </Stack>
+          }
+          sx={TAB_SX}
+          data-testid="ai-tab-changes"
+        />
+        <Tab value="tools" label={t('panelContent.tabTools')} sx={TAB_SX} data-testid="ai-tab-tools" />
+        <Tab value="setup" label={t('panelContent.tabSetup')} sx={TAB_SX} data-testid="ai-tab-setup" />
       </Tabs>
 
       <Box sx={{ display: activeTab === 'chat' ? 'flex' : 'none', flex: 1, minHeight: 0 }}>
@@ -203,6 +235,10 @@ export default function AiPanelContent({ onClose }: AiPanelContentProps) {
           merchantRuleSuggestions={panel.merchantRuleSuggestions}
           onClearMerchantRuleSuggestions={panel.clearMerchantRuleSuggestions}
         />
+      </Box>
+
+      <Box sx={{ display: activeTab === 'changes' ? 'flex' : 'none', flex: 1, minHeight: 0 }}>
+        <AiChangesTab />
       </Box>
 
       <Box sx={{ display: activeTab === 'tools' ? 'flex' : 'none', flex: 1, minHeight: 0 }}>

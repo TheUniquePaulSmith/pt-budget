@@ -27,6 +27,7 @@ import type {
   Trip,
   UnmatchedCluster,
 } from '@/types/database';
+import type { AiChangeSetMeta, AiChangeSetRun } from '@/types/aiChangeLog';
 import type { AiToolPackResultMode } from '@/types/aiTools';
 import { logger } from '@/lib/logging';
 import {
@@ -71,6 +72,12 @@ export interface AiDatabaseToolContext {
     params: Array<string | number | boolean | null>,
     resultMode: AiToolPackResultMode
   ) => Promise<unknown>;
+  /**
+   * Runs a write tool with everything it writes recorded as one change set of
+   * the AI change log, so the user can undo it. Without it writes still
+   * happen, they just cannot be undone from the Changes tab.
+   */
+  runInChangeSet?: <T>(meta: AiChangeSetMeta, action: () => Promise<T>) => Promise<AiChangeSetRun<T>>;
 }
 
 /** Output of one tool executor before it is wrapped into a tool-call record. */

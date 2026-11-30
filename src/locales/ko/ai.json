@@ -289,6 +289,7 @@
     "close": "AI 패널 닫기",
     "tabChat": "채팅",
     "tabAutomation": "자동화",
+    "tabChanges": "변경 내역",
     "tabTools": "도구",
     "tabSetup": "설정"
   },
@@ -303,6 +304,63 @@
     "subtitle": "도구 호출을 검토하고 데이터베이스 변경을 승인하세요.",
     "autoApply": "분류 쓰기 자동 적용",
     "empty": "모델이 제안하면 검토할 수 있는 분류와 가맹점 규칙 제안이 여기에 표시돼요. 모델의 도구 호출은 채팅 탭에 바로 표시돼요."
+  },
+  "changes": {
+    "title": "변경 내역",
+    "subtitle": "어시스턴트가 데이터에서 변경한 내용이에요. 실행 취소하면 변경 전 상태로 돌아가지만, 그 뒤에 다시 변경된 행은 그대로 둬요.",
+    "scopeHelp": "변경에는 도구가 실행되는 동안 앱이 직접 기록한 내용(예: 알림)이 포함될 수도 있어요. 변경 내역은 {{days}}일 동안 보관돼요.",
+    "empty": "어시스턴트가 아직 아무것도 변경하지 않았어요.",
+    "loadFailed": "변경 내역을 불러오지 못했어요",
+    "undo": "실행 취소",
+    "undoAria": "{{tool}} 실행 취소",
+    "undoAllInChat_other": "이 채팅의 변경 {{count}}건 모두 실행 취소",
+    "thisChat": "이 채팅",
+    "source": {
+      "automation": "자동화에서 적용됨"
+    },
+    "status": {
+      "undone": "실행 취소됨",
+      "partly_undone": "일부 실행 취소됨"
+    },
+    "op": {
+      "inserted": "{{n}}건 추가",
+      "updated": "{{n}}건 변경",
+      "deleted": "{{n}}건 삭제"
+    },
+    "tableSummary": "{{table}}: {{parts}}",
+    "table": {
+      "transactions": "거래",
+      "categories": "카테고리",
+      "companies": "가맹점",
+      "notifications": "알림",
+      "merchant_rules": "가맹점 규칙",
+      "recurring_series": "반복 시리즈",
+      "transaction_series_links": "시리즈 연결",
+      "trip_expense_allocations": "여행 업무 부분",
+      "transaction_details": "문서 세부 정보",
+      "transaction_detail_links": "문서 연결",
+      "income_source_deposits": "수입 입금",
+      "loan_payments": "대출 상환",
+      "account_balance_snapshots": "계좌 잔액"
+    },
+    "dialog": {
+      "titleOne": "이 변경을 실행 취소할까요?",
+      "titleMany_other": "변경 {{count}}건을 실행 취소할까요?",
+      "body": "모든 행이 어시스턴트가 변경하기 전 상태로 돌아가요. 그 뒤에 다시 변경된 행은 그대로 둬요.",
+      "confirm": "실행 취소"
+    },
+    "result": {
+      "undone": "실행 취소했어요.",
+      "partlyUndone": "일부만 실행 취소했어요: {{reverted}}행을 되돌렸고, {{skipped}}행은 그 뒤에 다시 변경되어 그대로 뒀어요.",
+      "unchanged": "실행 취소한 내용이 없어요: 모든 행이 그 뒤에 다시 변경됐어요.",
+      "blocked": "다른 기록이 아직 이 변경에 의존하고 있어 실행 취소하지 않았어요: {{details}}.",
+      "dependents": "{{table}}의 {{n}}건이 {{parent}}을(를) 참조해요",
+      "failed": "실행 취소에 실패했어요: {{message}}"
+    },
+    "note": {
+      "undone": "사용자가 {{tool}}의 변경({{summary}})을 실행 취소했어요. 해당 데이터는 이전 상태로 돌아갔어요.",
+      "partlyUndone": "사용자가 {{tool}}의 변경({{summary}})을 일부만 실행 취소했어요: {{skipped}}행은 그 뒤에 다시 변경되어 그대로 뒀어요."
+    }
   },
   "classificationReview": {
     "category": "카테고리: {{name}}",
@@ -351,7 +409,10 @@
     "used": "{{name}} 사용됨",
     "input": "입력",
     "output": "출력",
-    "unknownError": "알 수 없는 오류"
+    "unknownError": "알 수 없는 오류",
+    "undo": "실행 취소",
+    "undone": "실행 취소됨",
+    "partlyUndone": "일부 실행 취소됨"
   },
   "popout": {
     "title": "AI 어시스턴트 – {{appName}}"

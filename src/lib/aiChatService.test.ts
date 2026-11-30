@@ -501,6 +501,135 @@ describe('runAiChatCompletion earlier tool results', () => {
   });
 });
 
+describe('runAiChatCompletion and the change log', () => {
+  const userMessages = [{ id: 'user-1', role: 'user' as const, content: 'Add a Fuel category', createdAt: '2026-11-30T00:00:00.000Z' }];
+
+  function toolCallResponse(name: string, args: Record<string, unknown>): ChatCompletionResponse {
+    return {
+      id: 'chatcmpl-tool',
+      object: 'chat.completion',
+      created: 0,
+      model: 'test-model',
+      choices: [{
+        index: 0,
+        finish_reason: 'tool_calls',
+        message: { role: 'assistant', content: null, tool_calls: [{ id: `call-${name}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }] },
+      }],
+    } as ChatCompletionResponse;
+  }
+
+  /** A model that calls one tool and then answers. */
+  const callsOnce = (name: string, args: Record<string, unknown>) =>
+    vi.fn(async (params: AiProviderChatParams) => (
+      params.messages.some((message) => message.role === 'tool') ? createChatResponse('Done.') : toolCallResponse(name, args)
+    ));
+
+  it('runs a write tool inside a change set and puts the set\'s id on the call\'s record', async () => {
+    const order: string[] = [];
+    const addCategory = vi.fn(async () => { order.push('write'); return 42; });
+    const runInChangeSet = vi.fn(async (_meta: unknown, action: () => Promise<unknown>) => {
+      order.push('begin');
+      const value = await action();
+      order.push('finish');
+      return { value, changeSet: { id: 31 } };
+    });
+    const updates: Array<{ status: string; changeSetId?: number }> = [];
+
+    const result = await runAiChatCompletion({
+      messages: userMessages,
+      createChatCompletion: callsOnce('create_category', { name: 'Fuel', type: 'expense' }),
+      databaseToolContext: createDatabaseToolContext({ addCategory, runInChangeSet: runInChangeSet as never }),
+      evaluateConsent: () => 'allow',
+      messageId: 'assistant-7',
+      onToolCallUpdate: (record) => updates.push({ status: record.status, changeSetId: record.changeSetId }),
+    });
+
+    expect(order).toEqual(['begin', 'write', 'finish']);
+    expect(runInChangeSet.mock.calls[0][0]).toEqual({
+      source: 'tool',
+      toolName: 'create_category',
+      toolCallId: 'call-create_category',
+      messageId: 'assistant-7',
+      argumentsJson: '{"name":"Fuel","type":"expense"}',
+    });
+    expect(result.toolCalls[0]).toMatchObject({ name: 'create_category', status: 'completed', changeSetId: 31 });
+    expect(updates[updates.length - 1]).toEqual({ status: 'completed', changeSetId: 31 });
+  });
+
+  it('records nothing for a read tool, for a denied call, or when a write changed no row', async () => {
+    const runInChangeSet = vi.fn(async (_meta: unknown, action: () => Promise<unknown>) => ({ value: await action(), changeSet: null }));
+    const context = () => createDatabaseToolContext({ addCategory: vi.fn(async () => 1), runInChangeSet: runInChangeSet as never });
+
+    await runAiChatCompletion({ messages: userMessages, createChatCompletion: callsOnce('list_categories', {}), databaseToolContext: context() });
+    expect(runInChangeSet).not.toHaveBeenCalled();
+
+    await runAiChatCompletion({
+      messages: userMessages,
+      createChatCompletion: callsOnce('create_category', { name: 'Fuel', type: 'expense' }),
+      databaseToolContext: context(),
+      requestConsent: async () => 'deny',
+    });
+    expect(runInChangeSet).not.toHaveBeenCalled();
+
+    const wroteNothing = await runAiChatCompletion({
+      messages: userMessages,
+      createChatCompletion: callsOnce('create_category', { name: 'Fuel', type: 'expense' }),
+      databaseToolContext: context(),
+      evaluateConsent: () => 'allow',
+    });
+    expect(runInChangeSet).toHaveBeenCalledTimes(1);
+    expect(wroteNothing.toolCalls[0]).not.toHaveProperty('changeSetId');
+  });
+
+  it('still runs write tools where changes cannot be recorded', async () => {
+    const addCategory = vi.fn(async () => 7);
+    const result = await runAiChatCompletion({
+      messages: userMessages,
+      createChatCompletion: callsOnce('create_category', { name: 'Fuel', type: 'expense' }),
+      databaseToolContext: createDatabaseToolContext({ addCategory }),
+      evaluateConsent: () => 'allow',
+    });
+    expect(addCategory).toHaveBeenCalledTimes(1);
+    expect(result.toolCalls[0]).toMatchObject({ status: 'completed' });
+  });
+
+  it('passes a note the app left in the conversation on as its own turn, marked as not the user\'s words', async () => {
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createChatResponse('ok'));
+    await runAiChatCompletion({
+      messages: [
+        { id: 'u1', role: 'user', content: 'Note the tip', createdAt: '' },
+        { id: 'a1', role: 'assistant', content: 'Done.', createdAt: '' },
+        { id: 'n1', role: 'system', content: 'The user undid the change made by update_transaction.', createdAt: '' },
+        { id: 'u2', role: 'user', content: 'Try again', createdAt: '' },
+      ],
+      createChatCompletion,
+      databaseToolContext: createDatabaseToolContext(),
+    });
+
+    expect(createChatCompletion.mock.calls[0][0].messages.slice(1)).toEqual([
+      { role: 'user', content: 'Note the tip' },
+      { role: 'assistant', content: 'Done.' },
+      { role: 'user', content: '[Note from the app, not typed by the user: The user undid the change made by update_transaction.]' },
+      { role: 'user', content: 'Try again' },
+    ]);
+  });
+
+  it('keeps the change log out of the schema the model is shown', async () => {
+    const databaseToolContext = createDatabaseToolContext();
+    await runAiChatCompletion({
+      messages: userMessages,
+      createChatCompletion: vi.fn(async (_params: AiProviderChatParams) => createChatResponse('ok')),
+      databaseToolContext,
+    });
+
+    const queries = vi.mocked(databaseToolContext.executeCustomQuery).mock.calls.map(([sql]) => sql);
+    expect(queries).toHaveLength(2);
+    for (const sql of queries) {
+      expect(sql).toContain("m.name NOT LIKE 'ai_change_%'");
+    }
+  });
+});
+
 describe('runAiChatCompletion output limit and stop reasons', () => {
   const userMessages = [{ id: 'user-1', role: 'user' as const, content: 'Sum my rides', createdAt: '2026-11-30T00:00:00.000Z' }];
 

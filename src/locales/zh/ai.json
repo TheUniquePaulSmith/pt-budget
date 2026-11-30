@@ -289,6 +289,7 @@
     "close": "关闭 AI 面板",
     "tabChat": "聊天",
     "tabAutomation": "自动化",
+    "tabChanges": "更改",
     "tabTools": "工具",
     "tabSetup": "设置"
   },
@@ -303,6 +304,63 @@
     "subtitle": "审核工具调用并批准数据库更改。",
     "autoApply": "自动应用分类写入",
     "empty": "当模型提出可审核的分类和商家规则建议时，它们会显示在这里。模型发起的工具调用会内嵌显示在“聊天”标签页中。"
+  },
+  "changes": {
+    "title": "更改",
+    "subtitle": "助手对您的数据所做的更改。撤销会把更改恢复原状，但之后又被修改过的行除外。",
+    "scopeHelp": "一次更改还可能包含工具运行期间应用自身写入的内容，例如一条通知。更改记录保留 {{days}} 天。",
+    "empty": "助手尚未更改任何内容。",
+    "loadFailed": "无法加载更改",
+    "undo": "撤销",
+    "undoAria": "撤销 {{tool}}",
+    "undoAllInChat_other": "撤销本次聊天的全部 {{count}} 项更改",
+    "thisChat": "本次聊天",
+    "source": {
+      "automation": "在“自动化”中应用"
+    },
+    "status": {
+      "undone": "已撤销",
+      "partly_undone": "已部分撤销"
+    },
+    "op": {
+      "inserted": "新增 {{n}} 条",
+      "updated": "修改 {{n}} 条",
+      "deleted": "删除 {{n}} 条"
+    },
+    "tableSummary": "{{table}}：{{parts}}",
+    "table": {
+      "transactions": "交易",
+      "categories": "分类",
+      "companies": "商家",
+      "notifications": "通知",
+      "merchant_rules": "商家规则",
+      "recurring_series": "周期性系列",
+      "transaction_series_links": "系列关联",
+      "trip_expense_allocations": "旅行的公务部分",
+      "transaction_details": "文档详情",
+      "transaction_detail_links": "文档关联",
+      "income_source_deposits": "收入入账",
+      "loan_payments": "贷款还款",
+      "account_balance_snapshots": "账户余额"
+    },
+    "dialog": {
+      "titleOne": "撤销这项更改？",
+      "titleMany_other": "撤销 {{count}} 项更改？",
+      "body": "每一行都会恢复到助手更改之前的状态。之后又被修改过的行将保持现状。",
+      "confirm": "撤销"
+    },
+    "result": {
+      "undone": "已撤销。",
+      "partlyUndone": "已部分撤销：恢复了 {{reverted}} 行，{{skipped}} 行因之后又被修改而保持现状。",
+      "unchanged": "未撤销任何内容：所有行之后都又被修改过。",
+      "blocked": "未撤销，因为仍有其他记录依赖它：{{details}}。",
+      "dependents": "{{table}}中有 {{n}} 条引用{{parent}}",
+      "failed": "撤销失败：{{message}}"
+    },
+    "note": {
+      "undone": "用户撤销了 {{tool}} 所做的更改（{{summary}}）。这些数据已恢复原状。",
+      "partlyUndone": "用户部分撤销了 {{tool}} 所做的更改（{{summary}}）：有 {{skipped}} 行之后又被修改，已保持现状。"
+    }
   },
   "classificationReview": {
     "category": "分类：{{name}}",
@@ -351,7 +409,10 @@
     "used": "已使用{{name}}",
     "input": "输入",
     "output": "输出",
-    "unknownError": "未知错误"
+    "unknownError": "未知错误",
+    "undo": "撤销",
+    "undone": "已撤销",
+    "partlyUndone": "已部分撤销"
   },
   "popout": {
     "title": "AI 助手 – {{appName}}"

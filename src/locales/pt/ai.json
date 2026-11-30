@@ -292,6 +292,7 @@
     "close": "Fechar painel de IA",
     "tabChat": "Chat",
     "tabAutomation": "Automação",
+    "tabChanges": "Alterações",
     "tabTools": "Ferramentas",
     "tabSetup": "Configurar"
   },
@@ -308,6 +309,65 @@
     "subtitle": "Revise as chamadas de ferramenta e aprove as alterações no banco de dados.",
     "autoApply": "Aplicar gravações de classificação automaticamente",
     "empty": "As sugestões de classificação e de regras de estabelecimento para revisão aparecerão aqui quando o modelo as propuser. As chamadas de ferramenta feitas pelo modelo são exibidas na aba Chat."
+  },
+  "changes": {
+    "title": "Alterações",
+    "subtitle": "O que o assistente alterou nos seus dados. Desfazer devolve uma alteração ao estado anterior, exceto as linhas que foram alteradas de novo depois.",
+    "scopeHelp": "Uma alteração também pode incluir o que o próprio app gravou enquanto a ferramenta rodava, como uma notificação. As alterações são mantidas por {{days}} dias.",
+    "empty": "O assistente ainda não alterou nada.",
+    "loadFailed": "Não foi possível carregar as alterações",
+    "undo": "Desfazer",
+    "undoAria": "Desfazer {{tool}}",
+    "undoAllInChat_one": "Desfazer a alteração deste chat ({{count}})",
+    "undoAllInChat_other": "Desfazer todas as {{count}} alterações deste chat",
+    "thisChat": "Este chat",
+    "source": {
+      "automation": "Aplicado em Automação"
+    },
+    "status": {
+      "undone": "Desfeita",
+      "partly_undone": "Desfeita em parte"
+    },
+    "op": {
+      "inserted": "{{n}} adicionadas",
+      "updated": "{{n}} alteradas",
+      "deleted": "{{n}} removidas"
+    },
+    "tableSummary": "{{table}}: {{parts}}",
+    "table": {
+      "transactions": "Transações",
+      "categories": "Categorias",
+      "companies": "Estabelecimentos",
+      "notifications": "Notificações",
+      "merchant_rules": "Regras de estabelecimento",
+      "recurring_series": "Séries recorrentes",
+      "transaction_series_links": "Vínculos de séries",
+      "trip_expense_allocations": "Partes de trabalho de viagens",
+      "transaction_details": "Detalhes de documentos",
+      "transaction_detail_links": "Vínculos de documentos",
+      "income_source_deposits": "Depósitos de renda",
+      "loan_payments": "Pagamentos de empréstimos",
+      "account_balance_snapshots": "Saldos de contas"
+    },
+    "dialog": {
+      "titleOne": "Desfazer esta alteração?",
+      "titleMany_one": "Desfazer {{count}} alteração?",
+      "titleMany_other": "Desfazer {{count}} alterações?",
+      "body": "Cada linha volta a ficar como estava antes de o assistente alterá-la. Uma linha alterada de novo depois é deixada como está.",
+      "confirm": "Desfazer"
+    },
+    "result": {
+      "undone": "Desfeita.",
+      "partlyUndone": "Desfeita em parte: {{reverted}} restauradas, {{skipped}} deixadas como estão porque foram alteradas de novo depois.",
+      "unchanged": "Nada foi desfeito: todas as linhas foram alteradas de novo depois.",
+      "blocked": "Não foi desfeita porque outros registros ainda dependem dela: {{details}}.",
+      "dependents": "{{n}} em {{table}} fazem referência a {{parent}}",
+      "failed": "Não foi possível desfazer: {{message}}"
+    },
+    "note": {
+      "undone": "O usuário desfez a alteração feita por {{tool}} ({{summary}}). Esses dados voltaram a ser como antes.",
+      "partlyUndone": "O usuário desfez em parte a alteração feita por {{tool}} ({{summary}}): {{skipped}} linhas tinham sido alteradas de novo e foram deixadas como estão."
+    }
   },
   "classificationReview": {
     "category": "Categoria: {{name}}",
@@ -359,7 +419,10 @@
     "used": "Usado {{name}}",
     "input": "Entrada",
     "output": "Saída",
-    "unknownError": "Erro desconhecido"
+    "unknownError": "Erro desconhecido",
+    "undo": "Desfazer",
+    "undone": "Desfeita",
+    "partlyUndone": "Desfeita em parte"
   },
   "popout": {
     "title": "Assistente de IA – {{appName}}"

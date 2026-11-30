@@ -110,6 +110,8 @@ export function buildMessageMeta(correlationId: string, type: string, ambient: L
 export class DatabaseWorkerService {
   private worker: SharedWorker | null = null;
   private port: MessagePort | null = null;
+  /** The change set this page's statements are being recorded into, if any (see `setJournal`). */
+  private journalId: number | null = null;
   private pendingMessages = new Map<string, PendingMessage>();
   private statusCallbacks = new Set<(status: WorkerStatus) => void>();
   private changeCallbacks = new Set<(event: DatabaseChangeEvent) => void>();
@@ -619,13 +621,29 @@ export class DatabaseWorkerService {
     return this.sendMessage('ensure_indexes');
   }
 
+  /**
+   * While set, every statement this page sends is recorded by the worker's
+   * change journal into that change set (an AI tool's writes, so they can be
+   * undone). Only `databaseService.aiChangeLog` sets it, around one tool
+   * call; `null` stops the recording. Statements of other windows are never
+   * recorded: the id travels with each message of this page only.
+   */
+  public setJournal(changeSetId: number | null): void {
+    this.journalId = changeSetId;
+  }
+
+  /** The `journal` field for a statement message, when a change set is being recorded. */
+  private journalField(): { journal?: number } {
+    return this.journalId === null ? {} : { journal: this.journalId };
+  }
+
   public async query(sql: string, parameters: any[] = []): Promise<any[]> {
-    const response = await this.sendMessage('query', { sql, parameters });
+    const response = await this.sendMessage('query', { sql, parameters, ...this.journalField() });
     return response.sqlResponse?.results || [];
   }
 
   public async queryWithTimeout(sql: string, parameters: any[] = [], timeoutMs: number): Promise<any[]> {
-    const response = await this.sendMessage('query', { sql, parameters }, timeoutMs);
+    const response = await this.sendMessage('query', { sql, parameters, ...this.journalField() }, timeoutMs);
     return response.sqlResponse?.results || [];
   }
 
@@ -638,6 +656,7 @@ export class DatabaseWorkerService {
       sql,
       parameterSets,
       options,
+      ...this.journalField(),
     });
 
     return response.sqlResponse?.rowCount || 0;
@@ -655,13 +674,14 @@ export class DatabaseWorkerService {
       sql,
       parameterSets,
       options: { ...options, collectResults: true },
+      ...this.journalField(),
     });
 
     return response.sqlResponse?.results || [];
   }
 
   public async exec(sql: string): Promise<void> {
-    await this.sendMessage('exec', { sql });
+    await this.sendMessage('exec', { sql, ...this.journalField() });
   }
 
   public async ping(): Promise<DatabaseResponse> {

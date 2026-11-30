@@ -292,6 +292,7 @@
     "close": "Chiudi il pannello IA",
     "tabChat": "Chat",
     "tabAutomation": "Automazione",
+    "tabChanges": "Modifiche",
     "tabTools": "Strumenti",
     "tabSetup": "Configurazione"
   },
@@ -308,6 +309,65 @@
     "subtitle": "Rivedi le chiamate agli strumenti e approva le modifiche al database.",
     "autoApply": "Applica automaticamente le scritture di classificazione",
     "empty": "Le proposte di classificazione e di regole esercenti da rivedere compariranno qui quando il modello le suggerisce. Le chiamate agli strumenti effettuate dal modello sono mostrate in linea nella scheda Chat."
+  },
+  "changes": {
+    "title": "Modifiche",
+    "subtitle": "Ciò che l'assistente ha modificato nei tuoi dati. Annulla riporta una modifica allo stato precedente, tranne le righe modificate di nuovo in seguito.",
+    "scopeHelp": "Una modifica può includere anche ciò che l'app stessa ha scritto mentre lo strumento era in esecuzione, per esempio una notifica. Le modifiche vengono conservate per {{days}} giorni.",
+    "empty": "L'assistente non ha ancora modificato nulla.",
+    "loadFailed": "Impossibile caricare le modifiche",
+    "undo": "Annulla",
+    "undoAria": "Annulla {{tool}}",
+    "undoAllInChat_one": "Annulla la modifica di questa chat ({{count}})",
+    "undoAllInChat_other": "Annulla tutte le {{count}} modifiche di questa chat",
+    "thisChat": "Questa chat",
+    "source": {
+      "automation": "Applicato in Automazione"
+    },
+    "status": {
+      "undone": "Annullata",
+      "partly_undone": "Annullata in parte"
+    },
+    "op": {
+      "inserted": "{{n}} aggiunte",
+      "updated": "{{n}} modificate",
+      "deleted": "{{n}} rimosse"
+    },
+    "tableSummary": "{{table}}: {{parts}}",
+    "table": {
+      "transactions": "Transazioni",
+      "categories": "Categorie",
+      "companies": "Esercenti",
+      "notifications": "Notifiche",
+      "merchant_rules": "Regole esercenti",
+      "recurring_series": "Serie ricorrenti",
+      "transaction_series_links": "Collegamenti alle serie",
+      "trip_expense_allocations": "Quote di lavoro dei viaggi",
+      "transaction_details": "Dettagli dei documenti",
+      "transaction_detail_links": "Collegamenti ai documenti",
+      "income_source_deposits": "Accrediti di reddito",
+      "loan_payments": "Pagamenti dei prestiti",
+      "account_balance_snapshots": "Saldi dei conti"
+    },
+    "dialog": {
+      "titleOne": "Annullare questa modifica?",
+      "titleMany_one": "Annullare {{count}} modifica?",
+      "titleMany_other": "Annullare {{count}} modifiche?",
+      "body": "Ogni riga torna com'era prima che l'assistente la modificasse. Una riga modificata di nuovo in seguito viene lasciata com'è.",
+      "confirm": "Annulla la modifica"
+    },
+    "result": {
+      "undone": "Annullata.",
+      "partlyUndone": "Annullata in parte: {{reverted}} ripristinate, {{skipped}} lasciate come sono perché modificate di nuovo in seguito.",
+      "unchanged": "Nulla è stato annullato: tutte le righe sono state modificate di nuovo in seguito.",
+      "blocked": "Non annullata, perché altri record ne dipendono ancora: {{details}}.",
+      "dependents": "{{n}} in {{table}} fanno riferimento a {{parent}}",
+      "failed": "Annullamento non riuscito: {{message}}"
+    },
+    "note": {
+      "undone": "L'utente ha annullato la modifica eseguita da {{tool}} ({{summary}}). Quei dati sono tornati com'erano.",
+      "partlyUndone": "L'utente ha annullato in parte la modifica eseguita da {{tool}} ({{summary}}): {{skipped}} righe erano state modificate di nuovo e sono state lasciate come sono."
+    }
   },
   "classificationReview": {
     "category": "Categoria: {{name}}",
@@ -359,7 +419,10 @@
     "used": "Usato {{name}}",
     "input": "Input",
     "output": "Output",
-    "unknownError": "Errore sconosciuto"
+    "unknownError": "Errore sconosciuto",
+    "undo": "Annulla",
+    "undone": "Annullata",
+    "partlyUndone": "Annullata in parte"
   },
   "popout": {
     "title": "Assistente IA – {{appName}}"

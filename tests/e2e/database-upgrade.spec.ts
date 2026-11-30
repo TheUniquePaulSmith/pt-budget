@@ -50,7 +50,7 @@ test('@smoke upgrades a schema v1 archive to the current schema without losing r
 
   // Opening an older database runs the pending migrations before the app
   // reports Connected, so the version is already current here.
-  expect(await runQueryAndReadFirstCell(page, 'SELECT user_version FROM pragma_user_version')).toBe('10');
+  expect(await runQueryAndReadFirstCell(page, 'SELECT user_version FROM pragma_user_version')).toBe('11');
 
   // Version 8: how far each account's data is complete, and the posting grace.
   expect(
@@ -276,7 +276,7 @@ test('upgrades a schema v2 archive to the current version, keeping rows and addi
   test.skip(!fs.existsSync(V2_ARCHIVE_PATH), 'v2 baseline archive not captured (see tests/e2e-tools)');
   await loadArchiveAndUnlock(page, V2_ARCHIVE_PATH);
 
-  expect(await runQueryAndReadFirstCell(page, 'SELECT user_version FROM pragma_user_version')).toBe('10');
+  expect(await runQueryAndReadFirstCell(page, 'SELECT user_version FROM pragma_user_version')).toBe('11');
   // A v2 database already has import_batches; version 7 only adds its three columns.
   expect(
     await runQueryAndReadFirstCell(
@@ -315,6 +315,18 @@ test('upgrades a schema v2 archive to the current version, keeping rows and addi
       "SELECT (SELECT COUNT(*) FROM income_source_match_rules) = (SELECT COUNT(*) FROM income_sources WHERE TRIM(COALESCE(match_pattern, '')) != '')"
     )
   ).toBe('1');
+  // Version 11: the AI change log and the document details, all four empty.
+  expect(
+    await runQueryAndReadFirstCell(
+      page,
+      "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('ai_change_sets', 'ai_change_entries', 'transaction_details', 'transaction_detail_links')"
+    )
+  ).toBe('4');
+  expect(
+    await runQueryAndReadFirstCell(page, "SELECT COUNT(*) FROM pragma_table_info('ai_change_entries') WHERE name = 'undo_sql'")
+  ).toBe('1');
+  // The journal's triggers belong to the connection, never to the database file.
+  expect(await runQueryAndReadFirstCell(page, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger'")).toBe('0');
 
   // Rows survive: the v2 archive carries transactions, series and links.
   expect(Number(await runQueryAndReadFirstCell(page, 'SELECT COUNT(*) FROM transactions'))).toBeGreaterThan(0);

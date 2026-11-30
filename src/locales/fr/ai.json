@@ -292,6 +292,7 @@
     "close": "Fermer le panneau IA",
     "tabChat": "Chat",
     "tabAutomation": "Automatisation",
+    "tabChanges": "Modifications",
     "tabTools": "Outils",
     "tabSetup": "Configuration"
   },
@@ -308,6 +309,65 @@
     "subtitle": "Vérifiez les appels d'outils et approuvez les modifications de la base de données.",
     "autoApply": "Appliquer automatiquement les écritures de classification",
     "empty": "Les suggestions de classification et de règles de commerçant à vérifier apparaîtront ici lorsque le modèle en proposera. Les appels d'outils effectués par le modèle s'affichent dans l'onglet Chat."
+  },
+  "changes": {
+    "title": "Modifications",
+    "subtitle": "Ce que l'assistant a modifié dans vos données. Annuler remet une modification dans son état précédent, sauf les lignes modifiées à nouveau depuis.",
+    "scopeHelp": "Une modification peut aussi inclure ce que l'application a écrit elle-même pendant l'exécution de l'outil, par exemple une notification. Les modifications sont conservées {{days}} jours.",
+    "empty": "L'assistant n'a encore rien modifié.",
+    "loadFailed": "Impossible de charger les modifications",
+    "undo": "Annuler",
+    "undoAria": "Annuler {{tool}}",
+    "undoAllInChat_one": "Annuler la modification de cette discussion ({{count}})",
+    "undoAllInChat_other": "Annuler les {{count}} modifications de cette discussion",
+    "thisChat": "Cette discussion",
+    "source": {
+      "automation": "Appliqué dans Automatisation"
+    },
+    "status": {
+      "undone": "Annulée",
+      "partly_undone": "Annulée en partie"
+    },
+    "op": {
+      "inserted": "{{n}} ajoutées",
+      "updated": "{{n}} modifiées",
+      "deleted": "{{n}} supprimées"
+    },
+    "tableSummary": "{{table}} : {{parts}}",
+    "table": {
+      "transactions": "Transactions",
+      "categories": "Catégories",
+      "companies": "Commerçants",
+      "notifications": "Notifications",
+      "merchant_rules": "Règles de commerçant",
+      "recurring_series": "Séries récurrentes",
+      "transaction_series_links": "Liens de séries",
+      "trip_expense_allocations": "Parts professionnelles des voyages",
+      "transaction_details": "Détails des documents",
+      "transaction_detail_links": "Liens des documents",
+      "income_source_deposits": "Versements de revenus",
+      "loan_payments": "Paiements de prêts",
+      "account_balance_snapshots": "Soldes des comptes"
+    },
+    "dialog": {
+      "titleOne": "Annuler cette modification ?",
+      "titleMany_one": "Annuler {{count}} modification ?",
+      "titleMany_other": "Annuler {{count}} modifications ?",
+      "body": "Chaque ligne est remise telle qu'elle était avant que l'assistant la modifie. Une ligne modifiée à nouveau depuis est laissée telle quelle.",
+      "confirm": "Annuler la modification"
+    },
+    "result": {
+      "undone": "Annulée.",
+      "partlyUndone": "Annulée en partie : {{reverted}} rétablies, {{skipped}} laissées telles quelles car modifiées à nouveau depuis.",
+      "unchanged": "Rien n'a été annulé : toutes les lignes ont été modifiées à nouveau depuis.",
+      "blocked": "Non annulée, car d'autres enregistrements en dépendent encore : {{details}}.",
+      "dependents": "{{n}} dans {{table}} renvoient à {{parent}}",
+      "failed": "L'annulation a échoué : {{message}}"
+    },
+    "note": {
+      "undone": "L'utilisateur a annulé la modification effectuée par {{tool}} ({{summary}}). Ces données sont de nouveau comme avant.",
+      "partlyUndone": "L'utilisateur a annulé en partie la modification effectuée par {{tool}} ({{summary}}) : {{skipped}} lignes avaient été modifiées à nouveau et ont été laissées telles quelles."
+    }
   },
   "classificationReview": {
     "category": "Catégorie : {{name}}",
@@ -359,7 +419,10 @@
     "used": "{{name}} utilisé",
     "input": "Entrée",
     "output": "Sortie",
-    "unknownError": "Erreur inconnue"
+    "unknownError": "Erreur inconnue",
+    "undo": "Annuler",
+    "undone": "Annulée",
+    "partlyUndone": "Annulée en partie"
   },
   "popout": {
     "title": "Assistant IA – {{appName}}"

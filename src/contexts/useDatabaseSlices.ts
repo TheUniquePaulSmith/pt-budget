@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useDatabaseAiTools,
   useDatabaseAccounts,
   useDatabaseBudget,
   useDatabaseCategories,
@@ -170,6 +171,7 @@ export function useAiDatabaseToolsSlice() {
   const diagnostics = useDatabaseDiagnostics();
   const transactions = useDatabaseTransactions();
   const subscriptions = useDatabaseSubscriptions();
+  const aiTools = useDatabaseAiTools();
 
   return {
     categories: collections.categories,
@@ -181,6 +183,8 @@ export function useAiDatabaseToolsSlice() {
     getUnmatchedRecurringClusters: subscriptions.getUnmatchedRecurringClusters,
     addMerchantRule: subscriptions.addMerchantRule,
     runSubscriptionScan: subscriptions.runSubscriptionScan,
+    /** Records what an action writes as one change set of the AI change log, so it can be undone. */
+    runInAiChangeSet: aiTools.runInAiChangeSet,
   };
 }
 

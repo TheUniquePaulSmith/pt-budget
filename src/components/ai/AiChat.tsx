@@ -44,6 +44,7 @@ import { logger } from '@/lib/logging';
 import type { AiChatMessage, AiChatTokenUsage, AiToolCallRecord } from '@/types/ai';
 import type { AiConsentDecision, AiConsentRequest, AiConsentVerdict, AiResolvedTool } from '@/types/aiTools';
 import AiAttachmentChips from './AiAttachmentChips';
+import { useOptionalAiChanges } from './AiChangesContext';
 import AiConsentCard from './AiConsentCard';
 import AiMarkdownMessage from './AiMarkdownMessage';
 import { useAiPanel } from './AiPanelProvider';
@@ -177,10 +178,13 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
     clearTranscript,
     attachmentStore,
     addAttachments,
+    notifyChangesUpdated,
     writeMode,
     addClassificationSuggestions,
     addMerchantRuleSuggestions,
   } = useAiPanel();
+  // The AI change log: which tool calls of this chat wrote something, and their undo.
+  const changes = useOptionalAiChanges();
   const { provider, isProviderReady, isLocalProvider, providerLabel, capabilities, ensureCapabilities } = useAiProviderContext();
   const online = useOnlineStatus();
 
@@ -378,7 +382,12 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
         maxOutputTokens: effectiveMaxOutputTokens,
         resolveAttachment,
         attachmentSupport: capabilities ? { images: capabilities.images, pdf: capabilities.pdf } : null,
+        messageId: pendingAssistantMessage.id,
         onToolCallUpdate: (record: AiToolCallRecord) => {
+          if (record.changeSetId !== undefined) {
+            // The call wrote something: the Changes tab (here and in the other window) reads the log again.
+            notifyChangesUpdated();
+          }
           updateMessage(pendingAssistantMessage.id, (message) => {
             const existing = message.toolCalls ?? [];
             const index = existing.findIndex((toolCall) => toolCall.id === record.id);
@@ -501,6 +510,20 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
 
         <Stack spacing={1.5}>
           {messages.map((message) => {
+            if (message.role === 'system') {
+              // A note from the app (a change was undone): shown apart from what was said.
+              return (
+                <Typography
+                  key={message.id}
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ alignSelf: 'center', textAlign: 'center', fontStyle: 'italic', maxWidth: '88%' }}
+                  data-testid="ai-chat-note"
+                >
+                  {message.content}
+                </Typography>
+              );
+            }
             const tokenCaption = showTokenUsage ? getTokenCaption(message) : null;
             const isPendingAssistant = message.role === 'assistant' && message.content === '...';
 
@@ -537,9 +560,19 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
               >
                 {message.toolCalls && message.toolCalls.length > 0 && (
                   <Stack spacing={0.5} sx={{ mb: 1 }}>
-                    {message.toolCalls.map((toolCall) => (
-                      <AiToolCallBadge key={toolCall.id} toolCall={toolCall} />
-                    ))}
+                    {message.toolCalls.map((toolCall) => {
+                      const changeSetId = toolCall.changeSetId;
+                      const change = changeSetId === undefined ? undefined : changes?.findChange(changeSetId);
+                      return (
+                        <AiToolCallBadge
+                          key={toolCall.id}
+                          toolCall={toolCall}
+                          changeStatus={change && change.status !== 'open' ? change.status : undefined}
+                          onUndo={changeSetId === undefined ? undefined : () => changes?.requestUndo(changeSetId)}
+                          undoDisabled={running || changes?.busy}
+                        />
+                      );
+                    })}
                   </Stack>
                 )}
                 {isPendingAssistant ? (

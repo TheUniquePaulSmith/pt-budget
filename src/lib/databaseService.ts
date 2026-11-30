@@ -59,6 +59,7 @@ import {
 } from './sqlQueries';
 import { AppMetadataService } from './databaseServiceAppMetadata';
 import { NotificationsService } from './databaseServiceNotifications';
+import { AiChangeLogService } from './databaseServiceAiChangeLog';
 import { AiToolsService } from './databaseServiceAiTools';
 import { BudgetFundsService } from './databaseServiceBudgetFunds';
 import { ClassificationService } from './databaseServiceClassification';
@@ -141,6 +142,11 @@ export interface DatabaseWorkerTransport {
   queryWithTimeout(sql: string, parameters?: any[], timeoutMs?: number): Promise<any[]>;
   batchQueryReturning(sql: string, parameterSets?: any[][], options?: { useTransaction?: boolean }): Promise<any[]>;
   exec(sql: string): Promise<void>;
+  /**
+   * Starts (an id) or stops (`null`) recording this page's statements into an
+   * AI change set. Optional: a transport without it records nothing.
+   */
+  setJournal?(changeSetId: number | null): void;
   exportDatabaseSnapshot(): Promise<DatabaseVfsSnapshot>;
   importDatabaseSnapshot(snapshot: DatabaseVfsSnapshot): Promise<{
     isSuccessful: boolean;
@@ -222,6 +228,8 @@ export class DatabaseService {
   readonly tripExpenses: TripExpensesService;
   /** Income sources (schema v10): direct-deposit split, statement descriptions, deposits received. */
   readonly incomeSources: IncomeSourcesService;
+  /** The AI assistant's change log (schema v11): records what a tool call wrote and undoes it. */
+  readonly aiChangeLog: AiChangeLogService;
 
   constructor(
     private readonly workerService: DatabaseWorkerTransport = databaseWorkerService
@@ -236,6 +244,7 @@ export class DatabaseService {
     this.tripExpenses = new TripExpensesService(workerService);
     this.incomeSources = new IncomeSourcesService(workerService);
     this.imports = new ImportsService(workerService, this.tripExpenses, this.incomeSources);
+    this.aiChangeLog = new AiChangeLogService(workerService);
   }
 
   async initialize(): Promise<void> {

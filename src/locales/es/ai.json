@@ -292,6 +292,7 @@
     "close": "Cerrar el panel de IA",
     "tabChat": "Chat",
     "tabAutomation": "Automatización",
+    "tabChanges": "Cambios",
     "tabTools": "Herramientas",
     "tabSetup": "Configuración"
   },
@@ -308,6 +309,65 @@
     "subtitle": "Revise las llamadas a herramientas y apruebe los cambios en la base de datos.",
     "autoApply": "Aplicar automáticamente las escrituras de clasificación",
     "empty": "Las sugerencias de clasificación y de reglas de comercio pendientes de revisión aparecerán aquí cuando el modelo las proponga. Las llamadas a herramientas que hace el modelo se muestran en línea en la pestaña Chat."
+  },
+  "changes": {
+    "title": "Cambios",
+    "subtitle": "Lo que el asistente cambió en sus datos. Deshacer devuelve un cambio a su estado anterior, salvo las filas que se modificaron de nuevo después.",
+    "scopeHelp": "Un cambio también puede incluir lo que la propia aplicación escribió mientras se ejecutaba la herramienta, como una notificación. Los cambios se conservan {{days}} días.",
+    "empty": "El asistente aún no ha cambiado nada.",
+    "loadFailed": "No se pudieron cargar los cambios",
+    "undo": "Deshacer",
+    "undoAria": "Deshacer {{tool}}",
+    "undoAllInChat_one": "Deshacer el cambio de este chat ({{count}})",
+    "undoAllInChat_other": "Deshacer los {{count}} cambios de este chat",
+    "thisChat": "Este chat",
+    "source": {
+      "automation": "Aplicado en Automatización"
+    },
+    "status": {
+      "undone": "Deshecho",
+      "partly_undone": "Deshecho en parte"
+    },
+    "op": {
+      "inserted": "{{n}} añadidos",
+      "updated": "{{n}} modificados",
+      "deleted": "{{n}} eliminados"
+    },
+    "tableSummary": "{{table}}: {{parts}}",
+    "table": {
+      "transactions": "Transacciones",
+      "categories": "Categorías",
+      "companies": "Comercios",
+      "notifications": "Notificaciones",
+      "merchant_rules": "Reglas de comercio",
+      "recurring_series": "Series recurrentes",
+      "transaction_series_links": "Vínculos de series",
+      "trip_expense_allocations": "Partes de empresa de viajes",
+      "transaction_details": "Detalles de documentos",
+      "transaction_detail_links": "Vínculos de documentos",
+      "income_source_deposits": "Depósitos de ingresos",
+      "loan_payments": "Pagos de préstamos",
+      "account_balance_snapshots": "Saldos de cuentas"
+    },
+    "dialog": {
+      "titleOne": "¿Deshacer este cambio?",
+      "titleMany_one": "¿Deshacer {{count}} cambio?",
+      "titleMany_other": "¿Deshacer {{count}} cambios?",
+      "body": "Cada fila vuelve a estar como estaba antes de que el asistente la cambiara. Una fila que se modificó de nuevo después se deja como está.",
+      "confirm": "Deshacer"
+    },
+    "result": {
+      "undone": "Deshecho.",
+      "partlyUndone": "Deshecho en parte: {{reverted}} restauradas, {{skipped}} se dejaron como están porque se modificaron de nuevo después.",
+      "unchanged": "No se deshizo nada: todas las filas se modificaron de nuevo después.",
+      "blocked": "No se deshizo porque otros registros aún dependen de él: {{details}}.",
+      "dependents": "{{n}} en {{table}} hacen referencia a {{parent}}",
+      "failed": "No se pudo deshacer: {{message}}"
+    },
+    "note": {
+      "undone": "El usuario deshizo el cambio realizado por {{tool}} ({{summary}}). Esos datos vuelven a estar como antes.",
+      "partlyUndone": "El usuario deshizo en parte el cambio realizado por {{tool}} ({{summary}}): {{skipped}} filas se habían modificado de nuevo y se dejaron como están."
+    }
   },
   "classificationReview": {
     "category": "Categoría: {{name}}",
@@ -359,7 +419,10 @@
     "used": "Se usó {{name}}",
     "input": "Entrada",
     "output": "Salida",
-    "unknownError": "Error desconocido"
+    "unknownError": "Error desconocido",
+    "undo": "Deshacer",
+    "undone": "Deshecho",
+    "partlyUndone": "Deshecho en parte"
   },
   "popout": {
     "title": "Asistente de IA – {{appName}}"

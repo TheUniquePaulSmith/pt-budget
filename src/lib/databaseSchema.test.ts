@@ -17,8 +17,8 @@ type MigrationOp =
 const migrations = MIGRATIONS as Array<{ version: number; statements: MigrationOp[] }>;
 
 describe('database schema', () => {
-  it('is at version 10 with migrations in ascending order ending at the current version', () => {
-    expect(SCHEMA_VERSION).toBe(10);
+  it('is at version 11 with migrations in ascending order ending at the current version', () => {
+    expect(SCHEMA_VERSION).toBe(11);
     const versions = migrations.map((migration) => migration.version);
     expect(versions).toEqual([...versions].sort((a, b) => a - b));
     expect(versions.at(-1)).toBe(SCHEMA_VERSION);
@@ -308,6 +308,31 @@ describe('database schema', () => {
     const indexes = CREATE_INDEXES.join(' ');
     expect(indexes).toContain('ON income_source_splits(income_source_id, sort_order)');
     expect(indexes).toContain('ON income_source_deposits(income_source_id, pay_date)');
+  });
+
+  it('version 11 adds the AI change log and the document details, and changes nothing that exists', () => {
+    const v11 = migrations.find((migration) => migration.version === 11)!;
+    expect(v11.statements).toEqual([
+      CREATE_TABLES.AI_CHANGE_SETS,
+      CREATE_TABLES.AI_CHANGE_ENTRIES,
+      CREATE_TABLES.TRANSACTION_DETAILS,
+      CREATE_TABLES.TRANSACTION_DETAIL_LINKS,
+    ]);
+
+    // The text columns are validated by the services: a CHECK would need a table rebuild to change.
+    for (const table of ['AI_CHANGE_SETS', 'AI_CHANGE_ENTRIES', 'TRANSACTION_DETAILS', 'TRANSACTION_DETAIL_LINKS'] as const) {
+      expect(CREATE_TABLES[table]).not.toContain('CHECK(');
+    }
+    // An entry carries the statement that undoes it.
+    expect(CREATE_TABLES.AI_CHANGE_ENTRIES).toContain('undo_sql TEXT NOT NULL');
+    // One document item covers several charges, and a charge can carry several items.
+    expect(CREATE_TABLES.TRANSACTION_DETAIL_LINKS).toContain('PRIMARY KEY (detail_id, transaction_id)');
+    // The document itself is never stored: no BLOB anywhere in the new tables.
+    expect(`${CREATE_TABLES.TRANSACTION_DETAILS}${CREATE_TABLES.TRANSACTION_DETAIL_LINKS}`).not.toMatch(/BLOB/i);
+
+    const indexes = CREATE_INDEXES.join(' ');
+    expect(indexes).toContain('ON ai_change_entries(change_set_id, id)');
+    expect(indexes).toContain('ON transaction_detail_links(transaction_id)');
   });
 
   it('indexes the new sparse columns', () => {

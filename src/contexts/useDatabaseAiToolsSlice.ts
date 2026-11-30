@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 
 import type { AiAttachmentLimits } from '../lib/aiTools/attachmentLimits';
 import type { DatabaseService } from '../lib/databaseService';
+import type { AiChangeSet, AiChangeSetMeta, AiChangeSetRun, AiChangeUndoResult } from '../types/aiChangeLog';
 import type { AiToolPack, AiToolPackInput, AiToolSetting } from '../types/database';
 import type { AiToolPackResultMode } from '../types/aiTools';
 
@@ -34,16 +35,32 @@ export interface DatabaseAiToolsSlice {
   getAiProviderConfig: <T = unknown>() => Promise<T | null>;
   setAiProviderConfig: (config: unknown) => Promise<void>;
   clearAiProviderConfig: () => Promise<void>;
+  /**
+   * Runs `action` with everything this page writes recorded as one change set
+   * of the AI change log (schema v11), so it can be undone. The set is `null`
+   * when the action wrote nothing.
+   */
+  runInAiChangeSet: <T>(meta: AiChangeSetMeta, action: () => Promise<T>) => Promise<AiChangeSetRun<T>>;
+  /** Closed change sets, newest first. Read on demand, not cached. */
+  listAiChangeSets: (limit?: number) => Promise<AiChangeSet[]>;
+  /**
+   * Undoes a change set. An undo can put back rows of any table, so every
+   * cached collection is refreshed when something was reverted.
+   */
+  undoAiChangeSet: (id: number) => Promise<AiChangeUndoResult>;
 }
 
-type AiToolsService = Pick<DatabaseService, 'aiTools'>;
+type AiToolsService = Pick<DatabaseService, 'aiTools' | 'aiChangeLog'>;
 
 interface UseDatabaseAiToolsSliceOptions {
   databaseService: AiToolsService | null;
+  /** Reloads every cached collection (after an undo). */
+  refreshAllCollections: () => Promise<void>;
 }
 
 export function useDatabaseAiToolsSlice({
   databaseService,
+  refreshAllCollections,
 }: UseDatabaseAiToolsSliceOptions): DatabaseAiToolsSlice {
   const requireService = useCallback(() => {
     if (!databaseService) {
@@ -98,6 +115,30 @@ export function useDatabaseAiToolsSlice({
   );
   const clearAiProviderConfig = useCallback(async () => requireService().clearProviderConfig(), [requireService]);
 
+  const requireChangeLog = useCallback(() => {
+    if (!databaseService) {
+      throw new Error('Database service not initialized');
+    }
+
+    return databaseService.aiChangeLog;
+  }, [databaseService]);
+
+  const runInAiChangeSet = useCallback(
+    async <T,>(meta: AiChangeSetMeta, action: () => Promise<T>) => requireChangeLog().run(meta, action),
+    [requireChangeLog]
+  );
+  const listAiChangeSets = useCallback(async (limit?: number) => requireChangeLog().list(limit), [requireChangeLog]);
+  const undoAiChangeSet = useCallback(
+    async (id: number) => {
+      const result = await requireChangeLog().undo(id);
+      if (result.reverted > 0) {
+        await refreshAllCollections();
+      }
+      return result;
+    },
+    [refreshAllCollections, requireChangeLog]
+  );
+
   return useMemo(
     () => ({
       listToolPacks,
@@ -116,8 +157,14 @@ export function useDatabaseAiToolsSlice({
       getAiProviderConfig,
       setAiProviderConfig,
       clearAiProviderConfig,
+      runInAiChangeSet,
+      listAiChangeSets,
+      undoAiChangeSet,
     }),
     [
+      runInAiChangeSet,
+      listAiChangeSets,
+      undoAiChangeSet,
       getAttachmentLimits,
       setAttachmentLimits,
       clearAiProviderConfig,

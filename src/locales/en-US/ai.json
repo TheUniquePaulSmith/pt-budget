@@ -292,6 +292,7 @@
     "close": "Close AI panel",
     "tabChat": "Chat",
     "tabAutomation": "Automation",
+    "tabChanges": "Changes",
     "tabTools": "Tools",
     "tabSetup": "Setup"
   },
@@ -308,6 +309,65 @@
     "subtitle": "Review tool calls and approve database changes.",
     "autoApply": "Auto-apply classification writes",
     "empty": "Reviewable classification and merchant rule suggestions will appear here when the model proposes them. Tool calls the model makes are shown inline in the Chat tab."
+  },
+  "changes": {
+    "title": "Changes",
+    "subtitle": "What the assistant changed in your data. Undo puts a change back, except for rows that were changed again afterwards.",
+    "scopeHelp": "A change can also include what the app itself wrote while the tool ran, such as a notification. Changes are kept for {{days}} days.",
+    "empty": "The assistant has not changed anything yet.",
+    "loadFailed": "Failed to load the changes",
+    "undo": "Undo",
+    "undoAria": "Undo {{tool}}",
+    "undoAllInChat_one": "Undo the {{count}} change of this chat",
+    "undoAllInChat_other": "Undo all {{count}} changes of this chat",
+    "thisChat": "This chat",
+    "source": {
+      "automation": "Applied in Automation"
+    },
+    "status": {
+      "undone": "Undone",
+      "partly_undone": "Partly undone"
+    },
+    "op": {
+      "inserted": "{{n}} added",
+      "updated": "{{n}} changed",
+      "deleted": "{{n}} removed"
+    },
+    "tableSummary": "{{table}}: {{parts}}",
+    "table": {
+      "transactions": "Transactions",
+      "categories": "Categories",
+      "companies": "Companies",
+      "notifications": "Notifications",
+      "merchant_rules": "Merchant rules",
+      "recurring_series": "Recurring series",
+      "transaction_series_links": "Series links",
+      "trip_expense_allocations": "Trip business parts",
+      "transaction_details": "Document details",
+      "transaction_detail_links": "Document links",
+      "income_source_deposits": "Income deposits",
+      "loan_payments": "Loan payments",
+      "account_balance_snapshots": "Account balances"
+    },
+    "dialog": {
+      "titleOne": "Undo this change?",
+      "titleMany_one": "Undo {{count}} change?",
+      "titleMany_other": "Undo {{count}} changes?",
+      "body": "Every row is put back as it was before the assistant changed it. A row that was changed again afterwards is left as it is.",
+      "confirm": "Undo"
+    },
+    "result": {
+      "undone": "Undone.",
+      "partlyUndone": "Partly undone: {{reverted}} put back, {{skipped}} left as they are because they were changed again afterwards.",
+      "unchanged": "Nothing was undone: every row was changed again afterwards.",
+      "blocked": "Not undone, because other records still depend on it: {{details}}.",
+      "dependents": "{{n}} in {{table}} refer to {{parent}}",
+      "failed": "The undo failed: {{message}}"
+    },
+    "note": {
+      "undone": "The user undid the change made by {{tool}} ({{summary}}). That data is back as it was before.",
+      "partlyUndone": "The user partly undid the change made by {{tool}} ({{summary}}): {{skipped}} rows had been changed again and were left as they are."
+    }
   },
   "classificationReview": {
     "category": "Category: {{name}}",
@@ -359,7 +419,10 @@
     "used": "Used {{name}}",
     "input": "Input",
     "output": "Output",
-    "unknownError": "Unknown error"
+    "unknownError": "Unknown error",
+    "undo": "Undo",
+    "undone": "Undone",
+    "partlyUndone": "Partly undone"
   },
   "popout": {
     "title": "AI assistant – {{appName}}"

@@ -80,6 +80,7 @@ FROM sqlite_master m
 JOIN pragma_table_info(m.name) p
 WHERE m.type = 'table'
   AND m.name NOT LIKE 'sqlite_%'
+  AND m.name NOT LIKE 'ai_change_%'
 ORDER BY m.name, p.cid
 `;
 
@@ -93,6 +94,7 @@ FROM sqlite_master m
 JOIN pragma_foreign_key_list(m.name) fk
 WHERE m.type = 'table'
   AND m.name NOT LIKE 'sqlite_%'
+  AND m.name NOT LIKE 'ai_change_%'
 ORDER BY m.name, fk.id, fk.seq
 `;
 
@@ -163,6 +165,12 @@ export interface RunAiChatOptions {
   resolveAttachment?: AiAttachmentResolver;
   /** Which kinds of file the active model reads. */
   attachmentSupport?: AiAttachmentSupport | null;
+  /**
+   * Id of the chat message this run's reply goes into. Stored with every
+   * change set a tool call of the run records, so the Changes tab can tell
+   * which changes belong to the conversation on screen.
+   */
+  messageId?: string;
 }
 
 function defaultEvaluateConsent(tool: AiResolvedTool): AiConsentVerdict {
@@ -347,6 +355,14 @@ async function toRequestMessages(
         }
       }
       out.push({ role: 'assistant', content: message.content });
+      continue;
+    }
+    if (message.role === 'system') {
+      // A note the app put into the conversation (the user undid a change).
+      // Sent as its own user turn, marked so the model does not take it for the user's words.
+      if (message.content.trim()) {
+        out.push({ role: 'user', content: `[Note from the app, not typed by the user: ${message.content}]` });
+      }
       continue;
     }
     if (message.role !== 'user') {
@@ -553,17 +569,20 @@ interface ToolCallHandlingOptions {
   requestConsent?: (request: AiConsentRequest) => Promise<AiConsentDecision>;
   onToolCallUpdate?: (record: AiToolCallRecord) => void;
   abortSignal?: AbortSignal;
+  messageId?: string;
 }
 
 /**
  * Resolves consent for one tool call, then runs it. Unknown or disabled tools
- * and denied calls return an error result so the model can recover.
+ * and denied calls return an error result so the model can recover. A tool
+ * that can write runs inside a change set of the AI change log: what it wrote
+ * is recorded and the record carries the set's id, so the call can be undone.
  */
 export async function handleToolCall(
   toolCall: ChatCompletionToolCall,
   options: ToolCallHandlingOptions
 ): Promise<AiDatabaseToolResult> {
-  const { registry, databaseToolContext, evaluateConsent, requestConsent, onToolCallUpdate } = options;
+  const { registry, databaseToolContext, evaluateConsent, requestConsent, onToolCallUpdate, messageId } = options;
   const name = toolCall.function.name;
   const tool = registry.getTool(name);
 
@@ -615,7 +634,20 @@ export async function handleToolCall(
     status: 'running',
   });
 
-  const result = await executeRegistryToolCall(toolCall, registry, databaseToolContext);
+  const execute = () => executeRegistryToolCall(toolCall, registry, databaseToolContext);
+  let result: AiDatabaseToolResult;
+  if (tool.crud !== 'read' && databaseToolContext.runInChangeSet) {
+    const recorded = await databaseToolContext.runInChangeSet(
+      { source: 'tool', toolName: name, toolCallId: toolCall.id, messageId: messageId ?? null, argumentsJson: toolCall.function.arguments },
+      execute
+    );
+    result = recorded.value;
+    if (recorded.changeSet) {
+      result.toolCall.changeSetId = recorded.changeSet.id;
+    }
+  } else {
+    result = await execute();
+  }
   onToolCallUpdate?.(result.toolCall);
   return result;
 }
@@ -645,6 +677,7 @@ export async function runAiChatCompletion({
   onAssistantThinking,
   resolveAttachment,
   attachmentSupport,
+  messageId,
 }: RunAiChatOptions): Promise<AiChatRunResult> {
   const systemPrompt = await buildSystemPrompt(databaseToolContext, locale, conversationHasAttachments(messages));
   const conversation = await toRequestMessages(messages, systemPrompt, resolveAttachment, attachmentSupport);
@@ -760,6 +793,7 @@ export async function runAiChatCompletion({
         requestConsent,
         onToolCallUpdate,
         abortSignal,
+        messageId,
       });
       toolCalls.push(result.toolCall);
       classificationSuggestions.push(...result.classificationSuggestions);

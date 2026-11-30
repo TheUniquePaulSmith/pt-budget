@@ -588,7 +588,41 @@ export const DatabaseProvider: React.FC<DatabaseProviderProps> = ({
     databaseService,
     refreshNotifications,
   });
-  const aiToolsSlice = useDatabaseAiToolsSlice({ databaseService });
+  // Undoing an AI change can put back rows of any table.
+  const refreshAllCollections = useCallback(async () => {
+    await Promise.all([
+      refreshTransactions(),
+      refreshBudgets(),
+      refreshCategories(),
+      refreshCompanies(),
+      refreshAccounts(),
+      refreshProjects(),
+      refreshUsers(),
+      refreshTrips(),
+      refreshMerchantRules(),
+      refreshRecurringSeries(),
+      refreshNotifications(),
+      refreshClassificationRules(),
+      refreshLoans(),
+      refreshCurrencyPreferences(),
+    ]);
+  }, [
+    refreshAccounts,
+    refreshBudgets,
+    refreshCategories,
+    refreshClassificationRules,
+    refreshCompanies,
+    refreshCurrencyPreferences,
+    refreshLoans,
+    refreshMerchantRules,
+    refreshNotifications,
+    refreshProjects,
+    refreshRecurringSeries,
+    refreshTransactions,
+    refreshTrips,
+    refreshUsers,
+  ]);
+  const aiToolsSlice = useDatabaseAiToolsSlice({ databaseService, refreshAllCollections });
   const budgetFundsSlice = useDatabaseBudgetFundsSlice({ databaseService });
   const classificationSlice = useDatabaseClassificationSlice({
     databaseService,

@@ -61,6 +61,22 @@ export function useAiProviderSlice() {
   );
 }
 
+/** The AI change log (schema v11): what the assistant changed, and the undo. */
+export function useAiChangeLogSlice() {
+  const aiTools = useDatabaseAiTools();
+  const status = useDatabaseStatus();
+
+  return useMemo(
+    () => ({
+      isDatabaseLoaded: status.isDatabaseLoaded,
+      runInAiChangeSet: aiTools.runInAiChangeSet,
+      listAiChangeSets: aiTools.listAiChangeSets,
+      undoAiChangeSet: aiTools.undoAiChangeSet,
+    }),
+    [aiTools, status.isDatabaseLoaded]
+  );
+}
+
 /**
  * Everything the chat loop's tools can touch: the six original tool
  * capabilities plus the slice methods behind the extended built-in tools and
@@ -96,9 +112,11 @@ export function useAiToolExecutionSlice(writeMode: AiWriteMode): AiDatabaseToolC
       setTransactionCategory: transactions.setTransactionCategory,
       createNotification: notifications.createNotification,
       executeToolPackSql: aiTools.executeToolPackSql,
+      runInChangeSet: aiTools.runInAiChangeSet,
     }),
     [
       aiTools.executeToolPackSql,
+      aiTools.runInAiChangeSet,
       budget.getBudgetStatus,
       categories.addCategory,
       collections.accounts,

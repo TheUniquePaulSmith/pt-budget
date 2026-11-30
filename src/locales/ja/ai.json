@@ -289,6 +289,7 @@
     "close": "AI パネルを閉じる",
     "tabChat": "チャット",
     "tabAutomation": "自動化",
+    "tabChanges": "変更",
     "tabTools": "ツール",
     "tabSetup": "セットアップ"
   },
@@ -303,6 +304,63 @@
     "subtitle": "ツール呼び出しを確認し、データベースの変更を承認します。",
     "autoApply": "分類の書き込みを自動適用",
     "empty": "モデルが分類や取引先ルールを提案すると、確認用の候補がここに表示されます。モデルが行うツール呼び出しはチャットタブにインラインで表示されます。"
+  },
+  "changes": {
+    "title": "変更",
+    "subtitle": "アシスタントがデータに加えた変更です。元に戻すと変更前の状態に戻りますが、その後さらに変更された行はそのままです。",
+    "scopeHelp": "変更には、ツールの実行中にアプリ自身が書き込んだ内容（通知など）が含まれることもあります。変更は {{days}} 日間保持されます。",
+    "empty": "アシスタントはまだ何も変更していません。",
+    "loadFailed": "変更を読み込めませんでした",
+    "undo": "元に戻す",
+    "undoAria": "{{tool}} を元に戻す",
+    "undoAllInChat_other": "このチャットの変更 {{count}} 件をすべて元に戻す",
+    "thisChat": "このチャット",
+    "source": {
+      "automation": "「自動化」で適用"
+    },
+    "status": {
+      "undone": "元に戻しました",
+      "partly_undone": "一部を元に戻しました"
+    },
+    "op": {
+      "inserted": "{{n}} 件追加",
+      "updated": "{{n}} 件変更",
+      "deleted": "{{n}} 件削除"
+    },
+    "tableSummary": "{{table}}：{{parts}}",
+    "table": {
+      "transactions": "取引",
+      "categories": "カテゴリ",
+      "companies": "取引先",
+      "notifications": "通知",
+      "merchant_rules": "取引先ルール",
+      "recurring_series": "定期的な系列",
+      "transaction_series_links": "系列のリンク",
+      "trip_expense_allocations": "旅行の業務分",
+      "transaction_details": "書類の詳細",
+      "transaction_detail_links": "書類のリンク",
+      "income_source_deposits": "収入の入金",
+      "loan_payments": "ローンの支払い",
+      "account_balance_snapshots": "口座残高"
+    },
+    "dialog": {
+      "titleOne": "この変更を元に戻しますか？",
+      "titleMany_other": "{{count}} 件の変更を元に戻しますか？",
+      "body": "各行は、アシスタントが変更する前の状態に戻ります。その後さらに変更された行はそのままになります。",
+      "confirm": "元に戻す"
+    },
+    "result": {
+      "undone": "元に戻しました。",
+      "partlyUndone": "一部を元に戻しました：{{reverted}} 行を復元し、{{skipped}} 行はその後さらに変更されていたためそのままにしました。",
+      "unchanged": "何も元に戻しませんでした：すべての行がその後さらに変更されていました。",
+      "blocked": "ほかのレコードがまだ依存しているため、元に戻しませんでした：{{details}}。",
+      "dependents": "{{table}} の {{n}} 件が {{parent}} を参照しています",
+      "failed": "元に戻せませんでした：{{message}}"
+    },
+    "note": {
+      "undone": "ユーザーが {{tool}} による変更（{{summary}}）を元に戻しました。そのデータは以前の状態に戻っています。",
+      "partlyUndone": "ユーザーが {{tool}} による変更（{{summary}}）の一部を元に戻しました。{{skipped}} 行はその後さらに変更されていたため、そのままです。"
+    }
   },
   "classificationReview": {
     "category": "カテゴリ：{{name}}",
@@ -351,7 +409,10 @@
     "used": "{{name}} を使用",
     "input": "入力",
     "output": "出力",
-    "unknownError": "不明なエラー"
+    "unknownError": "不明なエラー",
+    "undo": "元に戻す",
+    "undone": "元に戻しました",
+    "partlyUndone": "一部を元に戻しました"
   },
   "popout": {
     "title": "AI アシスタント – {{appName}}"

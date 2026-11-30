@@ -161,6 +161,8 @@ export interface AiToolCallRecord {
   status: 'pending' | 'awaiting-consent' | 'running' | 'completed' | 'failed' | 'denied';
   result?: unknown;
   error?: string;
+  /** The AI change log's set holding what this call wrote; unset when it wrote nothing. */
+  changeSetId?: number;
 }
 
 export interface AiChatRunResult {

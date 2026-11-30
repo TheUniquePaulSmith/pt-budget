@@ -56,6 +56,18 @@ vi.mock('./AiToolsContext', () => ({
 
 const mockAddAttachments = vi.fn();
 const mockAttachmentBase64 = vi.fn(async (id: string) => `base64-of-${id}`);
+const mockNotifyChangesUpdated = vi.fn();
+const mockRequestUndo = vi.fn();
+const changesState = { status: 'applied' as 'applied' | 'undone' | 'partly_undone', busy: false };
+
+// The AI change log as the chat sees it: change set 31 exists, in the state a test sets.
+vi.mock('./AiChangesContext', () => ({
+  useOptionalAiChanges: () => ({
+    findChange: (id: number) => (id === 31 ? { id: 31, status: changesState.status } : undefined),
+    requestUndo: mockRequestUndo,
+    busy: changesState.busy,
+  }),
+}));
 
 vi.mock('./AiProviderContext', () => ({
   useAiProviderContext: () => ({
@@ -86,6 +98,7 @@ vi.mock('./AiPanelProvider', () => ({
     clearTranscript: () => { panelState.messages = []; rerender?.(); },
     attachmentStore: { base64: mockAttachmentBase64 },
     addAttachments: mockAddAttachments,
+    notifyChangesUpdated: mockNotifyChangesUpdated,
     writeMode: 'review',
     addClassificationSuggestions: vi.fn(),
     addMerchantRuleSuggestions: vi.fn(),
@@ -389,6 +402,80 @@ describe('AiChat attached files', () => {
 
     const { evaluateConsent } = mockedRunAiChatCompletion.mock.calls[0][0];
     expect(evaluateConsent!({ name: 't', crud: 'update' } as unknown as AiResolvedTool)).toBe('allow');
+  });
+});
+
+describe('AiChat and the change log', () => {
+  const wroteSomething = {
+    assistantMessage: 'Updated the comment.',
+    toolCalls: [
+      { id: 'call-w', name: 'update_transaction', argumentsJson: '{"transactionId":5}', status: 'completed' as const, result: { updated: true }, changeSetId: 31 },
+      { id: 'call-r', name: 'query_transactions', argumentsJson: '{}', status: 'completed' as const, result: { rows: [] } },
+    ],
+    classificationSuggestions: [],
+    merchantRuleSuggestions: [],
+    tokenUsage: {},
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    panelState.messages = [];
+    providerState.kind = 'local';
+    providerState.capabilities = null;
+    toolsState.verdict = 'ask';
+    changesState.status = 'applied';
+    changesState.busy = false;
+  });
+
+  const ask = async () => {
+    const user = userEvent.setup();
+    renderAiChat();
+    await user.type(screen.getByLabelText('Ask about transactions'), 'Note the tip');
+    await user.click(screen.getByRole('button', { name: 'Send AI prompt' }));
+    await screen.findByText('Updated the comment.');
+    return user;
+  };
+
+  it('ties the run to its chat message and has the log read again when a call wrote something', async () => {
+    mockedRunAiChatCompletion.mockImplementation(async (options) => {
+      options.onToolCallUpdate?.(wroteSomething.toolCalls[1]);
+      expect(mockNotifyChangesUpdated).not.toHaveBeenCalled();
+      options.onToolCallUpdate?.(wroteSomething.toolCalls[0]);
+      return wroteSomething;
+    });
+    await ask();
+
+    const options = mockedRunAiChatCompletion.mock.calls[0][0];
+    // The reply's own message: the change sets of this run are stored under its id.
+    expect(options.messageId).toBe(panelState.messages[panelState.messages.length - 1].id);
+    expect(mockNotifyChangesUpdated).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers Undo on the badge of a call that changed data, and only there', async () => {
+    mockedRunAiChatCompletion.mockResolvedValue(wroteSomething);
+    const user = await ask();
+
+    expect(screen.getAllByRole('button', { name: 'Undo' })).toHaveLength(1);
+    await user.click(screen.getByTestId('ai-tool-call-undo-update_transaction'));
+    expect(mockRequestUndo).toHaveBeenCalledWith(31);
+  });
+
+  it('shows that a change was undone instead of offering it again', async () => {
+    changesState.status = 'undone';
+    mockedRunAiChatCompletion.mockResolvedValue(wroteSomething);
+    await ask();
+
+    expect(screen.getByTestId('ai-tool-call-change-update_transaction')).toHaveTextContent('Undone');
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('shows a note the app left in the conversation apart from what was said', () => {
+    panelState.messages = [
+      { id: 'u1', role: 'user', content: 'Note the tip', createdAt: '' },
+      { id: 'n1', role: 'system', content: 'The user undid the change made by update_transaction (Transactions: 1 changed).', createdAt: '' },
+    ];
+    renderAiChat();
+    expect(screen.getByTestId('ai-chat-note')).toHaveTextContent('The user undid the change made by update_transaction');
   });
 });
 

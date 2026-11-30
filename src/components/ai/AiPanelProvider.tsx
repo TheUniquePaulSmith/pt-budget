@@ -24,6 +24,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Box } from '@mui/material';
 
+import { mergeClassificationSuggestions } from '@/lib/aiClassificationSuggestions';
 import { logger } from '@/lib/logging';
 import type {
   AiChatMessage,
@@ -80,6 +81,8 @@ export interface AiPanelContextValue {
   addClassificationSuggestions: (suggestions: TransactionClassificationSuggestion[]) => void;
   addMerchantRuleSuggestions: (suggestions: MerchantRuleSuggestion[]) => void;
   clearClassificationSuggestions: () => void;
+  /** Drops the staged suggestions of these transactions (after they were applied). */
+  removeClassificationSuggestions: (transactionIds: number[]) => void;
   clearMerchantRuleSuggestions: () => void;
 }
 
@@ -159,7 +162,7 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
       }
       if (data.type === 'automation') {
         if (data.classificationSuggestions) {
-          setClassificationSuggestions((current) => [...current, ...data.classificationSuggestions!]);
+          setClassificationSuggestions((current) => mergeClassificationSuggestions(current, data.classificationSuggestions!));
         }
         if (data.merchantRuleSuggestions) {
           setMerchantRuleSuggestions((current) => [...current, ...data.merchantRuleSuggestions!]);
@@ -285,7 +288,7 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
   const addClassificationSuggestions = useCallback(
     (suggestions: TransactionClassificationSuggestion[]) => {
       if (suggestions.length === 0) return;
-      setClassificationSuggestions((current) => [...current, ...suggestions]);
+      setClassificationSuggestions((current) => mergeClassificationSuggestions(current, suggestions));
       post({ type: 'automation', classificationSuggestions: suggestions });
     },
     [post]
@@ -301,6 +304,10 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
   );
 
   const clearClassificationSuggestions = useCallback(() => setClassificationSuggestions([]), []);
+  const removeClassificationSuggestions = useCallback((transactionIds: number[]) => {
+    const removed = new Set(transactionIds);
+    setClassificationSuggestions((current) => current.filter((suggestion) => !removed.has(suggestion.transactionId)));
+  }, []);
   const clearMerchantRuleSuggestions = useCallback(() => setMerchantRuleSuggestions([]), []);
 
   const value = useMemo<AiPanelContextValue>(
@@ -327,6 +334,7 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
       addClassificationSuggestions,
       addMerchantRuleSuggestions,
       clearClassificationSuggestions,
+      removeClassificationSuggestions,
       clearMerchantRuleSuggestions,
     }),
     [
@@ -334,6 +342,7 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
       addMerchantRuleSuggestions,
       classificationSuggestions,
       clearClassificationSuggestions,
+      removeClassificationSuggestions,
       clearMerchantRuleSuggestions,
       clearTranscript,
       closePanel,

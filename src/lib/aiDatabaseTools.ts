@@ -17,6 +17,7 @@ import type {
   BudgetStatus,
   Category,
   Company,
+  MerchantRule,
   MerchantRuleKind,
   MerchantRuleMatchType,
   Project,
@@ -27,6 +28,17 @@ import type {
   UnmatchedCluster,
 } from '@/types/database';
 import type { AiToolPackResultMode } from '@/types/aiTools';
+import { logger } from '@/lib/logging';
+import {
+  buildClassificationSuggestions,
+  buildModelSuggestions,
+  describeUnmatchedForModel,
+  hasProposedValues,
+  normalizeModelProposals,
+  type ClassificationCandidateRow,
+} from '@/lib/aiClassificationSuggestions';
+
+const log = logger.child({ component: 'AiDatabaseTools' });
 
 const DEFAULT_QUERY_LIMIT = 100;
 const MAX_QUERY_LIMIT = 500;
@@ -128,14 +140,42 @@ export const AI_DATABASE_TOOLS: ChatCompletionTool[] = [
     type: 'function',
     function: {
       name: 'suggest_transaction_classifications',
-      description: 'Suggest categories and companies for recent uncategorized transactions using local catalog names.',
+      description:
+        'Stage category and company suggestions for recent uncategorized transactions in the Automation tab; never writes to the database. ' +
+        'Call it without proposals first: the app matches what it can (the user\'s earlier classifications of the same merchant, merchant rules, catalog names) and returns needsCategory groups it could not match plus the available categories. ' +
+        'Then call it again with proposals for those groups: an existing category name of the right categoryType and a clean company name. Leave out a group you are not reasonably sure about; the user picks for it.',
       parameters: {
         type: 'object',
         additionalProperties: false,
         properties: {
           limit: {
             type: 'number',
-            description: 'Maximum uncategorized transactions to inspect.',
+            description: 'Maximum uncategorized transactions to inspect (first call only).',
+          },
+          proposals: {
+            type: 'array',
+            description: 'Your choices for needsCategory groups. Omit on the first call.',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                transactionIds: {
+                  type: 'array',
+                  items: { type: 'number' },
+                  description: 'Every transactionId of the group.',
+                },
+                categoryName: {
+                  type: ['string', 'null'] as unknown as string,
+                  description: 'An existing category name from availableCategories for the group\'s categoryType.',
+                },
+                companyName: {
+                  type: ['string', 'null'] as unknown as string,
+                  description: 'Clean merchant or employer name, e.g. "Campfire Brewing" for "TST* CAMPFIRE BREWING".',
+                },
+                reason: { type: 'string', description: 'A few words on why.' },
+              },
+              required: ['transactionIds'],
+            },
           },
         },
       },
@@ -283,16 +323,6 @@ export function buildBoundedSelect(sql: string, maxRows: number): string {
 
 const TRANSACTION_TYPES: readonly TransactionType[] = ['income', 'expense', 'refund', 'transfer'];
 
-function asTransaction(row: any): Pick<Transaction, 'id' | 'date' | 'amount' | 'description' | 'type'> {
-  return {
-    id: Number(row.id),
-    date: String(row.date),
-    amount: Number(row.amount),
-    description: String(row.description),
-    type: TRANSACTION_TYPES.includes(row.type) ? (row.type as TransactionType) : 'expense',
-  };
-}
-
 function normalizeClassifications(value: unknown): TransactionClassificationSuggestion[] {
   if (!Array.isArray(value)) {
     throw new Error('classifications must be an array');
@@ -362,14 +392,6 @@ function normalizeMerchantRuleSuggestions(value: unknown): MerchantRuleSuggestio
   });
 }
 
-function findNameMatch<T extends { name: string }>(description: string, values: T[]): T | null {
-  const lowerDescription = description.toLowerCase();
-  return values.find((value) => {
-    const name = value.name.toLowerCase();
-    return name.length >= 3 && lowerDescription.includes(name);
-  }) ?? null;
-}
-
 async function queryTransactions(
   args: Record<string, unknown>,
   context: AiDatabaseToolContext
@@ -422,56 +444,156 @@ async function findRecurringSubscriptions(
   };
 }
 
+const CLASSIFICATION_CANDIDATE_COLUMNS = `
+  t.id, t.date, t.amount, t.description, t.type, t.category_id, t.company_id,
+  a.currency AS account_currency
+`;
+
+// Distinct classified descriptions are the evidence for "same merchant as before".
+const CLASSIFIED_HISTORY_SQL = `
+  SELECT description, type, category_id, company_id, COUNT(*) AS occurrences
+  FROM transactions
+  WHERE (category_id IS NOT NULL OR company_id IS NOT NULL)
+    AND type IN ('income', 'expense', 'refund')
+  GROUP BY description, type, category_id, company_id
+  ORDER BY MAX(date) DESC
+`;
+const MAX_HISTORY_ROWS = 5000;
+
+const MERCHANT_RULES_SQL = `
+  SELECT id, rule_key, source, pattern, match_type, priority, merchant_name, service_name,
+         default_kind, enabled, user_modified, default_category_id, created_at, updated_at
+  FROM merchant_rules
+  WHERE enabled = 1
+`;
+
+function asCandidateRow(row: any): ClassificationCandidateRow {
+  return {
+    id: Number(row.id),
+    date: String(row.date),
+    amount: Number(row.amount),
+    description: String(row.description ?? ''),
+    type: TRANSACTION_TYPES.includes(row.type) ? (row.type as TransactionType) : 'expense',
+    category_id: row.category_id === null || row.category_id === undefined ? null : Number(row.category_id),
+    company_id: row.company_id === null || row.company_id === undefined ? null : Number(row.company_id),
+    account_currency: typeof row.account_currency === 'string' ? row.account_currency : undefined,
+  };
+}
+
+async function loadMerchantRules(context: AiDatabaseToolContext): Promise<MerchantRule[]> {
+  try {
+    return (await context.executeCustomQuery(MERCHANT_RULES_SQL, 10000)) as MerchantRule[];
+  } catch (error) {
+    // A failed read only loses this one signal; say so in the Developer Console.
+    log.warn('Could not read merchant rules for classification suggestions', { operation: 'loadMerchantRules', error });
+    return [];
+  }
+}
+
+function availableCategoriesForModel(categories: Category[]) {
+  const names = (type: Category['type']) =>
+    categories.filter((category) => category.type === type).map((category) => category.name);
+  return { expense: names('expense'), income: names('income') };
+}
+
 async function suggestTransactionClassifications(
   args: Record<string, unknown>,
   context: AiDatabaseToolContext
-): Promise<TransactionClassificationSuggestion[]> {
+): Promise<AiToolExecutionOutcome> {
+  if (args.proposals !== undefined) {
+    return stageModelProposals(args.proposals, context);
+  }
+
   const limit = boundedLimit(args.limit, 50);
+  const [candidateRows, historyRows, merchantRules] = await Promise.all([
+    context.executeCustomQuery(
+      buildBoundedSelect(
+        `
+          SELECT ${CLASSIFICATION_CANDIDATE_COLUMNS}
+          FROM transactions t
+          LEFT JOIN accounts a ON a.id = t.account_id
+          WHERE (t.category_id IS NULL OR t.company_id IS NULL)
+            AND t.type IN ('income', 'expense', 'refund')
+          ORDER BY t.date DESC, t.id DESC
+        `,
+        limit
+      ),
+      10000
+    ),
+    context.executeCustomQuery(buildBoundedSelect(CLASSIFIED_HISTORY_SQL, MAX_HISTORY_ROWS), 10000),
+    loadMerchantRules(context),
+  ]);
+
+  const suggestions = buildClassificationSuggestions(
+    candidateRows.map(asCandidateRow),
+    historyRows.map((row: any) => ({
+      description: String(row.description ?? ''),
+      type: TRANSACTION_TYPES.includes(row.type) ? (row.type as TransactionType) : 'expense',
+      category_id: row.category_id === null || row.category_id === undefined ? null : Number(row.category_id),
+      company_id: row.company_id === null || row.company_id === undefined ? null : Number(row.company_id),
+      occurrences: Number(row.occurrences) || 1,
+    })),
+    { categories: context.categories, companies: context.companies, merchantRules }
+  );
+
+  const matchedCount = suggestions.filter(hasProposedValues).length;
+  const needsCategory = describeUnmatchedForModel(suggestions);
+
+  return {
+    classificationSuggestions: suggestions,
+    result: {
+      stagedForReview: suggestions.length,
+      matchedByTheApp: matchedCount,
+      needsCategory,
+      availableCategories: needsCategory.length > 0 ? availableCategoriesForModel(context.categories) : undefined,
+      nextStep: needsCategory.length > 0
+        ? 'For each needsCategory group you can identify, call suggest_transaction_classifications again with proposals: all of the group\'s transactionIds, an existing category name for its categoryType, and a clean company name. Skip groups you are unsure about; the user picks for them in the Automation tab.'
+        : 'Everything was matched. Tell the user to review the Automation tab.',
+    },
+  };
+}
+
+async function stageModelProposals(
+  value: unknown,
+  context: AiDatabaseToolContext
+): Promise<AiToolExecutionOutcome> {
+  const proposals = normalizeModelProposals(value);
+  const ids = [...new Set(proposals.flatMap((proposal) => proposal.transactionIds))]
+    .map((id) => Math.trunc(id))
+    .slice(0, MAX_QUERY_LIMIT);
   const rows = await context.executeCustomQuery(
     buildBoundedSelect(
       `
-        SELECT id, date, amount, description, type, category_id, company_id
-        FROM transactions
-        WHERE (category_id IS NULL OR company_id IS NULL)
-          AND type IN ('income', 'expense', 'refund')
-        ORDER BY date DESC, id DESC
+        SELECT ${CLASSIFICATION_CANDIDATE_COLUMNS}
+        FROM transactions t
+        LEFT JOIN accounts a ON a.id = t.account_id
+        WHERE t.id IN (${ids.join(', ')})
       `,
-      limit
+      MAX_QUERY_LIMIT
     ),
     10000
   );
+  const { suggestions, unknownTransactionIds, alreadyClassifiedIds } = buildModelSuggestions(
+    proposals,
+    rows.map(asCandidateRow),
+    { categories: context.categories, companies: context.companies }
+  );
+  const newCategoryNames = [...new Set(
+    suggestions
+      .filter((suggestion) => suggestion.categoryName && suggestion.categoryId === undefined)
+      .map((suggestion) => suggestion.categoryName as string)
+  )];
 
-  return rows.map((row) => {
-    const transaction = asTransaction(row);
-    // A refund keeps the category of the spending it reverses, so it nets out
-    // of that category's total; only true income draws from income categories.
-    const categoryType: Category['type'] = transaction.type === 'income' ? 'income' : 'expense';
-    const category = findNameMatch(
-      transaction.description,
-      context.categories.filter((candidate) => candidate.type === categoryType)
-    );
-    const company = findNameMatch(transaction.description, context.companies);
-
-    return {
-      transactionId: transaction.id,
-      categoryId: category?.id,
-      categoryName: category?.name,
-      categoryType,
-      companyId: company?.id,
-      companyName: company?.name,
-      confidence: category || company ? 0.55 : 0.25,
-      reason: category || company
-        ? 'Matched existing catalog names in the transaction description.'
-        : 'Needs model review; no direct catalog name match was found.',
-      transaction: {
-        ...transaction,
-        category_name: undefined,
-        company_name: undefined,
-        project_name: undefined,
-        trip_name: undefined,
-      },
-    };
-  });
+  return {
+    classificationSuggestions: suggestions,
+    result: {
+      stagedForReview: suggestions.length,
+      unknownTransactionIds: unknownTransactionIds.length > 0 ? unknownTransactionIds : undefined,
+      alreadyClassifiedIds: alreadyClassifiedIds.length > 0 ? alreadyClassifiedIds : undefined,
+      newCategoryNames: newCategoryNames.length > 0 ? newCategoryNames : undefined,
+      nextStep: 'Briefly tell the user how many groups you named and that they review and apply them in the Automation tab.',
+    },
+  };
 }
 
 async function getUnmatchedMerchantClusters(
@@ -537,10 +659,7 @@ async function applyTransactionClassifications(
 export const AI_DATABASE_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
   query_transactions: async (args, context) => ({ result: await queryTransactions(args, context) }),
   find_recurring_subscriptions: async (args, context) => ({ result: await findRecurringSubscriptions(args, context) }),
-  suggest_transaction_classifications: async (args, context) => {
-    const classificationSuggestions = await suggestTransactionClassifications(args, context);
-    return { result: { classifications: classificationSuggestions }, classificationSuggestions };
-  },
+  suggest_transaction_classifications: suggestTransactionClassifications,
   get_unmatched_merchant_clusters: async (args, context) => ({ result: await getUnmatchedMerchantClusters(args, context) }),
   propose_merchant_rules: async (args) => {
     const proposeResult = proposeMerchantRules(args);

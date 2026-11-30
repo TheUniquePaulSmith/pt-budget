@@ -3335,7 +3335,7 @@ export class DatabaseService {
 
         const transaction = rows[0] as {
           id: number;
-          type: Category['type'];
+          type: TransactionType;
           category_id: number | null;
           company_id: number | null;
           project_id: number | null;
@@ -3387,11 +3387,21 @@ export class DatabaseService {
 
   private async resolveClassificationCategoryId(
     classification: ApplyTransactionClassificationInput,
-    transaction: { type: Category['type']; category_id: number | null }
+    transaction: { type: TransactionType; category_id: number | null }
   ): Promise<number | null> {
     if (classification.categoryId === null || classification.categoryName === null) {
       return null;
     }
+
+    const setsCategory = typeof classification.categoryId === 'number' ||
+      (typeof classification.categoryName === 'string' && classification.categoryName.trim() !== '');
+    // A transfer moves money between the household's own accounts: no category.
+    if (setsCategory && transaction.type === 'transfer') {
+      throw new Error('A transfer cannot be given a category');
+    }
+
+    // A refund nets out of the spending it reverses, so it takes an expense category.
+    const categoryType: Category['type'] = transaction.type === 'income' ? 'income' : 'expense';
 
     if (typeof classification.categoryId === 'number') {
       const rows = await this.workerService.query(CATEGORY_QUERIES.GET_BY_ID, [
@@ -3402,7 +3412,7 @@ export class DatabaseService {
       }
 
       const category = this.mapToCategory(rows[0]);
-      if (category.type !== transaction.type) {
+      if (category.type !== categoryType) {
         throw new Error(
           `Category "${category.name}" is ${category.type}, but transaction is ${transaction.type}`
         );
@@ -3413,7 +3423,9 @@ export class DatabaseService {
     if (typeof classification.categoryName === 'string' && classification.categoryName.trim()) {
       return this.findOrCreateCategory({
         name: classification.categoryName.trim(),
-        type: classification.categoryType || transaction.type,
+        // The row decides the type; a caller's categoryType cannot put an
+        // expense category on income (or the reverse).
+        type: categoryType,
       });
     }
 

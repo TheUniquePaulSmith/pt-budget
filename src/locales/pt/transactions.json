@@ -53,6 +53,14 @@
     "companies": "Estabelecimentos",
     "projects": "Projetos",
     "trips": "Viagens",
+    "tripShare": {
+      "label": "Despesas da viagem",
+      "combined": "Combinado",
+      "business": "Profissional",
+      "personal": "Pessoal",
+      "businessHint": "Somente cobranças com uma parte profissional. Uma cobrança dividida aparece com o valor total; Despesas totais conta só a parte profissional.",
+      "personalHint": "Cobranças que não são totalmente profissionais, incluindo reembolsos. Uma cobrança dividida aparece com o valor total; Despesas totais conta só a parte pessoal."
+    },
     "accounts": "Contas",
     "users": "Usuários",
     "missingCategory": "Sem categoria",
@@ -122,6 +130,7 @@
     "createTypeRule": "Criar regra de tipo…",
     "setCategory": "Definir categoria…",
     "setCompany": "Definir estabelecimento…",
+    "editComment": "Editar comentário…",
     "setTrip": "Definir viagem…",
     "changeTrip": "Alterar viagem…",
     "subscriptionLink": "Vínculo com assinatura…",

@@ -22,6 +22,7 @@ import {
   Category as CategoryIcon,
   Delete as DeleteIcon,
   Edit as EditIcon,
+  EditNote as CommentIcon,
   Flag as FlagIcon,
   FlightTakeoff as TripIcon,
   FlagOutlined as FlagOutlinedIcon,
@@ -45,6 +46,7 @@ import BulkSetTripDialog from './BulkSetTripDialog';
 import CategoryPickerDialog from './CategoryPickerDialog';
 import ClassificationRuleEditorDialog, { type ClassificationRulePrefill } from './ClassificationRuleEditorDialog';
 import CompanyPickerDialog from './CompanyPickerDialog';
+import TransactionCommentDialog from './TransactionCommentDialog';
 import SeriesPickerDialog from './SeriesPickerDialog';
 import TransferLinkDialog from './TransferLinkDialog';
 import { needsTypeReview } from './typeSourcePresentation';
@@ -56,9 +58,28 @@ export interface TransactionRowActionsMenuProps {
   anchorPosition?: { top: number; left: number } | null;
   transaction: Transaction | null;
   onClose: () => void;
+  /**
+   * Items that make no sense where the menu is opened, such as Set Trip and
+   * Subscription Link inside a trip's own transactions.
+   */
+  hiddenActions?: ReadonlyArray<HideableRowAction>;
+  /** Items only the host offers (a trip's split and remove), listed above Delete. */
+  contextActions?: ReadonlyArray<RowMenuContextAction>;
 }
 
-type PickerKind = 'category' | 'company' | 'series' | 'transfer' | 'trip';
+export type HideableRowAction = 'trip' | 'series';
+
+export interface RowMenuContextAction {
+  key: string;
+  label: string;
+  icon: React.ReactElement;
+  onSelect: (transaction: Transaction) => void;
+  /** Hidden for rows it does not apply to. */
+  visible?: (transaction: Transaction) => boolean;
+  testId?: string;
+}
+
+type PickerKind = 'category' | 'company' | 'comment' | 'series' | 'transfer' | 'trip';
 
 // Re-typing never changes the amount, so only types compatible with the row's
 // sign are offered: money out can be an expense or a transfer, money in can be
@@ -79,17 +100,21 @@ const TYPE_OPTIONS: Array<{
  * The one action menu for a transaction row. Opens from the row's kebab
  * button, from a right-click (anchorPosition), or from a long-press on touch.
  * Edit, delete, flag, exclude and re-type act directly; category, company,
- * trip and series hand off to their picker dialogs.
+ * comment, trip and series hand off to their dialogs. A host can hide the
+ * items that make no sense where it is (`hiddenActions`) and add its own
+ * (`contextActions`).
  */
 export default function TransactionRowActionsMenu({
   anchorEl = null,
   anchorPosition = null,
   transaction,
   onClose,
+  hiddenActions = [],
+  contextActions = [],
 }: TransactionRowActionsMenuProps) {
   const { t } = useTranslation(['transactions', 'common']);
   const { money, date } = useFormatters();
-  const { deleteTransaction, setTransactionFlag, setTransactionExcluded, setTransactionType } =
+  const { deleteTransaction, setTransactionFlag, setTransactionExcluded, setTransactionType, setTransactionComment } =
     useTransactionQuickActionsSlice();
   const { accounts, confirmTransactionType, addClassificationRule, previewClassificationRuleMatches } =
     useTransactionTypeActionsSlice();
@@ -150,6 +175,11 @@ export default function TransactionRowActionsMenu({
   const isFlagged = Boolean(transaction?.is_flagged);
   const isExcluded = Boolean(transaction?.is_excluded);
   const unconfirmedType = transaction ? needsTypeReview(transaction) : false;
+  const showTrip = !hiddenActions.includes('trip');
+  const showSeries = !hiddenActions.includes('series');
+  const visibleContextActions = transaction
+    ? contextActions.filter((action) => !action.visible || action.visible(transaction))
+    : [];
   const typeOptions = transaction
     ? TYPE_OPTIONS.filter((option) => option.type !== transaction.type && option.allowed(transaction.amount))
     : [];
@@ -218,22 +248,45 @@ export default function TransactionRowActionsMenu({
         </MenuItem>
 
         <Divider />
-        <MenuItem onClick={() => openPicker('category')}>
+        <MenuItem onClick={() => openPicker('category')} data-testid="row-action-set-category">
           <ListItemIcon><CategoryIcon fontSize="small" /></ListItemIcon>
           <ListItemText>{t('rowActions.setCategory')}</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => openPicker('company')}>
+        <MenuItem onClick={() => openPicker('company')} data-testid="row-action-set-company">
           <ListItemIcon><BusinessIcon fontSize="small" /></ListItemIcon>
           <ListItemText>{t('rowActions.setCompany')}</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => openPicker('trip')} data-testid="row-action-set-trip">
-          <ListItemIcon><TripIcon fontSize="small" /></ListItemIcon>
-          <ListItemText>{transaction?.trip_id ? t('rowActions.changeTrip') : t('rowActions.setTrip')}</ListItemText>
+        <MenuItem onClick={() => openPicker('comment')} data-testid="row-action-edit-comment">
+          <ListItemIcon><CommentIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>{t('rowActions.editComment')}</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => openPicker('series')}>
-          <ListItemIcon><AutorenewIcon fontSize="small" /></ListItemIcon>
-          <ListItemText>{t('rowActions.subscriptionLink')}</ListItemText>
-        </MenuItem>
+        {showTrip && (
+          <MenuItem onClick={() => openPicker('trip')} data-testid="row-action-set-trip">
+            <ListItemIcon><TripIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>{transaction?.trip_id ? t('rowActions.changeTrip') : t('rowActions.setTrip')}</ListItemText>
+          </MenuItem>
+        )}
+        {showSeries && (
+          <MenuItem onClick={() => openPicker('series')} data-testid="row-action-subscription-link">
+            <ListItemIcon><AutorenewIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>{t('rowActions.subscriptionLink')}</ListItemText>
+          </MenuItem>
+        )}
+
+        {visibleContextActions.length > 0 && <Divider />}
+        {visibleContextActions.map((action) => (
+          <MenuItem
+            key={action.key}
+            onClick={() => {
+              if (transaction) action.onSelect(transaction);
+              onClose();
+            }}
+            data-testid={action.testId}
+          >
+            <ListItemIcon>{action.icon}</ListItemIcon>
+            <ListItemText>{action.label}</ListItemText>
+          </MenuItem>
+        ))}
 
         <Divider />
         <MenuItem
@@ -257,6 +310,14 @@ export default function TransactionRowActionsMenu({
         open={picker?.kind === 'company'}
         transaction={picker?.kind === 'company' ? picker.transaction : null}
         onClose={() => setPicker(null)}
+      />
+      <TransactionCommentDialog
+        open={picker?.kind === 'comment'}
+        initialComment={picker?.kind === 'comment' ? picker.transaction.comment : null}
+        onClose={() => setPicker(null)}
+        onSave={async (comment) => {
+          if (picker?.kind === 'comment') await setTransactionComment(picker.transaction.id, comment);
+        }}
       />
       <BulkSetTripDialog
         open={picker?.kind === 'trip'}

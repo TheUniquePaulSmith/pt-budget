@@ -54,6 +54,7 @@ function createServiceMock() {
     getAllProjectCosts: vi.fn().mockResolvedValue([]),
     getTransactionsByProjectPaginated: vi.fn().mockResolvedValue({ data: [], total: 0 }),
     getTransactionsByTripPaginated: vi.fn().mockResolvedValue({ data: [], total: 0 }),
+    getTransactionById: vi.fn().mockResolvedValue(null),
   };
 }
 

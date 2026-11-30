@@ -146,6 +146,8 @@
     "splitRow": "拆分{{description}}",
     "remove": "从旅行中移除",
     "removeRow": "将{{description}}从旅行中移除",
+    "commentRow": "编辑{{description}}的评论",
+    "moreRow": "{{description}}的更多操作",
     "selected_other": "已选择{{count}}笔",
     "allBusiness": "全部公务",
     "allPersonal": "全部个人",

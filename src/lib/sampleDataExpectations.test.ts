@@ -392,6 +392,25 @@ describe.skipIf(skipReason !== null)(`sample-data expectations${skipReason ? ` (
     expect(mixed?.deniedShare).toBeGreaterThan(0);
     expect(summaries[mixed!.id].outstanding).toBeGreaterThan(0);
 
+    // The Transactions page's Business / Personal sub-filter of the trip filter: its totals are the Overview's
+    // business and personal shares, and the two views together list every row (a split charge is in both).
+    const page = { page: 0, pageSize: 500, sortBy: 'date', sortOrder: 'desc' as const };
+    for (const trip of manifest.trips) {
+      if (trip.linkedRows === 0) continue;
+      const combined = await service.getTransactionsPaginated({ ...page, tripIds: [trip.id] });
+      const business = await service.getTransactionsPaginated({ ...page, tripIds: [trip.id], tripShare: 'business' });
+      const personal = await service.getTransactionsPaginated({ ...page, tripIds: [trip.id], tripShare: 'personal' });
+      expect(combined.totalExpenses, `trip ${trip.id} combined`).toBeCloseTo(trip.linkedSpend, 2);
+      expect(business.totalExpenses, `trip ${trip.id} business view`).toBeCloseTo(trip.businessShare ?? 0, 2);
+      expect(personal.totalExpenses, `trip ${trip.id} personal view`).toBeCloseTo(trip.personalShare ?? trip.linkedSpend, 2);
+      const listed = new Set([...business.data, ...personal.data].map((row) => row.id));
+      expect([...listed].sort(), `trip ${trip.id} rows in either view`).toEqual(combined.data.map((row) => row.id).sort());
+      if ((trip.businessShare ?? 0) === 0) expect(business.total, `trip ${trip.id} business rows`).toBe(0);
+    }
+    const mixedBusiness = await service.getTransactionsPaginated({ ...page, tripIds: [mixed!.id], tripShare: 'business' });
+    expect(mixedBusiness.total).toBeGreaterThan(0);
+    expect(mixedBusiness.data.every((row) => row.trip_id === mixed!.id && row.type === 'expense')).toBe(true);
+
     const funds = await service.budgetFunds.listLinkedFunds();
     expect(funds.map((fund) => `${fund.entity_type}:${fund.entity_id}`).sort()).toEqual(
       manifest.budget.funds.map((fund) => `${fund.kind}:${fund.id}`).sort()

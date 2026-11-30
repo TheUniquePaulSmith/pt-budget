@@ -4,19 +4,22 @@
 // view (Overview, Transactions, Insights) and the Transactions page's
 // "assign to trip" actions. Re-exported from useDatabaseSlices.ts (the hub).
 
-import { useDatabaseCollections, useDatabaseTripExpenses, useDatabaseTrips } from './DatabaseContext';
+import { useDatabaseCollections, useDatabaseTransactions, useDatabaseTripExpenses, useDatabaseTrips } from './DatabaseContext';
 
 /** The trip detail view: its rows, figures, splits and reimbursements. */
 export function useTripDetailSlice() {
   const collections = useDatabaseCollections();
   const tripExpenses = useDatabaseTripExpenses();
   const trips = useDatabaseTrips();
+  const transactions = useDatabaseTransactions();
 
   return {
     trips: collections.trips,
     accounts: collections.accounts,
     users: collections.users,
     transactionVersion: collections.transactionVersion,
+    /** The full row for the row menu and its dialogs (category, company, comment, edit). */
+    getTransactionById: transactions.getTransactionById,
     updateTrip: trips.updateTrip,
     getTripExpenseDetail: tripExpenses.getTripExpenseDetail,
     findTripCandidates: tripExpenses.findTripCandidates,

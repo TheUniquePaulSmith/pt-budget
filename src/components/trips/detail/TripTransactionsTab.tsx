@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Box,
@@ -18,9 +18,13 @@ import {
   Add as AddIcon,
   Business as BusinessIcon,
   CallSplit as SplitIcon,
+  Category as CategoryIcon,
+  EditNote as CommentIcon,
   LinkOff as RemoveIcon,
+  MoreVert as MoreIcon,
   Person as PersonalIcon,
   Flag as StatusIcon,
+  Storefront as CompanyIcon,
 } from '@mui/icons-material';
 import type { GridColDef, GridRowSelectionModel } from '@mui/x-data-grid';
 import { useTranslation } from 'react-i18next';
@@ -28,10 +32,18 @@ import { useTranslation } from 'react-i18next';
 import AccountLabel from '@/components/accounts/AccountLabel';
 import { useAccountLabels } from '@/components/accounts/useAccountLabels';
 import { AppDataGrid } from '@/components/common/DataGrid/AppDataGrid';
-import { useTripDetailSlice } from '@/contexts/useDatabaseSlices';
+import { useLongPress } from '@/components/common/DataGrid/useLongPress';
+import BulkSetCategoryDialog from '@/components/transactions/BulkSetCategoryDialog';
+import BulkSetCompanyDialog from '@/components/transactions/BulkSetCompanyDialog';
+import TransactionCommentDialog from '@/components/transactions/TransactionCommentDialog';
+import TransactionRowActionsMenu, {
+  type HideableRowAction,
+  type RowMenuContextAction,
+} from '@/components/transactions/TransactionRowActionsMenu';
+import { useTransactionQuickActionsSlice, useTripDetailSlice } from '@/contexts/useDatabaseSlices';
 import { useFormatters } from '@/contexts/useFormatters';
 import { fullBusinessAmount } from '@/lib/tripInsights';
-import type { Trip } from '@/types/database';
+import type { Transaction, Trip } from '@/types/database';
 import type { TripInsightRow, TripReimbursementStatus } from '@/types/tripExpenses';
 import { TRIP_REIMBURSEMENT_STATUSES } from '@/types/tripExpenses';
 
@@ -41,6 +53,15 @@ import TripSplitDialog from './TripSplitDialog';
 import { reimbursementStatusColor, tripExpenseErrorKey } from './tripExpensePresentation';
 
 const EMPTY_SELECTION: GridRowSelectionModel = { type: 'include', ids: new Set() };
+
+/** Already this trip's rows: moving them to a trip or a subscription belongs to the Transactions page. */
+const HIDDEN_ROW_ACTIONS: readonly HideableRowAction[] = ['trip', 'series'];
+
+type RowMenuState = {
+  anchorEl?: HTMLElement | null;
+  anchorPosition?: { top: number; left: number } | null;
+  transaction: Transaction;
+};
 
 /** The personal part of a row in its account currency (money out positive, a refund negative). */
 function personalAmount(row: TripInsightRow): number {
@@ -56,9 +77,11 @@ export interface TripTransactionsTabProps {
 }
 
 export default function TripTransactionsTab({ trip, rows }: TripTransactionsTabProps) {
-  const { t } = useTranslation(['trips', 'common']);
+  const { t } = useTranslation(['trips', 'transactions', 'common']);
   const { money, date } = useFormatters();
-  const { accounts, users, assignTransactionsToTrip, setTripAllocations, setTripReimbursementStatus } = useTripDetailSlice();
+  const { accounts, users, assignTransactionsToTrip, setTripAllocations, setTripReimbursementStatus, getTransactionById } =
+    useTripDetailSlice();
+  const { setTransactionComment } = useTransactionQuickActionsSlice();
   const labels = useAccountLabels(accounts, users);
   const hasBusiness = (trip.expense_mode ?? 'personal') !== 'personal';
 
@@ -66,6 +89,9 @@ export default function TripTransactionsTab({ trip, rows }: TripTransactionsTabP
   const [splitRow, setSplitRow] = useState<TripInsightRow | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [statusAnchor, setStatusAnchor] = useState<HTMLElement | null>(null);
+  const [rowMenu, setRowMenu] = useState<RowMenuState | null>(null);
+  const [commentRow, setCommentRow] = useState<TripInsightRow | null>(null);
+  const [bulkLabel, setBulkLabel] = useState<'category' | 'company' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -104,6 +130,53 @@ export default function TripTransactionsTab({ trip, rows }: TripTransactionsTabP
   };
 
   const remove = (ids: number[]) => run(() => assignTransactionsToTrip(ids, null));
+
+  // The row menu is the Transactions page's, so it works on the full row: read it when the menu opens.
+  const openRowMenu = useCallback(
+    async (transactionId: number, anchor: Omit<RowMenuState, 'transaction'>) => {
+      try {
+        const transaction = await getTransactionById(transactionId);
+        if (transaction) setRowMenu({ ...anchor, transaction });
+      } catch {
+        setError(t('errors.loadFailed'));
+      }
+    },
+    [getTransactionById, t]
+  );
+  const handleRowContextMenu = (event: React.MouseEvent<HTMLElement>) => {
+    const rowId = Number(event.currentTarget.getAttribute('data-id'));
+    if (!Number.isFinite(rowId)) return;
+    event.preventDefault();
+    void openRowMenu(rowId, { anchorPosition: { top: event.clientY, left: event.clientX } });
+  };
+  const longPressHandlers = useLongPress(({ target, clientX, clientY }) => {
+    const rowId = Number(target.getAttribute('data-id'));
+    if (Number.isFinite(rowId)) void openRowMenu(rowId, { anchorPosition: { top: clientY, left: clientX } });
+  });
+
+  const contextActions = useMemo<RowMenuContextAction[]>(() => {
+    const rowFor = (transaction: Transaction) => rows.find((row) => row.transaction_id === transaction.id) ?? null;
+    return [
+      {
+        key: 'split',
+        label: t('transactions.split'),
+        icon: <SplitIcon fontSize="small" />,
+        visible: (transaction) =>
+          hasBusiness && transaction.type === 'expense' && transaction.amount < 0 && rowFor(transaction) !== null,
+        onSelect: (transaction) => setSplitRow(rowFor(transaction)),
+        testId: 'row-action-trip-split',
+      },
+      {
+        key: 'remove',
+        label: t('transactions.remove'),
+        icon: <RemoveIcon fontSize="small" />,
+        onSelect: (transaction) => void remove([transaction.id]),
+        testId: 'row-action-trip-remove',
+      },
+    ];
+    // `remove` only closes over stable callbacks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasBusiness, rows, t]);
 
   const columns = useMemo<GridColDef<TripInsightRow>[]>(() => {
     const list: GridColDef<TripInsightRow>[] = [
@@ -148,6 +221,31 @@ export default function TripTransactionsTab({ trip, rows }: TripTransactionsTabP
               {t('insights.uncategorized')}
             </Typography>
           ),
+      },
+      {
+        field: 'company_name',
+        headerName: t('common:fields.company'),
+        minWidth: 130,
+        flex: 0.5,
+        valueGetter: (_value, row) => row.company_name ?? '',
+      },
+      {
+        field: 'comment',
+        headerName: t('common:fields.comment'),
+        minWidth: 150,
+        flex: 0.7,
+        valueGetter: (_value, row) => row.comment ?? '',
+        renderCell: (params) =>
+          params.row.comment ? (
+            <Typography
+              variant="body2"
+              noWrap
+              title={params.row.comment}
+              data-testid={`trip-row-comment-${params.row.transaction_id}`}
+            >
+              {params.row.comment}
+            </Typography>
+          ) : null,
       },
       {
         field: 'amount',
@@ -215,9 +313,20 @@ export default function TripTransactionsTab({ trip, rows }: TripTransactionsTabP
       headerName: t('common:fields.actions'),
       sortable: false,
       filterable: false,
-      minWidth: hasBusiness ? 100 : 60,
+      minWidth: hasBusiness ? 160 : 130,
       renderCell: (params) => (
         <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+          <Tooltip title={t('transactions:report.editComment')}>
+            <IconButton
+              size="small"
+              aria-label={t('transactions.commentRow', { description: params.row.description })}
+              onClick={() => setCommentRow(params.row)}
+              tabIndex={params.tabIndex}
+              data-testid={`trip-row-comment-button-${params.row.transaction_id}`}
+            >
+              <CommentIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
           {hasBusiness && params.row.type === 'expense' && params.row.amount < 0 && (
             <Tooltip title={t('transactions.split')}>
               <IconButton
@@ -241,15 +350,30 @@ export default function TripTransactionsTab({ trip, rows }: TripTransactionsTabP
               <RemoveIcon fontSize="small" />
             </IconButton>
           </Tooltip>
+          <Tooltip title={t('transactions:report.moreActions')}>
+            <IconButton
+              size="small"
+              aria-label={t('transactions.moreRow', { description: params.row.description })}
+              aria-haspopup="menu"
+              onClick={(event) => void openRowMenu(params.row.transaction_id, { anchorEl: event.currentTarget })}
+              tabIndex={params.tabIndex}
+              data-testid={`trip-row-more-${params.row.transaction_id}`}
+            >
+              <MoreIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Box>
       ),
     });
     // The money first, so the split stays in view on narrow screens; who and where after it.
-    const order = ['date', 'description', 'amount', 'business_amount', 'personal', 'status', 'category_name', 'user_name', 'account_id', 'actions'];
+    const order = [
+      'date', 'description', 'amount', 'business_amount', 'personal', 'status',
+      'category_name', 'company_name', 'comment', 'user_name', 'account_id', 'actions',
+    ];
     return [...list].sort((a, b) => order.indexOf(a.field) - order.indexOf(b.field));
     // `remove` only closes over stable callbacks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date, hasBusiness, labels, money, t]);
+  }, [date, hasBusiness, labels, money, openRowMenu, t]);
 
   return (
     <Stack spacing={2}>
@@ -324,6 +448,24 @@ export default function TripTransactionsTab({ trip, rows }: TripTransactionsTabP
             )}
             <Button
               size="small"
+              startIcon={<CategoryIcon />}
+              disabled={busy}
+              onClick={() => setBulkLabel('category')}
+              data-testid="trip-bulk-category"
+            >
+              {t('transactions:bulkBar.setCategory')}
+            </Button>
+            <Button
+              size="small"
+              startIcon={<CompanyIcon />}
+              disabled={busy}
+              onClick={() => setBulkLabel('company')}
+              data-testid="trip-bulk-company"
+            >
+              {t('transactions:bulkBar.setCompany')}
+            </Button>
+            <Button
+              size="small"
               color="error"
               startIcon={<RemoveIcon />}
               disabled={busy}
@@ -345,18 +487,49 @@ export default function TripTransactionsTab({ trip, rows }: TripTransactionsTabP
           initialState={{ pagination: { paginationModel: { pageSize: 25, page: 0 } } }}
           emptyMessage={t('transactions.empty')}
           height={560}
+          // Right-click (desktop) and long-press (touch) open the row menu, like the Transactions page.
+          slotProps={{ row: { onContextMenu: handleRowContextMenu, ...longPressHandlers } }}
+          getRowClassName={(params) => (params.row.is_excluded ? 'trip-row--excluded' : '')}
           // Custom cells (amounts, the account label) sit on the row's centre line like the chips.
           sx={{
             '& .MuiDataGrid-cell': { display: 'flex', alignItems: 'center' },
             '& .MuiDataGrid-cell--textRight': { justifyContent: 'flex-end' },
+            '& .trip-row--excluded': { opacity: 0.55 },
           }}
         />
       </Paper>
 
       <TripCandidatesTable trip={trip} />
 
-      {splitRow &&<TripSplitDialog row={splitRow} onClose={() => setSplitRow(null)} />}
+      {splitRow && <TripSplitDialog row={splitRow} onClose={() => setSplitRow(null)} />}
       {addOpen && <AddTripTransactionsDialog trip={trip} onClose={() => setAddOpen(false)} />}
+
+      <TransactionRowActionsMenu
+        anchorEl={rowMenu?.anchorEl ?? null}
+        anchorPosition={rowMenu?.anchorPosition ?? null}
+        transaction={rowMenu?.transaction ?? null}
+        onClose={() => setRowMenu(null)}
+        hiddenActions={HIDDEN_ROW_ACTIONS}
+        contextActions={contextActions}
+      />
+      <TransactionCommentDialog
+        open={commentRow !== null}
+        initialComment={commentRow?.comment}
+        onClose={() => setCommentRow(null)}
+        onSave={async (comment) => {
+          if (commentRow) await setTransactionComment(commentRow.transaction_id, comment);
+        }}
+      />
+      <BulkSetCategoryDialog
+        open={bulkLabel === 'category'}
+        transactionIds={selectedRows.map((row) => row.transaction_id)}
+        onClose={() => setBulkLabel(null)}
+      />
+      <BulkSetCompanyDialog
+        open={bulkLabel === 'company'}
+        transactionIds={selectedRows.map((row) => row.transaction_id)}
+        onClose={() => setBulkLabel(null)}
+      />
     </Stack>
   );
 }

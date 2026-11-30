@@ -70,6 +70,7 @@ import { scheduledPaydays } from './incomeMatching';
 import { PreferencesService } from './databaseServicePreferences';
 import { DEFAULT_CURRENCY } from './currencies';
 import { CLASSIFICATION_QUERIES } from './sqlQueriesClassification';
+import { tripSharePredicate, tripShareSpendExpr } from './sqlQueriesTripExpenses';
 import { logger } from './logging';
 import {
   Transaction,
@@ -915,6 +916,10 @@ export class DatabaseService {
       conditions.push(`t.trip_id IN (${params.tripIds.map(() => '?').join(',')})`);
       queryParams.push(...params.tripIds);
     }
+    // Business / personal part of trip spending (a split charge is in both).
+    if (params.tripShare) {
+      conditions.push(tripSharePredicate(params.tripShare));
+    }
     if (params.accountIds && params.accountIds.length > 0) {
       conditions.push(`t.account_id IN (${params.accountIds.map(() => '?').join(',')})`);
       queryParams.push(...params.accountIds);
@@ -1067,7 +1072,7 @@ export class DatabaseService {
         SELECT
           COUNT(*) as total,
           SUM(${incomeExpr()}) as total_income,
-          SUM(${spendExpr()}) as total_expenses
+          SUM(${params.tripShare ? tripShareSpendExpr(params.tripShare) : spendExpr()}) as total_expenses
         FROM transactions t
         ${this.TRANSACTION_JOINS}
         ${where}
@@ -1079,7 +1084,8 @@ export class DatabaseService {
       const total = Number(aggregateResult[0]?.total || 0);
       const actualIncome = Number(aggregateResult[0]?.total_income || 0);
       const totalExpenses = Number(aggregateResult[0]?.total_expenses || 0);
-      const range = this.getTransactionParamsDateRange(params);
+      // A trip-share view is about trip spending: no scheduled salary is added to it.
+      const range = params.tripShare ? null : this.getTransactionParamsDateRange(params);
       const expectedIncome = range
         ? this.expectedIncomeForDateRange(incomeSourceRows.map(mapToIncomeSource), range.startDate, range.endDate, params)
         : 0;

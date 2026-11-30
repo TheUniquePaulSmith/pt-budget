@@ -52,6 +52,14 @@
     "companies": "商家",
     "projects": "项目",
     "trips": "旅行",
+    "tripShare": {
+      "label": "旅行支出",
+      "combined": "合计",
+      "business": "公务",
+      "personal": "个人",
+      "businessHint": "仅显示含公务部分的扣款。拆分的扣款按全额列出；“总支出”只计算其公务部分。",
+      "personalHint": "不完全属于公务的扣款，包括退款。拆分的扣款按全额列出；“总支出”只计算其个人部分。"
+    },
     "accounts": "账户",
     "users": "用户",
     "missingCategory": "缺少分类",
@@ -119,6 +127,7 @@
     "createTypeRule": "创建类型规则…",
     "setCategory": "设置分类…",
     "setCompany": "设置商家…",
+    "editComment": "编辑评论…",
     "setTrip": "设置旅行…",
     "changeTrip": "更改旅行…",
     "subscriptionLink": "订阅关联…",

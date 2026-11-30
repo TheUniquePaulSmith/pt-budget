@@ -53,6 +53,14 @@
     "companies": "Comercios",
     "projects": "Proyectos",
     "trips": "Viajes",
+    "tripShare": {
+      "label": "Gastos del viaje",
+      "combined": "Combinado",
+      "business": "Empresa",
+      "personal": "Personal",
+      "businessHint": "Solo los cargos con una parte de empresa. Un cargo dividido aparece con su importe completo; Gastos totales cuenta solo su parte de empresa.",
+      "personalHint": "Los cargos que no son totalmente de empresa, incluidos los reembolsos. Un cargo dividido aparece con su importe completo; Gastos totales cuenta solo su parte personal."
+    },
     "accounts": "Cuentas",
     "users": "Usuarios",
     "missingCategory": "Sin categoría",
@@ -122,6 +130,7 @@
     "createTypeRule": "Crear regla de tipo…",
     "setCategory": "Asignar categoría…",
     "setCompany": "Asignar comercio…",
+    "editComment": "Editar comentario…",
     "setTrip": "Asignar viaje…",
     "changeTrip": "Cambiar viaje…",
     "subscriptionLink": "Vínculo de suscripción…",

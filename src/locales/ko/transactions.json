@@ -52,6 +52,14 @@
     "companies": "가맹점",
     "projects": "프로젝트",
     "trips": "여행",
+    "tripShare": {
+      "label": "여행 지출",
+      "combined": "전체",
+      "business": "업무",
+      "personal": "개인",
+      "businessHint": "업무 부분이 있는 결제만 표시합니다. 분할된 결제는 전체 금액으로 표시되며, 총 지출에는 업무 부분만 합산됩니다.",
+      "personalHint": "전부 업무가 아닌 결제(환불 포함)를 표시합니다. 분할된 결제는 전체 금액으로 표시되며, 총 지출에는 개인 부분만 합산됩니다."
+    },
     "accounts": "계좌",
     "users": "사용자",
     "missingCategory": "카테고리 없음",
@@ -119,6 +127,7 @@
     "createTypeRule": "유형 규칙 만들기…",
     "setCategory": "카테고리 설정…",
     "setCompany": "가맹점 설정…",
+    "editComment": "코멘트 편집…",
     "setTrip": "여행 설정…",
     "changeTrip": "여행 변경…",
     "subscriptionLink": "구독 연결…",

@@ -53,6 +53,14 @@
     "companies": "Commerçants",
     "projects": "Projets",
     "trips": "Voyages",
+    "tripShare": {
+      "label": "Dépenses du voyage",
+      "combined": "Combiné",
+      "business": "Professionnel",
+      "personal": "Personnel",
+      "businessHint": "Uniquement les débits ayant une part professionnelle. Un débit réparti apparaît avec son montant total ; Total des dépenses ne compte que sa part professionnelle.",
+      "personalHint": "Les débits qui ne sont pas entièrement professionnels, remboursements compris. Un débit réparti apparaît avec son montant total ; Total des dépenses ne compte que sa part personnelle."
+    },
     "accounts": "Comptes",
     "users": "Utilisateurs",
     "missingCategory": "Sans catégorie",
@@ -122,6 +130,7 @@
     "createTypeRule": "Créer une règle de type…",
     "setCategory": "Définir la catégorie…",
     "setCompany": "Définir le commerçant…",
+    "editComment": "Modifier le commentaire…",
     "setTrip": "Définir le voyage…",
     "changeTrip": "Changer de voyage…",
     "subscriptionLink": "Lien d'abonnement…",

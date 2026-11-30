@@ -52,6 +52,14 @@
     "companies": "取引先",
     "projects": "プロジェクト",
     "trips": "旅行",
+    "tripShare": {
+      "label": "旅行の支出",
+      "combined": "合計",
+      "business": "出張",
+      "personal": "個人",
+      "businessHint": "出張分を含む請求のみ。分割した請求は全額で表示され、「支出合計」には出張分だけが計上されます。",
+      "personalHint": "すべてが出張分ではない請求（返金を含む）。分割した請求は全額で表示され、「支出合計」には個人分だけが計上されます。"
+    },
     "accounts": "口座",
     "users": "ユーザー",
     "missingCategory": "カテゴリ未設定",
@@ -119,6 +127,7 @@
     "createTypeRule": "種類ルールを作成…",
     "setCategory": "カテゴリを設定…",
     "setCompany": "取引先を設定…",
+    "editComment": "コメントを編集…",
     "setTrip": "旅行を設定…",
     "changeTrip": "旅行を変更…",
     "subscriptionLink": "サブスクリプションのリンク…",

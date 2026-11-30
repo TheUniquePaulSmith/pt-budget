@@ -148,6 +148,8 @@
     "splitRow": "Split {{description}}",
     "remove": "Remove from trip",
     "removeRow": "Remove {{description}} from the trip",
+    "commentRow": "Edit the comment on {{description}}",
+    "moreRow": "More actions for {{description}}",
     "selected_one": "{{count}} selected",
     "selected_other": "{{count}} selected",
     "allBusiness": "All business",

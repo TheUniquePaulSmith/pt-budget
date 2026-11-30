@@ -226,3 +226,64 @@ test('assigns charges to a mixed trip, splits them and records the reimbursement
     )
   ).toBe('700.25');
 });
+
+test('splits a trip into business and personal on Transactions, and labels its rows from the trip', async ({ page }) => {
+  test.skip(!seededMixedTrip, 'needs natural sample-data fixtures with expectations.json');
+  const trip = seededMixedTrip!;
+  await bootstrapDatabase(page);
+
+  // Transactions page: the trip filter's sub-filter totals only the business or the personal part.
+  await navigateToPage(page, 'transactions');
+  const expensesCard = page.locator('.MuiCard-root').filter({ hasText: 'Total Expenses' });
+  await expect(page.getByTestId('transactions-trip-share')).toHaveCount(0);
+  await page.getByTestId('transactions-filter-trips').click();
+  await page.getByRole('option', { name: trip.name }).click();
+  await page.keyboard.press('Escape');
+  await expect(expensesCard).toContainText(currency(trip.linkedSpend));
+  await page.getByTestId('trip-share-business').click();
+  await expect(expensesCard).toContainText(currency(trip.businessShare ?? 0));
+  await page.getByTestId('trip-share-personal').click();
+  await expect(expensesCard).toContainText(currency(trip.personalShare ?? 0));
+  await page.getByTestId('trip-share-combined').click();
+  await expect(expensesCard).toContainText(currency(trip.linkedSpend));
+
+  // The trip's Transactions tab: the same row menu, without moving the row to a trip or a subscription.
+  await openTrip(page, trip.name);
+  await page.getByTestId('trip-tab-transactions').click();
+  const linked = page.getByTestId('trip-linked-transactions');
+  const firstRow = linked.locator('.MuiDataGrid-row').first();
+  const rowId = await firstRow.getAttribute('data-id');
+  expect(rowId).toBeTruthy();
+  await firstRow.getByRole('gridcell').nth(2).click({ button: 'right' });
+  await expect(page.getByTestId('row-action-set-category')).toBeVisible();
+  await expect(page.getByTestId('row-action-set-company')).toBeVisible();
+  await expect(page.getByTestId('row-action-trip-remove')).toBeVisible();
+  await expect(page.getByTestId('row-action-set-trip')).toHaveCount(0);
+  await expect(page.getByTestId('row-action-subscription-link')).toHaveCount(0);
+
+  const comment = `Client dinner receipt ${Date.now()}`;
+  await page.getByTestId('row-action-edit-comment').click();
+  const commentDialog = page.getByRole('dialog', { name: 'Edit Comment' });
+  await commentDialog.getByLabel('Comment').fill(comment);
+  await commentDialog.getByRole('button', { name: 'Save' }).click();
+  await expect(commentDialog).not.toBeVisible();
+
+  // A category for the selected rows from the trip's own bulk bar.
+  await firstRow.getByRole('checkbox').check();
+  await linked.getByTestId('trip-bulk-category').click();
+  const categoryDialog = page.getByRole('dialog', { name: 'Set Category' });
+  await categoryDialog.getByLabel('Category').click();
+  await page.getByRole('option', { name: 'Groceries' }).click();
+  await categoryDialog.getByRole('button', { name: 'Apply' }).click();
+  await expect(categoryDialog).not.toBeVisible();
+
+  await expect
+    .poll(() =>
+      runQueryAndReadFirstCell(
+        page,
+        `SELECT t.comment || ' / ' || c.name || ' / ' || t.trip_id FROM transactions t JOIN categories c ON c.id = t.category_id WHERE t.id = ${rowId}`
+      )
+    )
+    // Labelling a row keeps it on the trip.
+    .toBe(`${comment} / Groceries / ${trip.id}`);
+});

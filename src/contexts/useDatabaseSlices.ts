@@ -141,6 +141,7 @@ export function useTransactionQuickActionsSlice() {
     recurringSeries: collections.recurringSeries,
     setTransactionCategory: transactions.setTransactionCategory,
     setTransactionCompany: transactions.setTransactionCompany,
+    setTransactionComment: transactions.setTransactionComment,
     linkTransactionToSeries: transactions.linkTransactionToSeries,
     unlinkTransactionFromSeries: transactions.unlinkTransactionFromSeries,
     updateTransactionLabels: transactions.updateTransactionLabels,

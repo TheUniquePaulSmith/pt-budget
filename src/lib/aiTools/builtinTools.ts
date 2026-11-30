@@ -10,6 +10,8 @@ import {
 import type { BudgetPeriod, Category, TransactionType, TransactionUpdateInput } from '@/types/database';
 import type { AiToolCrud, AiToolDefinition, AiToolInputSchema } from '@/types/aiTools';
 import { consentDefaultForCrud, enabledDefaultForCrud } from './consentDefaults';
+import { DOCUMENT_TOOL_DEFINITIONS, DOCUMENT_TOOL_EXECUTORS } from './documentTools';
+import { MATH_TOOL_DEFINITIONS, MATH_TOOL_EXECUTORS } from './mathTools';
 import { validateToolArguments } from './toolSchema';
 
 const TRANSACTION_TYPES: readonly TransactionType[] = ['income', 'expense', 'refund', 'transfer'];
@@ -392,11 +394,15 @@ export const BUILTIN_TOOL_DEFINITIONS: AiToolDefinition[] = [
   createCategory,
   setTransactionCategory,
   createReminder,
+  ...MATH_TOOL_DEFINITIONS,
+  ...DOCUMENT_TOOL_DEFINITIONS,
 ];
 
 export const BUILTIN_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
   ...AI_DATABASE_TOOL_EXECUTORS,
   ...NEW_TOOL_EXECUTORS,
+  ...MATH_TOOL_EXECUTORS,
+  ...DOCUMENT_TOOL_EXECUTORS,
 };
 
 export function getBuiltinToolExecutor(name: string): AiToolExecutor | undefined {

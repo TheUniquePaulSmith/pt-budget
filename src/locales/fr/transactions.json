@@ -109,7 +109,8 @@
       "trip": "Voyage",
       "project": "Projet",
       "series": "Série",
-      "card": "Carte"
+      "card": "Carte",
+      "details": "Détails"
     }
   },
   "rowActions": {

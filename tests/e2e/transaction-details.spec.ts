@@ -15,14 +15,16 @@ import {
   mockAnthropic,
   toolResultText,
 } from './helpers/anthropicMock';
-import { bootstrapDatabase, runQueryAndReadFirstCell } from './helpers/bootstrap';
+import { bootstrapDatabase, navigateToPage, runQueryAndReadFirstCell } from './helpers/bootstrap';
 import { importStatementFile } from './helpers/importFlow';
 
 // What the assistant reads from a receipt and an expense report is saved onto
 // the transactions it covers: one item linked to both charges of a ride (fare
 // and tip). The user sees what will be stored before allowing it, the app
 // checks the sums itself, and the save can be undone. The provider is mocked on
-// the app's own origin and the files are synthetic.
+// the app's own origin and the files are synthetic. Afterwards the details
+// are read on the Transactions page: an indicator on both rows, the dialog
+// behind it and the row menu, and one item removed by hand.
 
 const ACCOUNT = 'Household Checking';
 const FARE = 'CITYRIDE TRIP 8842';
@@ -44,7 +46,7 @@ function writeStatement(directory: string): string {
 
 const pdf = (name: string, text: string) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from(`%PDF-1.4\n% ${text}\n`) });
 
-test('document details are previewed, saved onto every charge they cover, checked by the app and can be undone', async ({ page, context }, testInfo) => {
+test('document details are previewed, saved onto every charge they cover, shown on the transactions and can be undone', async ({ page, context }, testInfo) => {
   const ids = { fare: 0, tip: 0 };
   const mock = await mockAnthropic(context, {
     reply: (body) => {
@@ -162,6 +164,38 @@ test('document details are previewed, saved onto every charge they cover, checke
   expect(result).toContain('"difference":5.88');
   expect(result).toContain('1 of the saved items do not equal the sum of their transactions');
 
+  // On the Transactions page both charges carry the indicator; it opens what was saved.
+  await navigateToPage(page, 'transactions');
+  await page.getByRole('textbox', { name: 'Search' }).fill('CITYRIDE');
+  const fareRow = page.getByRole('row').filter({ hasText: FARE });
+  const tipRow = page.getByRole('row').filter({ hasText: TIP });
+  await expect(fareRow.getByTestId('indicator-details')).toBeVisible();
+  await expect(tipRow.getByTestId('indicator-details')).toBeVisible();
+  await expect(tipRow).toContainText(COMMENT);
+
+  await tipRow.getByTestId('indicator-details').click();
+  const dialog = page.getByTestId('transaction-details-dialog');
+  await expect(dialog.getByTestId('transaction-details-subject')).toContainText(TIP);
+  await expect(dialog.getByTestId('transaction-details-card')).toHaveCount(2);
+  const savedReceipt = dialog.getByTestId('transaction-details-card').filter({ hasText: 'CityRide to the airport' });
+  // Readable values, not the stored ones: a label per key, the time as a time.
+  await expect(savedReceipt).toContainText('Pickup time');
+  await expect(savedReceipt.getByTestId('transaction-details-field-pickup_time')).toContainText('6:42');
+  await expect(savedReceipt.getByTestId('transaction-details-field-fare')).toHaveText('$28.12');
+  await expect(savedReceipt.getByTestId(`transaction-details-link-${ids.tip}`)).toContainText('this transaction');
+  await expect(savedReceipt.getByTestId(`transaction-details-link-${ids.fare}`)).toContainText(`${FARE} · Fare`);
+  await expect(savedReceipt.getByTestId('transaction-details-check')).toHaveAttribute('data-check', 'matches');
+  await dialog.getByTestId('transaction-details-close').click();
+  await expect(dialog).toHaveCount(0);
+
+  // The row menu of the other charge opens the same items.
+  await fareRow.getByTitle('More Actions').click();
+  await page.getByTestId('row-action-document-details').click();
+  await expect(dialog.getByTestId('transaction-details-subject')).toContainText(FARE);
+  await expect(dialog.getByTestId('transaction-details-card')).toHaveCount(2);
+  await dialog.getByTestId('transaction-details-close').click();
+  await expect(dialog).toHaveCount(0);
+
   // A save that cannot work goes back to the model without bothering the user.
   await askAi(page, 'Save it for charge 999999 as well.');
   await expect(page.getByText('That could not be saved.')).toBeVisible();
@@ -183,4 +217,29 @@ test('document details are previewed, saved onto every charge they cover, checke
   expect(await runQueryAndReadFirstCell(page, 'SELECT COUNT(*) FROM transaction_details')).toBe('0');
   expect(await runQueryAndReadFirstCell(page, 'SELECT COUNT(*) FROM transaction_detail_links')).toBe('0');
   expect(await runQueryAndReadFirstCell(page, `SELECT COUNT(*) FROM transactions WHERE comment = '${COMMENT}'`)).toBe('0');
+  // The rows no longer carry the indicator, and the row menu no longer offers the details.
+  await navigateToPage(page, 'transactions');
+  await page.getByRole('textbox', { name: 'Search' }).fill('CITYRIDE');
+  await expect(fareRow).toHaveCount(1);
+  await expect(page.getByTestId('indicator-details')).toHaveCount(0);
+  await fareRow.getByTitle('More Actions').click();
+  await expect(page.getByTestId('row-action-edit-comment')).toBeVisible();
+  await expect(page.getByTestId('row-action-document-details')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // Saved again, one of the two items is removed by hand; the other stays on both rows.
+  await askAi(page, 'Save what the documents say onto the ride charges.');
+  await allowToolOnce(page, 'save_document_details');
+  await expect(page.getByText('Saved with save_document_details.')).toHaveCount(2);
+  await expect(tipRow.getByTestId('indicator-details')).toBeVisible();
+  await tipRow.getByTestId('indicator-details').click();
+  await expect(dialog.getByTestId('transaction-details-card')).toHaveCount(2);
+  await dialog.getByRole('button', { name: 'Remove Ground transport' }).click();
+  await page.getByTestId('transaction-details-remove-confirm').click();
+  await expect(dialog.getByTestId('transaction-details-card')).toHaveCount(1);
+  await expect(dialog).toContainText('CityRide to the airport');
+  await dialog.getByTestId('transaction-details-close').click();
+  await expect(fareRow.getByTestId('indicator-details')).toBeVisible();
+  expect(await runQueryAndReadFirstCell(page, 'SELECT kind FROM transaction_details')).toBe('purchase_receipt');
+  expect(await runQueryAndReadFirstCell(page, 'SELECT COUNT(*) FROM transaction_detail_links')).toBe('2');
 });

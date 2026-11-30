@@ -15,12 +15,22 @@ vi.mock('@mui/material', async () => {
   };
 });
 
+// What the details dialog reads for a row (document details, schema v11).
+const { mockGetTransactionDetails } = vi.hoisted(() => ({
+  mockGetTransactionDetails: vi.fn(async (_transactionIds: number[]): Promise<unknown[]> => []),
+}));
+
 vi.mock('@/contexts/useDatabaseSlices', () => ({
   useTransactionReportSlice: vi.fn(),
   useTransactionQuickActionsSlice: vi.fn(),
   useClassificationRulesSlice: vi.fn(),
   useTransactionTypeActionsSlice: vi.fn(),
   useTripAssignSlice: vi.fn(() => ({ trips: [], assignTransactionsToTrip: vi.fn() })),
+  useTransactionDetailsSlice: vi.fn(() => ({
+    transactionVersion: 0,
+    getTransactionDetails: mockGetTransactionDetails,
+    removeTransactionDetail: vi.fn(),
+  })),
 }));
 
 vi.mock('@/components/common/DataGrid/AppDataGrid', () => ({
@@ -105,6 +115,11 @@ vi.mock('@mui/icons-material', () => {
     EditNote: createIcon('edit-note-icon'),
     MoreVert: createIcon('more-vert-icon'),
     Receipt: createIcon('receipt-icon'),
+    ReceiptLong: createIcon('receipt-long-icon'),
+    DeleteOutline: createIcon('delete-outline-icon'),
+    CheckCircleOutline: createIcon('check-circle-outline-icon'),
+    ErrorOutline: createIcon('error-outline-icon'),
+    InfoOutlined: createIcon('info-outlined-icon'),
     ViewColumn: createIcon('view-column-icon'),
     ExpandMore: createIcon('expand-more-icon'),
     ExpandLess: createIcon('expand-less-icon'),
@@ -712,5 +727,55 @@ describe('TransactionReport', () => {
     await user.click(await screen.findByTestId('row-action-confirm-type'));
 
     await waitFor(() => expect(confirmTransactionType).toHaveBeenCalledWith(3));
+  });
+
+  it('marks a row that has document details and opens them from the chip and from the row menu', async () => {
+    const withDetails: Transaction = { ...baseTransactions[1], id: 7, description: 'CITYRIDE TIP', amount: -6, detail_count: 2 };
+    const plain: Transaction = { ...baseTransactions[1], id: 8, description: 'HARBORLIGHT TRATTORIA', detail_count: 0 };
+    mockGetTransactionDetails.mockResolvedValue([{
+      id: 4,
+      kind: 'purchase_receipt',
+      title: 'CityRide to the airport',
+      documentName: 'ride-receipt.pdf',
+      amount: 34.12,
+      currency: 'USD',
+      fields: [{ key: 'pickup', value: '500 Howard St' }],
+      source: 'ai',
+      createdAt: '2026-11-30 18:05:11',
+      updatedAt: '2026-11-30 18:05:11',
+      links: [
+        { transactionId: 6, role: 'Fare', date: '2026-03-09', description: 'CITYRIDE TRIP', amount: -28.12, currency: 'USD', accountId: 1 },
+        { transactionId: 7, role: 'Tip', date: '2026-03-10', description: 'CITYRIDE TIP', amount: -6, currency: 'USD', accountId: 1 },
+      ],
+      check: { documentAmount: 34.12, documentCurrency: 'USD', linkedTotal: 34.12, linkedCurrency: 'USD', difference: 0, sumMatches: true },
+    }]);
+    renderReport([withDetails, plain]);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+
+    await waitFor(() => expect(screen.getByText('HARBORLIGHT TRATTORIA')).toBeInTheDocument());
+    // Only the row that has details carries the chip.
+    const chips = screen.getAllByTestId('indicator-details');
+    expect(chips).toHaveLength(1);
+    expect(chips[0]).toHaveTextContent('Details');
+
+    await user.click(chips[0]);
+    const dialog = await screen.findByTestId('transaction-details-dialog');
+    await waitFor(() => expect(within(dialog).getByText('CityRide to the airport')).toBeInTheDocument());
+    expect(mockGetTransactionDetails).toHaveBeenCalledWith([7]);
+    expect(within(dialog).getByTestId('transaction-details-link-7')).toHaveTextContent('CITYRIDE TIP · Tip · this transaction');
+    await user.click(within(dialog).getByTestId('transaction-details-close'));
+    await waitFor(() => expect(screen.queryByTestId('transaction-details-dialog')).not.toBeInTheDocument());
+
+    // The row menu offers it too, and only for that row.
+    const menuButtons = screen.getAllByTitle('More Actions');
+    await user.click(menuButtons[1]);
+    await screen.findByTestId('row-action-edit-comment');
+    expect(screen.queryByTestId('row-action-document-details')).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('row-action-edit-comment')).not.toBeInTheDocument());
+
+    await user.click(menuButtons[0]);
+    await user.click(await screen.findByTestId('row-action-document-details'));
+    expect(await screen.findByTestId('transaction-details-dialog')).toBeInTheDocument();
   });
 });

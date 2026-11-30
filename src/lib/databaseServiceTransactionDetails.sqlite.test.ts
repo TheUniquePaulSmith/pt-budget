@@ -226,6 +226,42 @@ describe.skipIf(!sqlite)('document details on SQLite', () => {
     expect(otherCurrency.check).toMatchObject({ linkedTotal: 41, linkedCurrency: 'EUR', difference: null, sumMatches: null });
   });
 
+  it('counts the items of a transaction on its row, for the indicator in the grids', async () => {
+    const { service, details } = setup();
+    expect((await service.getTransactionById(1))?.detail_count).toBe(0);
+
+    await details.saveMany([rideReceipt(), reportLine()]);
+
+    expect((await service.getTransactionById(1))?.detail_count).toBe(2);
+    expect((await service.getTransactionById(2))?.detail_count).toBe(2);
+    expect((await service.getTransactionById(3))?.detail_count).toBe(0);
+    const page = await service.getTransactionsPaginated({ page: 0, pageSize: 10, sortBy: 'date', sortOrder: 'asc' });
+    expect(Object.fromEntries(page.data.map((row) => [row.id, row.detail_count]))).toEqual({ 1: 2, 2: 2, 3: 0, 4: 0 });
+  });
+
+  it('pages the transactions of a project and of a trip with the same columns as every other list', async () => {
+    // These two lists once named columns of tables they did not join, and failed on a real database.
+    const { db, service, details } = setup();
+    db.exec(`
+      INSERT INTO projects (id, name) VALUES (1, 'Client Summit');
+      INSERT INTO trips (id, name, trip_category, status, start_date, end_date, expense_mode) VALUES
+        (1, 'Client Summit', 'business', 'completed', '2026-03-09', '2026-03-13', 'mixed');
+      UPDATE transactions SET project_id = 1, trip_id = 1 WHERE id IN (1, 2);
+    `);
+    await details.saveMany([rideReceipt({ comment: null })]);
+
+    const byProject = await service.getTransactionsByProjectPaginated(1, 0, 10);
+    expect(byProject.total).toBe(2);
+    expect(byProject.data.map((row) => [row.id, row.project_name, row.account_name, row.account_owner_name, row.detail_count])).toEqual([
+      [2, 'Client Summit', 'Rewards Visa', 'Avery', 1],
+      [1, 'Client Summit', 'Rewards Visa', 'Avery', 1],
+    ]);
+
+    const byTrip = await service.getTransactionsByTripPaginated(1, 0, 1);
+    expect(byTrip.total).toBe(2);
+    expect(byTrip.data.map((row) => [row.id, row.trip_name, row.detail_count])).toEqual([[2, 'Client Summit', 1]]);
+  });
+
   it('removes an item and its links, leaving the transactions as they are', async () => {
     const { db, details } = setup();
     const [receipt, line] = await details.saveMany([rideReceipt(), reportLine()]);

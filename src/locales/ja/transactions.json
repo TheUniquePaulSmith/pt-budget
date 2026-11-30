@@ -106,7 +106,8 @@
       "trip": "旅行",
       "project": "プロジェクト",
       "series": "シリーズ",
-      "card": "カード"
+      "card": "カード",
+      "details": "詳細"
     }
   },
   "rowActions": {

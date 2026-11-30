@@ -64,6 +64,8 @@ export interface Transaction {
   /** The other leg of a paired transfer, when both accounts are tracked. */
   transfer_counterpart_id?: number | null;
   transfer_counterpart_account_name?: string;
+  /** Document items (from receipts and expense reports) that cover this transaction; schema v11. */
+  detail_count?: number;
 }
 
 /** Fields a user may change on an existing transaction. Omitted fields keep their value. */

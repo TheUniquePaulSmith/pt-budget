@@ -1074,7 +1074,8 @@ export class DatabaseService {
       LIMIT 1) as transfer_counterpart_id,
     (SELECT pa.name FROM transactions tp JOIN accounts pa ON pa.id = tp.account_id
       WHERE t.transfer_group_id IS NOT NULL AND tp.transfer_group_id = t.transfer_group_id AND tp.id != t.id
-      LIMIT 1) as transfer_counterpart_account_name
+      LIMIT 1) as transfer_counterpart_account_name,
+    (SELECT COUNT(*) FROM transaction_detail_links tdl WHERE tdl.transaction_id = t.id) as detail_count
   `;
 
   async getTransactionsPaginated(params: TransactionQueryParams): Promise<TransactionsPaginatedResult> {
@@ -1507,11 +1508,7 @@ export class DatabaseService {
       const sql = `
         SELECT ${this.TRANSACTION_SELECT}
         FROM transactions t
-        LEFT JOIN categories c ON t.category_id = c.id
-        LEFT JOIN companies comp ON t.company_id = comp.id
-        LEFT JOIN accounts a ON t.account_id = a.id
-        LEFT JOIN projects p ON t.project_id = p.id
-        LEFT JOIN trips tr ON t.trip_id = tr.id
+        ${this.TRANSACTION_JOINS}
         WHERE t.project_id = ?
         ORDER BY t.date DESC, t.id DESC
         LIMIT ? OFFSET ?
@@ -1539,11 +1536,7 @@ export class DatabaseService {
       const sql = `
         SELECT ${this.TRANSACTION_SELECT}
         FROM transactions t
-        LEFT JOIN categories c ON t.category_id = c.id
-        LEFT JOIN companies comp ON t.company_id = comp.id
-        LEFT JOIN accounts a ON t.account_id = a.id
-        LEFT JOIN projects p ON t.project_id = p.id
-        LEFT JOIN trips tr ON t.trip_id = tr.id
+        ${this.TRANSACTION_JOINS}
         WHERE t.trip_id = ?
         ORDER BY t.date DESC, t.id DESC
         LIMIT ? OFFSET ?
@@ -2920,6 +2913,7 @@ export class DatabaseService {
       trip_id: row.trip_id ? row.trip_id : null,
       transfer_counterpart_id: row.transfer_counterpart_id ?? null,
       transfer_counterpart_account_name: row.transfer_counterpart_account_name || undefined,
+      detail_count: Number(row.detail_count ?? 0),
     };
   }
 

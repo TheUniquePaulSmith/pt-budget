@@ -172,6 +172,7 @@ const expectedMappedTransaction: Transaction = {
   type_confidence: null,
   transfer_counterpart_id: null,
   transfer_counterpart_account_name: undefined,
+  detail_count: 0,
 };
 
 const categoryRow: Category = {

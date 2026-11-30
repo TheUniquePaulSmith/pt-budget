@@ -64,6 +64,7 @@ import ClassificationRulesDialog from './ClassificationRulesDialog';
 import TransactionCommentDialog from './TransactionCommentDialog';
 import TransactionLabelDialog from './TransactionLabelDialog';
 import TransactionRowActionsMenu from './TransactionRowActionsMenu';
+import TransactionDetailsDialog from './details/TransactionDetailsDialog';
 import TransactionBulkActionsBar, { BulkActionKind } from './TransactionBulkActionsBar';
 import BulkSetCategoryDialog from './BulkSetCategoryDialog';
 import BulkSetCompanyDialog from './BulkSetCompanyDialog';
@@ -178,6 +179,8 @@ export default function TransactionReport() {
   const [labelDialogOpen, setLabelDialogOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [commentTransaction, setCommentTransaction] = useState<Transaction | null>(null);
+  // The row whose document details are open (from its indicator chip).
+  const [detailsTransaction, setDetailsTransaction] = useState<Transaction | null>(null);
   // Opened from the row's kebab (anchorEl) or from a right-click / long-press (anchorPosition).
   const [quickActions, setQuickActions] = useState<{
     anchorEl?: HTMLElement | null;
@@ -556,7 +559,9 @@ export default function TransactionReport() {
       project: t('report.indicators.project'),
       series: t('report.indicators.series'),
       card: t('report.indicators.card'),
-    }),
+      details: t('report.indicators.details'),
+      detailsTooltip: (count) => t('documentDetails.indicator', { count }),
+    }, { onDetailsClick: setDetailsTransaction }),
     currencyColumn<Transaction>('amount', money, { headerName: t('common:fields.amount'), currencyOf: (row) => row.account_currency }),
     {
       field: 'actions',
@@ -961,6 +966,11 @@ export default function TransactionReport() {
           anchorPosition={quickActions?.anchorPosition ?? null}
           transaction={quickActions?.transaction ?? null}
           onClose={() => setQuickActions(null)}
+        />
+        <TransactionDetailsDialog
+          open={detailsTransaction !== null}
+          transaction={detailsTransaction}
+          onClose={() => setDetailsTransaction(null)}
         />
         <BulkSetCategoryDialog
           open={bulkAction === 'category'}

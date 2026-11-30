@@ -56,7 +56,6 @@ import { createDefaultProfile, isCloudKind, kindLabel, redactApiKey, validatePro
 import {
   AI_OPENAI_COMPATIBLE_PRESETS,
   AI_PROVIDER_DEFAULT_BASE_URLS,
-  AI_PROVIDER_DEFAULT_MODELS,
   type AiCloudProviderKind,
   type AiProviderProfile,
   type AiProviderTestResult,
@@ -123,6 +122,9 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<AiProviderTestResult | null>(null);
   const [models, setModels] = useState<string[]>([]);
+  const [modelLabels, setModelLabels] = useState<Record<string, string>>({});
+  // Opening the model list loads it once per endpoint and key; a failure is not retried on every open.
+  const [discoveryAttempted, setDiscoveryAttempted] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(Boolean(initial.useClientCertificate));
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -139,8 +141,14 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
     setTestResult(null);
     if ('baseUrl' in patch || 'apiKey' in patch || 'useClientCertificate' in patch) {
       // The list belongs to the endpoint it was fetched from.
-      setModels([]);
+      clearModels();
     }
+  };
+
+  const clearModels = () => {
+    setModels([]);
+    setModelLabels({});
+    setDiscoveryAttempted(false);
   };
 
   const changeKind = (kind: AiCloudProviderKind) => {
@@ -153,7 +161,7 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
       label: current.label && current.label !== kindLabel(current.kind) ? current.label : defaults.label,
     }));
     setTestResult(null);
-    setModels([]);
+    clearModels();
   };
 
   const runTest = async () => {
@@ -162,10 +170,12 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
       return;
     }
     setTesting(true);
+    setDiscoveryAttempted(true);
     try {
       const result = await onTest(profile);
       setTestResult(result);
       setModels(result.models ?? []);
+      setModelLabels(result.modelLabels ?? {});
       const [firstModel] = result.models ?? [];
       if (result.ok && firstModel) {
         setProfile((current) => (current.model.trim() ? current : { ...current, model: firstModel }));
@@ -204,10 +214,15 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
     if (models.length > 0) {
       return t('providerSetup.modelsAvailable', { count: models.length });
     }
-    if (profile.kind === 'anthropic') {
-      return t('providerSetup.defaultModel', { model: AI_PROVIDER_DEFAULT_MODELS.anthropic });
+    return t('providerSetup.openListHint');
+  };
+
+  /** Opening the list (its arrow or the keyboard, not typing) fetches it when nothing is loaded yet. */
+  const loadModelsOnOpen = (event: React.SyntheticEvent) => {
+    if (event.type === 'change' || testing || models.length > 0 || discoveryAttempted || !testValidation.valid) {
+      return;
     }
-    return t('providerSetup.runTestHint');
+    void runTest();
   };
 
   return (
@@ -302,11 +317,27 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
         size="small"
         fullWidth
         options={models}
-        forcePopupIcon={models.length > 0}
+        forcePopupIcon
+        loading={testing}
+        loadingText={t('providerSetup.loadingModels')}
+        onOpen={loadModelsOnOpen}
         inputValue={profile.model}
         onInputChange={(_, value) => update({ model: value })}
         // Show every discovered model, not just the ones matching the current text.
         filterOptions={(options) => options}
+        renderOption={(props, option) => {
+          const { key, ...optionProps } = props as React.HTMLAttributes<HTMLLIElement> & { key: React.Key };
+          const name = modelLabels[option];
+          return (
+            <li key={key} {...optionProps} data-testid={`ai-provider-model-option-${option}`}>
+              {name && name !== option ? (
+                <ListItemText primary={name} secondary={option} sx={{ my: 0 }} />
+              ) : (
+                option
+              )}
+            </li>
+          );
+        }}
         renderInput={(params) => (
           <TextField
             {...params}

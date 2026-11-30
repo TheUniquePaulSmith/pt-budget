@@ -9,8 +9,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AiChatMessage } from '@/types/ai';
 import type { AiConsentDecision, AiConsentRequest } from '@/types/aiTools';
 
-const { panelState } = vi.hoisted(() => ({
+const { panelState, providerState } = vi.hoisted(() => ({
   panelState: { messages: [] as AiChatMessage[] },
+  providerState: { kind: 'local' as 'local' | 'anthropic' },
 }));
 
 vi.mock('@/contexts/useAiToolsSlices', () => ({
@@ -48,7 +49,7 @@ vi.mock('./AiProviderContext', () => ({
   useAiProviderContext: () => ({
     provider: {
       id: 'local',
-      kind: 'local',
+      kind: providerState.kind,
       label: 'Local AI',
       model: '',
       createChatCompletion: vi.fn(),
@@ -56,8 +57,10 @@ vi.mock('./AiProviderContext', () => ({
       testConnection: vi.fn(),
     },
     isProviderReady: true,
-    isLocalProvider: true,
+    isLocalProvider: providerState.kind === 'local',
     providerLabel: 'Local AI',
+    capabilities: null,
+    ensureCapabilities: vi.fn().mockResolvedValue(undefined),
   }),
 }));
 
@@ -155,6 +158,72 @@ describe('AiChat tool-call limit', () => {
 
     await waitFor(() => expect(mockedRunAiChatCompletion).toHaveBeenCalledTimes(1));
     expect(mockedRunAiChatCompletion).toHaveBeenCalledWith(expect.objectContaining({ maxToolRounds: 3 }));
+  });
+});
+
+describe('AiChat output limit', () => {
+  const finished = {
+    assistantMessage: 'Done.',
+    toolCalls: [],
+    classificationSuggestions: [],
+    merchantRuleSuggestions: [],
+    tokenUsage: {},
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    panelState.messages = [];
+    providerState.kind = 'local';
+  });
+
+  const ask = async () => {
+    const user = userEvent.setup();
+    renderAiChat();
+    await user.type(screen.getByLabelText('Ask about transactions'), 'Hello');
+    await user.click(screen.getByRole('button', { name: 'Send AI prompt' }));
+    await waitFor(() => expect(mockedRunAiChatCompletion).toHaveBeenCalledTimes(1));
+  };
+
+  it('gives the in-browser model its output preset', async () => {
+    mockedRunAiChatCompletion.mockResolvedValue(finished);
+    await ask();
+    expect(mockedRunAiChatCompletion).toHaveBeenCalledWith(expect.objectContaining({ maxOutputTokens: 800 }));
+  });
+
+  it('sends no output cap to an HTTP provider', async () => {
+    providerState.kind = 'anthropic';
+    mockedRunAiChatCompletion.mockResolvedValue(finished);
+    await ask();
+    expect(mockedRunAiChatCompletion.mock.calls[0][0].maxOutputTokens).toBeUndefined();
+  });
+
+  it('says so when the reply was cut off at the output limit', async () => {
+    mockedRunAiChatCompletion.mockResolvedValue({ ...finished, assistantMessage: 'The first three charges are', stopReason: 'length' });
+    await ask();
+    expect(await screen.findByText('The first three charges are')).toBeInTheDocument();
+    expect(screen.getByTestId('ai-chat-stop-length')).toHaveTextContent('reached its output limit');
+  });
+
+  it('shows a declined reply without inventing an answer', async () => {
+    mockedRunAiChatCompletion.mockResolvedValue({ ...finished, assistantMessage: '', stopReason: 'refusal' });
+    await ask();
+    expect(await screen.findByTestId('ai-chat-stop-refusal')).toHaveTextContent('The model declined to answer this request.');
+    expect(screen.queryByText('Done.')).not.toBeInTheDocument();
+  });
+
+  it('shows that the model is thinking until its first words arrive', async () => {
+    let finish: (() => void) | null = null;
+    mockedRunAiChatCompletion.mockImplementation(async (options) => {
+      options.onAssistantThinking?.();
+      await new Promise<void>((resolve) => { finish = resolve; });
+      options.onAssistantDelta?.('Here it is.');
+      return { ...finished, assistantMessage: 'Here it is.' };
+    });
+    await ask();
+    expect(await screen.findByTestId('ai-chat-thinking')).toHaveTextContent('Thinking…');
+    finish!();
+    expect(await screen.findByText('Here it is.')).toBeInTheDocument();
+    expect(screen.queryByTestId('ai-chat-thinking')).not.toBeInTheDocument();
   });
 });
 

@@ -133,7 +133,12 @@ export interface AiChatMessage {
   toolCalls?: AiToolCallRecord[];
   /** Label of the provider that produced an assistant message. */
   providerLabel?: string;
+  /** Set when the reply ended early: the output limit was reached, or the model declined. */
+  stopReason?: AiChatStopReason;
 }
+
+/** Why a reply ended before the model was done. */
+export type AiChatStopReason = 'length' | 'refusal';
 
 export interface AiChatTokenUsage {
   promptTokens?: number;
@@ -156,6 +161,7 @@ export interface AiChatRunResult {
   classificationSuggestions: TransactionClassificationSuggestion[];
   merchantRuleSuggestions: MerchantRuleSuggestion[];
   tokenUsage: AiChatTokenUsage;
+  stopReason?: AiChatStopReason;
 }
 
 // A merchant rule proposed by the local model for an unmatched description

@@ -101,4 +101,29 @@ describe('aiProviderConfig', () => {
     expect(isCloudKind('local')).toBe(false);
     expect(kindLabel('local_endpoint')).toBe('Local endpoint');
   });
+
+  it('keeps a profile\'s capabilities and effort through normalization and drops malformed ones', () => {
+    const base = { id: 'a', kind: 'anthropic', label: 'Claude', model: 'claude-opus-5-5', isActive: true };
+    const capabilities = {
+      model: 'claude-opus-5-5',
+      source: 'detected',
+      images: true,
+      pdf: true,
+      effortLevels: ['low', 'medium', 'high'],
+      maxOutputTokens: 128000,
+    };
+
+    const [kept] = normalizeProviderConfig({ version: 1, profiles: [{ ...base, capabilities, effort: 'high' }] }).profiles;
+    expect(kept.capabilities).toEqual(capabilities);
+    expect(kept.effort).toBe('high');
+    // What was read back is what is written again: a second pass changes nothing.
+    expect(normalizeProviderConfig({ version: 1, profiles: [kept] }).profiles[0]).toEqual(kept);
+
+    const [dropped] = normalizeProviderConfig({
+      version: 1,
+      profiles: [{ ...base, capabilities: { model: 'claude-opus-5-5', source: 'guessed' }, effort: 'extreme' }],
+    }).profiles;
+    expect(dropped).not.toHaveProperty('capabilities');
+    expect(dropped).not.toHaveProperty('effort');
+  });
 });

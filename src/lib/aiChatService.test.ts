@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ChatCompletionParams, ChatCompletionResponse } from '@wllama/wllama/esm';
+import type { ChatCompletionResponse } from '@wllama/wllama/esm';
+import type { AiProviderChatParams, AiProviderChunk, AiProviderResponse } from './aiProviders/types';
 
 import { runAiChatCompletion } from './aiChatService';
 import type { AiDatabaseToolContext } from './aiDatabaseTools';
@@ -74,7 +75,7 @@ function createChatResponse(content: string): ChatCompletionResponse {
 describe('runAiChatCompletion', () => {
   it('includes the live database schema in the system prompt', async () => {
     const databaseToolContext = createDatabaseToolContext();
-    const createChatCompletion = vi.fn(async (_params: ChatCompletionParams) => createChatResponse('Done'));
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createChatResponse('Done'));
 
     await runAiChatCompletion({
       messages: [
@@ -101,7 +102,7 @@ describe('runAiChatCompletion', () => {
     const databaseToolContext = createDatabaseToolContext({
       executeCustomQuery: vi.fn().mockRejectedValue(new Error('database unavailable')),
     });
-    const createChatCompletion = vi.fn(async (_params: ChatCompletionParams) => createChatResponse('Still works'));
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createChatResponse('Still works'));
 
     const result = await runAiChatCompletion({
       messages: [
@@ -146,7 +147,7 @@ describe('runAiChatCompletion tool consent', () => {
   const userMessages = [{ id: 'user-1', role: 'user' as const, content: 'Add a Fuel category', createdAt: '2026-07-13T00:00:00.000Z' }];
 
   it('only offers enabled registry tools to the model', async () => {
-    const createChatCompletion = vi.fn(async (_params: ChatCompletionParams) => createChatResponse('ok'));
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createChatResponse('ok'));
     await runAiChatCompletion({ messages: userMessages, createChatCompletion, databaseToolContext: createDatabaseToolContext() });
 
     const offered = (createChatCompletion.mock.calls[0][0].tools ?? []).map((tool) => tool.function.name);
@@ -155,7 +156,7 @@ describe('runAiChatCompletion tool consent', () => {
   });
 
   it('pauses for consent and returns a denial to the model when the user denies', async () => {
-    const createChatCompletion = vi.fn(async (params: ChatCompletionParams) => (
+    const createChatCompletion = vi.fn(async (params: AiProviderChatParams) => (
       params.messages.some((message) => message.role === 'tool')
         ? createChatResponse('Understood, I will not create it.')
         : createToolCallResponse('create_category', { name: 'Fuel', type: 'expense' })
@@ -182,7 +183,7 @@ describe('runAiChatCompletion tool consent', () => {
   });
 
   it('runs the tool after the user allows it', async () => {
-    const createChatCompletion = vi.fn(async (params: ChatCompletionParams) => (
+    const createChatCompletion = vi.fn(async (params: AiProviderChatParams) => (
       params.messages.some((message) => message.role === 'tool')
         ? createChatResponse('Created.')
         : createToolCallResponse('create_category', { name: 'Fuel', type: 'expense' })
@@ -202,7 +203,7 @@ describe('runAiChatCompletion tool consent', () => {
 
   it('denies ask-policy tools when no consent handler is available and skips consent for always-allowed reads', async () => {
     const requestConsent = vi.fn();
-    const createChatCompletion = vi.fn(async (params: ChatCompletionParams) => (
+    const createChatCompletion = vi.fn(async (params: AiProviderChatParams) => (
       params.messages.some((message) => message.role === 'tool')
         ? createChatResponse('done')
         : createToolCallResponse('list_categories', {})
@@ -217,7 +218,7 @@ describe('runAiChatCompletion tool consent', () => {
     expect(requestConsent).not.toHaveBeenCalled();
     expect(read.toolCalls[0].status).toBe('completed');
 
-    const writeCompletion = vi.fn(async (params: ChatCompletionParams) => (
+    const writeCompletion = vi.fn(async (params: AiProviderChatParams) => (
       params.messages.some((message) => message.role === 'tool')
         ? createChatResponse('done')
         : createToolCallResponse('create_category', { name: 'X', type: 'expense' })
@@ -231,7 +232,7 @@ describe('runAiChatCompletion tool consent', () => {
   });
 
   it('refuses disabled and unknown tools', async () => {
-    const createChatCompletion = vi.fn(async (params: ChatCompletionParams) => (
+    const createChatCompletion = vi.fn(async (params: AiProviderChatParams) => (
       params.messages.some((message) => message.role === 'tool')
         ? createChatResponse('ok')
         : createToolCallResponse('delete_transaction', { transactionId: 1 })
@@ -275,7 +276,7 @@ describe('runAiChatCompletion tool-call limit', () => {
   }
 
   it('runs the allowed rounds, then gives the model a tool-free turn to answer', async () => {
-    const createChatCompletion = vi.fn(async (params: ChatCompletionParams) => (
+    const createChatCompletion = vi.fn(async (params: AiProviderChatParams) => (
       params.tool_choice === 'none' ? createChatResponse('Net income is negative because of transfers.') : createListCategoriesResponse()
     ));
 
@@ -297,7 +298,7 @@ describe('runAiChatCompletion tool-call limit', () => {
   });
 
   it('falls back to the limit message when the model still asks for tools after the limit', async () => {
-    const createChatCompletion = vi.fn(async (_params: ChatCompletionParams) => createListCategoriesResponse());
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createListCategoriesResponse());
     const deltas: string[] = [];
 
     const result = await runAiChatCompletion({
@@ -315,7 +316,7 @@ describe('runAiChatCompletion tool-call limit', () => {
   });
 
   it('uses the default limit when none is passed', async () => {
-    const createChatCompletion = vi.fn(async (_params: ChatCompletionParams) => createListCategoriesResponse());
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createListCategoriesResponse());
 
     const result = await runAiChatCompletion({
       messages: userMessages,
@@ -325,5 +326,120 @@ describe('runAiChatCompletion tool-call limit', () => {
 
     expect(result.toolCalls).toHaveLength(DEFAULT_TOOL_CALL_LIMIT);
     expect(createChatCompletion).toHaveBeenCalledTimes(DEFAULT_TOOL_CALL_LIMIT + 1);
+  });
+});
+
+describe('runAiChatCompletion output limit and stop reasons', () => {
+  const userMessages = [{ id: 'user-1', role: 'user' as const, content: 'Sum my rides', createdAt: '2026-11-30T00:00:00.000Z' }];
+
+  function response(finishReason: string, message: Record<string, unknown>, extra: Record<string, unknown> = {}): AiProviderResponse {
+    return {
+      id: 'chatcmpl-stop',
+      object: 'chat.completion',
+      created: 0,
+      model: 'test-model',
+      choices: [{ index: 0, finish_reason: finishReason, message: { role: 'assistant', ...message } }],
+      ...extra,
+    } as unknown as AiProviderResponse;
+  }
+
+  const listCategoriesCall = { id: 'call-1', type: 'function', function: { name: 'list_categories', arguments: '{}' } };
+
+  it('sends no output cap unless one is given', async () => {
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createChatResponse('ok'));
+
+    await runAiChatCompletion({ messages: userMessages, createChatCompletion, databaseToolContext: createDatabaseToolContext() });
+    expect(createChatCompletion.mock.calls[0][0]).not.toHaveProperty('max_tokens');
+
+    await runAiChatCompletion({ messages: userMessages, createChatCompletion, databaseToolContext: createDatabaseToolContext(), maxOutputTokens: 800 });
+    expect(createChatCompletion.mock.calls[1][0].max_tokens).toBe(800);
+  });
+
+  it('does not run a tool call from a reply that was cut off at the output limit', async () => {
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) =>
+      response('length', { content: 'Let me check', tool_calls: [{ ...listCategoriesCall, function: { name: 'list_categories', arguments: '{"typ' } }] })
+    );
+
+    const result = await runAiChatCompletion({ messages: userMessages, createChatCompletion, databaseToolContext: createDatabaseToolContext() });
+
+    expect(createChatCompletion).toHaveBeenCalledTimes(1);
+    expect(result.toolCalls).toEqual([]);
+    expect(result.assistantMessage).toBe('Let me check');
+    expect(result.stopReason).toBe('length');
+  });
+
+  it('reports a declined request', async () => {
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => response('content_filter', { content: null }));
+    const result = await runAiChatCompletion({ messages: userMessages, createChatCompletion, databaseToolContext: createDatabaseToolContext() });
+
+    expect(result.stopReason).toBe('refusal');
+    expect(result.assistantMessage).toBe('');
+  });
+
+  it('leaves stopReason unset for a normal answer', async () => {
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createChatResponse('All good.'));
+    const result = await runAiChatCompletion({ messages: userMessages, createChatCompletion, databaseToolContext: createDatabaseToolContext() });
+    expect(result).not.toHaveProperty('stopReason');
+  });
+
+  it('hands the provider\'s own copy of a tool-calling turn back with the tool results', async () => {
+    const providerState = { provider: 'anthropic' as const, blocks: [{ type: 'thinking', thinking: '', signature: 'sig' }, { type: 'tool_use', id: 'call-1', name: 'list_categories', input: {} }] };
+    const createChatCompletion = vi.fn(async (params: AiProviderChatParams) => (
+      params.messages.some((message) => message.role === 'tool')
+        ? createChatResponse('You have 3 categories.')
+        : response('tool_calls', { content: null, tool_calls: [listCategoriesCall] }, { providerState })
+    ));
+
+    await runAiChatCompletion({ messages: userMessages, createChatCompletion, databaseToolContext: createDatabaseToolContext() });
+
+    const secondRequest = createChatCompletion.mock.calls[1][0].messages;
+    const assistantTurn = secondRequest.find((message) => message.role === 'assistant');
+    expect(assistantTurn).toMatchObject({ role: 'assistant', tool_calls: [listCategoriesCall] });
+    expect(assistantTurn && 'providerState' in assistantTurn ? assistantTurn.providerState : undefined).toBe(providerState);
+  });
+
+  it('streams: reports thinking, keeps the finish reason and the provider\'s copy of the turn', async () => {
+    const providerState = { provider: 'anthropic' as const, blocks: [{ type: 'tool_use', id: 'call-1', name: 'list_categories', input: {} }] };
+    const chunk = (delta: Record<string, unknown>, extra: Record<string, unknown> = {}): AiProviderChunk => ({
+      id: 'c', object: 'chat.completion.chunk', created: 0, model: 'm',
+      choices: [{ index: 0, delta, finish_reason: null, logprobs: null }],
+      ...extra,
+    } as unknown as AiProviderChunk);
+    const finishChunk = (finishReason: string, extra: Record<string, unknown> = {}): AiProviderChunk => ({
+      id: 'c', object: 'chat.completion.chunk', created: 0, model: 'm',
+      choices: [{ index: 0, delta: {}, finish_reason: finishReason, logprobs: null }],
+      ...extra,
+    } as unknown as AiProviderChunk);
+
+    const createChatCompletionStream = vi.fn(async (params: AiProviderChatParams) => {
+      const answered = params.messages.some((message) => message.role === 'tool');
+      return (async function* stream() {
+        if (!answered) {
+          yield chunk({}, { status: 'thinking' });
+          yield chunk({ tool_calls: [{ index: 0, id: 'call-1', type: 'function', function: { name: 'list_categories', arguments: '{}' } }] });
+          yield finishChunk('tool_calls', { providerState });
+        } else {
+          yield chunk({ content: 'Cut off he' });
+          yield finishChunk('length');
+        }
+      })();
+    });
+    const onAssistantThinking = vi.fn();
+
+    const result = await runAiChatCompletion({
+      messages: userMessages,
+      createChatCompletion: vi.fn(),
+      createChatCompletionStream,
+      databaseToolContext: createDatabaseToolContext(),
+      onAssistantThinking,
+    });
+
+    expect(onAssistantThinking).toHaveBeenCalledTimes(1);
+    expect(createChatCompletionStream.mock.calls[0][0]).not.toHaveProperty('max_tokens');
+    const assistantTurn = createChatCompletionStream.mock.calls[1][0].messages.find((message) => message.role === 'assistant');
+    expect(assistantTurn && 'providerState' in assistantTurn ? assistantTurn.providerState : undefined).toBe(providerState);
+    expect(result.toolCalls).toHaveLength(1);
+    expect(result.assistantMessage).toBe('Cut off he');
+    expect(result.stopReason).toBe('length');
   });
 });

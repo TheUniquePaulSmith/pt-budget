@@ -41,7 +41,6 @@ import { useAiToolsContext } from './AiToolsContext';
 import AiToolCallBadge from './AiToolCallBadge';
 
 const log = logger.child({ component: 'AiChat' });
-const CLOUD_MIN_OUTPUT_TOKENS = 2048;
 
 function createMessageId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -169,13 +168,22 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
     addClassificationSuggestions,
     addMerchantRuleSuggestions,
   } = useAiPanel();
-  const { provider, isProviderReady, isLocalProvider, providerLabel } = useAiProviderContext();
+  const { provider, isProviderReady, isLocalProvider, providerLabel, ensureCapabilities } = useAiProviderContext();
   const online = useOnlineStatus();
+
+  // A profile saved before capabilities existed learns them the first time the chat is shown.
+  useEffect(() => {
+    if (online) {
+      void ensureCapabilities();
+    }
+  }, [ensureCapabilities, online]);
   const { registry, evaluateConsent, consentManager, setToolConsent, toolCallLimit } = useAiToolsContext();
   const { showTokenUsage, maxOutputTokens } = useAiChatRuntimeSlice();
   const databaseToolContext = useAiToolExecutionSlice(writeMode);
   const [input, setInput] = useState('');
   const [running, setRunning] = useState(false);
+  // True from the moment the model starts reasoning until its first words arrive.
+  const [thinking, setThinking] = useState(false);
   const [pendingConsent, setPendingConsent] = useState<PendingConsent | null>(null);
   const [suggestionsAnchorEl, setSuggestionsAnchorEl] = useState<HTMLElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -183,8 +191,11 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const suggestionsOpen = Boolean(suggestionsAnchorEl);
 
+  // Only the model that runs in this browser is given an output cap (its
+  // preset). Every HTTP provider applies the model's own limit: reasoning
+  // counts against a cap, and a small one cuts replies off.
   const effectiveMaxOutputTokens = useMemo(
-    () => (isLocalProvider ? maxOutputTokens : Math.max(maxOutputTokens, CLOUD_MIN_OUTPUT_TOKENS)),
+    () => (isLocalProvider ? maxOutputTokens : undefined),
     [isLocalProvider, maxOutputTokens]
   );
 
@@ -291,7 +302,9 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
             return { ...message, toolCalls };
           });
         },
+        onAssistantThinking: () => setThinking(true),
         onAssistantDelta: (delta) => {
+          setThinking(false);
           updateMessage(pendingAssistantMessage.id, (message) => ({
             ...message,
             content: message.content === '...' ? delta : `${message.content}${delta}`,
@@ -319,11 +332,15 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
         }
 
         if (message.id === pendingAssistantMessage.id) {
+          // A reply that ended early with nothing written gets no "Done": the notice below it says why.
+          const fallback = result.stopReason ? '' : t('chat.done');
+          const streamed = message.content === '...' ? '' : message.content;
           return {
             ...message,
-            content: result.assistantMessage || message.content || t('chat.done'),
+            content: result.assistantMessage || streamed || fallback,
             toolCalls: result.toolCalls,
             providerLabel,
+            ...(result.stopReason ? { stopReason: result.stopReason } : {}),
             tokenUsage: {
               completionTokens: result.tokenUsage.completionTokens,
               totalTokens: result.tokenUsage.totalTokens,
@@ -346,6 +363,7 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
       }
     } finally {
       setRunning(false);
+      setThinking(false);
       abortControllerRef.current = null;
       if (pendingConsentRef.current) {
         settleConsent('deny');
@@ -443,14 +461,32 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
+                      gap: 1,
                       color: 'text.secondary',
                       height: 24,
                     }}
                   >
                     <TypingIndicatorIcon />
+                    {thinking && (
+                      <Typography variant="caption" data-testid="ai-chat-thinking">
+                        {t('chat.thinking')}
+                      </Typography>
+                    )}
                   </Box>
                 ) : message.role === 'assistant' ? (
-                  <AiMarkdownMessage content={message.content} />
+                  <>
+                    {message.content && <AiMarkdownMessage content={message.content} />}
+                    {message.stopReason && (
+                      <Alert
+                        severity="warning"
+                        variant="outlined"
+                        data-testid={`ai-chat-stop-${message.stopReason}`}
+                        sx={{ mt: message.content ? 1 : 0, py: 0, '& .MuiAlert-message': { fontSize: '0.8rem' } }}
+                      >
+                        {message.stopReason === 'length' ? t('chat.stoppedAtLimit') : t('chat.declined')}
+                      </Alert>
+                    )}
+                  </>
                 ) : (
                   <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
                     {message.content}

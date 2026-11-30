@@ -3,6 +3,7 @@
  * `ai.provider.config` app_metadata key (encrypted database). Nothing here
  * touches localStorage; the document contains API keys.
  */
+import { normalizeEffort, normalizeModelCapabilities } from './aiProviders/capabilities';
 import {
   AI_PROVIDER_DEFAULT_BASE_URLS,
   AI_PROVIDER_DEFAULT_MODELS,
@@ -75,16 +76,23 @@ export function normalizeProviderConfig(raw: unknown): AiProviderConfigDocument 
     return EMPTY_PROVIDER_CONFIG;
   }
 
-  const profiles = profilesRaw.filter(isProfile).map((profile) => ({
-    id: profile.id,
-    kind: profile.kind,
-    label: profile.label,
-    baseUrl: typeof profile.baseUrl === 'string' ? profile.baseUrl : undefined,
-    apiKey: typeof profile.apiKey === 'string' ? profile.apiKey : undefined,
-    model: profile.model,
-    isActive: profile.isActive === true,
-    ...(profile.useClientCertificate === true ? { useClientCertificate: true } : {}),
-  }));
+  // Every field is copied by name: a field that is not listed here is dropped on load.
+  const profiles = profilesRaw.filter(isProfile).map((profile): AiProviderProfile => {
+    const capabilities = normalizeModelCapabilities(profile.capabilities);
+    const effort = normalizeEffort(profile.effort);
+    return {
+      id: profile.id,
+      kind: profile.kind,
+      label: profile.label,
+      baseUrl: typeof profile.baseUrl === 'string' ? profile.baseUrl : undefined,
+      apiKey: typeof profile.apiKey === 'string' ? profile.apiKey : undefined,
+      model: profile.model,
+      isActive: profile.isActive === true,
+      ...(profile.useClientCertificate === true ? { useClientCertificate: true } : {}),
+      ...(capabilities ? { capabilities } : {}),
+      ...(effort ? { effort } : {}),
+    };
+  });
 
   // At most one active profile.
   let seenActive = false;

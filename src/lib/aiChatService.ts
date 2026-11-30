@@ -1,7 +1,5 @@
 import type {
   ChatCompletionChunk,
-  ChatCompletionMessage,
-  ChatCompletionParams,
   ChatCompletionResponse,
   ChatCompletionTool,
   ChatCompletionToolCall,
@@ -15,16 +13,23 @@ import {
 import { executeRegistryToolCall } from '@/lib/aiTools/executeTool';
 import { DEFAULT_TOOL_CALL_LIMIT } from '@/lib/aiTools/toolCallLimit';
 import { createDefaultToolRegistry, type AiToolRegistry } from '@/lib/aiTools/toolRegistry';
+import type {
+  AiProviderChatParams,
+  AiProviderChunk,
+  AiProviderMessage,
+  AiProviderResponse,
+  AiProviderTurnState,
+} from '@/lib/aiProviders/types';
 import { logger } from '@/lib/logging';
 import type {
   AiChatMessage,
   AiChatRunResult,
+  AiChatStopReason,
   AiChatTokenUsage,
   AiToolCallRecord,
   MerchantRuleSuggestion,
   TransactionClassificationSuggestion,
 } from '@/types/ai';
-import { AI_OUTPUT_LIMIT_PRESETS } from '@/types/ai';
 import type { AiConsentDecision, AiConsentRequest, AiConsentVerdict, AiResolvedTool } from '@/types/aiTools';
 
 const log = logger.child({ component: 'AiChatService' });
@@ -104,8 +109,8 @@ export function buildLocalePromptSection(locale?: AiChatLocale): string {
 
 export interface RunAiChatOptions {
   messages: AiChatMessage[];
-  createChatCompletion: (params: ChatCompletionParams) => Promise<ChatCompletionResponse>;
-  createChatCompletionStream?: (params: ChatCompletionParams) => Promise<AsyncIterable<ChatCompletionChunk>>;
+  createChatCompletion: (params: AiProviderChatParams) => Promise<AiProviderResponse>;
+  createChatCompletionStream?: (params: AiProviderChatParams) => Promise<AsyncIterable<AiProviderChunk>>;
   databaseToolContext: AiDatabaseToolContext;
   /**
    * The user's language and the household's default currency; appended to
@@ -127,8 +132,14 @@ export interface RunAiChatOptions {
   abortSignal?: AbortSignal;
   /** Rounds of tool calls allowed before the model must answer; defaults to the Tools tab default. */
   maxToolRounds?: number;
+  /**
+   * Output cap sent with each request. Only the in-browser model needs one;
+   * left out, the provider applies the model's own limit.
+   */
   maxOutputTokens?: number;
   onAssistantDelta?: (delta: string) => void;
+  /** Called when the model starts reasoning before it writes anything. */
+  onAssistantThinking?: () => void;
 }
 
 function defaultEvaluateConsent(tool: AiResolvedTool): AiConsentVerdict {
@@ -215,7 +226,7 @@ async function buildSystemPrompt(databaseToolContext: AiDatabaseToolContext, loc
   }
 }
 
-function toWllamaMessages(messages: AiChatMessage[], systemPrompt: string): ChatCompletionMessage[] {
+function toWllamaMessages(messages: AiChatMessage[], systemPrompt: string): AiProviderMessage[] {
   return [
     { role: 'system', content: systemPrompt },
     ...messages
@@ -269,9 +280,13 @@ interface StreamedToolCallPart {
   arguments: string;
 }
 
+type FinishReason = ChatCompletionChunk['choices'][number]['finish_reason'];
+
 interface StreamedAssistantTurn {
   content: string;
   toolCalls: ChatCompletionToolCall[];
+  finishReason: FinishReason;
+  providerState?: AiProviderTurnState;
 }
 
 function toToolCalls(toolCallParts: Map<number, StreamedToolCallPart>): ChatCompletionToolCall[] {
@@ -293,21 +308,25 @@ async function streamAssistantTurn({
   createChatCompletionStream,
   abortSignal,
   onAssistantDelta,
+  onAssistantThinking,
   tokenUsage,
   maxOutputTokens,
   tools,
   toolChoice,
 }: {
-  conversation: ChatCompletionMessage[];
-  createChatCompletionStream: (params: ChatCompletionParams) => Promise<AsyncIterable<ChatCompletionChunk>>;
+  conversation: AiProviderMessage[];
+  createChatCompletionStream: (params: AiProviderChatParams) => Promise<AsyncIterable<AiProviderChunk>>;
   abortSignal?: AbortSignal;
   onAssistantDelta?: (delta: string) => void;
+  onAssistantThinking?: () => void;
   tokenUsage: Required<AiChatTokenUsage>;
-  maxOutputTokens: number;
+  maxOutputTokens?: number;
   tools: ChatCompletionTool[];
   toolChoice: 'auto' | 'none';
 }): Promise<StreamedAssistantTurn> {
   let content = '';
+  let finishReason: FinishReason = null;
+  let providerState: AiProviderTurnState | undefined;
   const toolCallParts = new Map<number, StreamedToolCallPart>();
   const turnUsage: Required<AiChatTokenUsage> = {
     promptTokens: 0,
@@ -319,13 +338,20 @@ async function streamAssistantTurn({
     tools,
     tool_choice: toolChoice,
     temperature: 0.2,
-    max_tokens: maxOutputTokens,
+    ...(maxOutputTokens ? { max_tokens: maxOutputTokens } : {}),
     timings_per_token: true,
     abortSignal,
   });
 
   for await (const chunk of stream) {
     addChunkUsage(turnUsage, chunk);
+    if (chunk.status === 'thinking') {
+      onAssistantThinking?.();
+    }
+    if (chunk.providerState) {
+      providerState = chunk.providerState;
+    }
+    finishReason = chunk.choices[0]?.finish_reason ?? finishReason;
     const delta = chunk.choices[0]?.delta;
     const contentDelta = delta?.content ?? '';
 
@@ -354,7 +380,20 @@ async function streamAssistantTurn({
   return {
     content,
     toolCalls: toToolCalls(toolCallParts),
+    finishReason,
+    providerState,
   };
+}
+
+/** Why a reply ended early, when it did: the output limit, or the model declining. */
+function toStopReason(finishReason: FinishReason): AiChatStopReason | undefined {
+  if (finishReason === 'length') {
+    return 'length';
+  }
+  if (finishReason === 'content_filter') {
+    return 'refusal';
+  }
+  return undefined;
 }
 
 interface ToolCallHandlingOptions {
@@ -434,6 +473,8 @@ export async function handleToolCall(
 interface AssistantTurn {
   content: string;
   toolCalls: ChatCompletionToolCall[];
+  finishReason: FinishReason;
+  providerState?: AiProviderTurnState;
   missingResponse?: boolean;
 }
 
@@ -449,8 +490,9 @@ export async function runAiChatCompletion({
   onToolCallUpdate,
   abortSignal,
   maxToolRounds = DEFAULT_TOOL_CALL_LIMIT,
-  maxOutputTokens = AI_OUTPUT_LIMIT_PRESETS.medium.tokens,
+  maxOutputTokens,
   onAssistantDelta,
+  onAssistantThinking,
 }: RunAiChatOptions): Promise<AiChatRunResult> {
   const systemPrompt = await buildSystemPrompt(databaseToolContext, locale);
   const conversation = toWllamaMessages(messages, systemPrompt);
@@ -464,12 +506,13 @@ export async function runAiChatCompletion({
     totalTokens: 0,
   };
 
-  const finish = (assistantMessage: string): AiChatRunResult => ({
+  const finish = (assistantMessage: string, stopReason?: AiChatStopReason): AiChatRunResult => ({
     assistantMessage,
     toolCalls,
     classificationSuggestions,
     merchantRuleSuggestions,
     tokenUsage,
+    ...(stopReason ? { stopReason } : {}),
   });
 
   const nextAssistantTurn = async (toolChoice: 'auto' | 'none'): Promise<AssistantTurn> => {
@@ -479,6 +522,7 @@ export async function runAiChatCompletion({
         createChatCompletionStream,
         abortSignal,
         onAssistantDelta,
+        onAssistantThinking,
         tokenUsage,
         maxOutputTokens,
         tools,
@@ -491,18 +535,20 @@ export async function runAiChatCompletion({
       tools,
       tool_choice: toolChoice,
       temperature: 0.2,
-      max_tokens: maxOutputTokens,
+      ...(maxOutputTokens ? { max_tokens: maxOutputTokens } : {}),
       abortSignal,
     });
     addResponseUsage(tokenUsage, response);
 
     const assistantMessage = response.choices[0]?.message;
     if (!assistantMessage) {
-      return { content: '', toolCalls: [], missingResponse: true };
+      return { content: '', toolCalls: [], finishReason: null, missingResponse: true };
     }
     return {
       content: assistantMessage.content ?? '',
       toolCalls: assistantMessage.tool_calls ?? [],
+      finishReason: response.choices[0]?.finish_reason ?? null,
+      providerState: response.providerState,
     };
   };
 
@@ -520,8 +566,19 @@ export async function runAiChatCompletion({
       return finish('The model did not return a response.');
     }
 
-    if (assistantTurn.toolCalls.length === 0) {
-      return finish(assistantTurn.content);
+    const stopReason = toStopReason(assistantTurn.finishReason);
+
+    // A reply that hit the output limit may end in the middle of a tool
+    // call's arguments. Such a call is never run: its arguments are not what
+    // the model meant to send.
+    if (assistantTurn.toolCalls.length === 0 || stopReason === 'length') {
+      if (stopReason === 'length' && assistantTurn.toolCalls.length > 0) {
+        log.warn('Reply hit the output limit inside a tool call; the call was not run', {
+          operation: 'runAiChatCompletion',
+          tools: assistantTurn.toolCalls.map((toolCall) => toolCall.function.name),
+        });
+      }
+      return finish(assistantTurn.content, stopReason);
     }
 
     if (mustAnswer) {
@@ -534,6 +591,9 @@ export async function runAiChatCompletion({
       role: 'assistant',
       content: assistantTurn.content || null,
       tool_calls: assistantTurn.toolCalls,
+      // The provider's own copy of the turn (its reasoning included) goes back
+      // unchanged with the tool results.
+      ...(assistantTurn.providerState ? { providerState: assistantTurn.providerState } : {}),
     });
 
     for (const toolCall of assistantTurn.toolCalls) {

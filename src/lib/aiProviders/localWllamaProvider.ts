@@ -4,7 +4,7 @@ import type {
   ChatCompletionResponse,
 } from '@wllama/wllama/esm';
 
-import type { AiProvider, AiProviderTestResult } from './types';
+import { toTextOnlyParams, type AiProvider, type AiProviderTestResult } from './types';
 
 export const LOCAL_PROVIDER_ID = 'local';
 export const LOCAL_PROVIDER_LABEL = 'Local AI';
@@ -23,8 +23,9 @@ export function createLocalWllamaProvider(runtime: LocalWllamaRuntime): AiProvid
     kind: 'local',
     label: LOCAL_PROVIDER_LABEL,
     model: runtime.modelName ?? '',
-    createChatCompletion: runtime.createChatCompletion,
-    createChatCompletionStream: runtime.createChatCompletionStream,
+    // The in-browser model takes text only: files become a line naming them.
+    createChatCompletion: (params) => runtime.createChatCompletion(toTextOnlyParams(params)),
+    createChatCompletionStream: (params) => runtime.createChatCompletionStream(toTextOnlyParams(params)),
     async testConnection(): Promise<AiProviderTestResult> {
       if (runtime.isModelLoaded) {
         return { ok: true, message: `Model loaded${runtime.modelName ? ` (${runtime.modelName})` : ''}` };

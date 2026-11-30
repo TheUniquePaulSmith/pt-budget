@@ -19,6 +19,7 @@ import {
   Divider,
   FormControl,
   FormControlLabel,
+  FormHelperText,
   IconButton,
   InputAdornment,
   InputLabel,
@@ -60,6 +61,15 @@ import {
   type AiProviderProfile,
   type AiProviderTestResult,
 } from '@/lib/aiProviders';
+import {
+  isEffortLevel,
+  offeredEffortLevels,
+  resolveModelCapabilities,
+  toDetectedCapabilities,
+  toManualCapabilities,
+  type AiDetectedModelCapabilities,
+  type AiModelCapabilities,
+} from '@/lib/aiProviders/capabilities';
 import AiModelSelector from './AiModelSelector';
 import { useAiProviderContext } from './AiProviderContext';
 
@@ -123,6 +133,8 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
   const [testResult, setTestResult] = useState<AiProviderTestResult | null>(null);
   const [models, setModels] = useState<string[]>([]);
   const [modelLabels, setModelLabels] = useState<Record<string, string>>({});
+  // What the endpoint reported per model, from the last test. `null` until a test has answered.
+  const [modelCapabilities, setModelCapabilities] = useState<Record<string, AiDetectedModelCapabilities> | null>(null);
   // Opening the model list loads it once per endpoint and key; a failure is not retried on every open.
   const [discoveryAttempted, setDiscoveryAttempted] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(Boolean(initial.useClientCertificate));
@@ -135,9 +147,33 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
   const testValidation = validateProfile(profile, { requireModel: false });
   const showErrors = touched;
   const showPresets = isLocal || profile.kind === 'openai_compatible';
+  // Capabilities belong to one model: a profile whose model was changed has none until they are set again.
+  const capabilities = resolveModelCapabilities(profile);
+  const capabilitiesDetected = capabilities?.source === 'detected';
+  const effortLevels = offeredEffortLevels(profile.kind, capabilities);
+  const effort = profile.effort && effortLevels.includes(profile.effort) ? profile.effort : '';
+  const hasModel = profile.model.trim() !== '';
+
+  /** The capabilities to keep when the model becomes `model`: what the endpoint reported for it, else none. */
+  const capabilitiesForModel = (
+    model: string,
+    reported: Record<string, AiDetectedModelCapabilities> | null
+  ): AiModelCapabilities | undefined => {
+    const detected = reported?.[model.trim()];
+    return detected ? toDetectedCapabilities(model, detected) : undefined;
+  };
 
   const update = (patch: Partial<AiProviderProfile>) => {
-    setProfile((current) => ({ ...current, ...patch }));
+    setProfile((current) => {
+      const next = { ...current, ...patch };
+      if ('baseUrl' in patch && patch.baseUrl !== current.baseUrl) {
+        // Another endpoint: what the old one reported no longer applies.
+        next.capabilities = undefined;
+      } else if ('model' in patch && (patch.model ?? '').trim() !== current.model.trim()) {
+        next.capabilities = capabilitiesForModel(patch.model ?? '', modelCapabilities);
+      }
+      return next;
+    });
     setTestResult(null);
     if ('baseUrl' in patch || 'apiKey' in patch || 'useClientCertificate' in patch) {
       // The list belongs to the endpoint it was fetched from.
@@ -148,6 +184,7 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
   const clearModels = () => {
     setModels([]);
     setModelLabels({});
+    setModelCapabilities(null);
     setDiscoveryAttempted(false);
   };
 
@@ -159,9 +196,21 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
       baseUrl: AI_PROVIDER_DEFAULT_BASE_URLS[kind],
       model: current.model && current.kind === kind ? current.model : defaults.model,
       label: current.label && current.label !== kindLabel(current.kind) ? current.label : defaults.label,
+      capabilities: undefined,
+      effort: undefined,
     }));
     setTestResult(null);
     clearModels();
+  };
+
+  const setManualCapability = (key: 'images' | 'pdf', value: boolean) => {
+    update({
+      capabilities: toManualCapabilities(profile.model, {
+        images: capabilities?.images ?? false,
+        pdf: capabilities?.pdf ?? false,
+        [key]: value,
+      }),
+    });
   };
 
   const runTest = async () => {
@@ -176,10 +225,16 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
       setTestResult(result);
       setModels(result.models ?? []);
       setModelLabels(result.modelLabels ?? {});
+      const reported = result.modelCapabilities ?? null;
+      setModelCapabilities(reported);
       const [firstModel] = result.models ?? [];
-      if (result.ok && firstModel) {
-        setProfile((current) => (current.model.trim() ? current : { ...current, model: firstModel }));
-      }
+      setProfile((current) => {
+        const model = current.model.trim() || (result.ok && firstModel ? firstModel : '');
+        const detected = capabilitiesForModel(model, reported);
+        // What the endpoint reports wins; without a report the user's own switches stay.
+        const kept = model === current.model.trim() ? current.capabilities : undefined;
+        return { ...current, model: model || current.model, capabilities: detected ?? kept };
+      });
     } finally {
       setTesting(false);
     }
@@ -199,6 +254,9 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
         model: profile.model.trim(),
         baseUrl: profile.baseUrl?.trim(),
         useClientCertificate: profile.useClientCertificate || undefined,
+        // Stale capabilities and an effort level the model does not offer are not saved.
+        capabilities: capabilities ?? undefined,
+        effort: effort || undefined,
       });
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : t('providerSetup.saveFailed'));
@@ -349,6 +407,79 @@ function ProfileForm({ initial, variant, onCancel, onSave, onTest }: ProfileForm
         )}
       />
 
+      {effortLevels.length > 0 ? (
+        <FormControl size="small" fullWidth>
+          <InputLabel id="ai-provider-effort-label" shrink>{t('providerSetup.effort')}</InputLabel>
+          <Select
+            labelId="ai-provider-effort-label"
+            label={t('providerSetup.effort')}
+            value={effort}
+            displayEmpty
+            notched
+            onChange={(event) => update({ effort: isEffortLevel(event.target.value) ? event.target.value : undefined })}
+            inputProps={{ 'data-testid': 'ai-provider-effort' }}
+          >
+            <MenuItem value="">{t('providerSetup.effortDefault')}</MenuItem>
+            {effortLevels.map((level) => (
+              <MenuItem key={level} value={level} data-testid={`ai-provider-effort-option-${level}`}>
+                {t(`providerSetup.effortLevel.${level}`)}
+              </MenuItem>
+            ))}
+          </Select>
+          <FormHelperText>{t('providerSetup.effortHelp')}</FormHelperText>
+        </FormControl>
+      ) : (
+        <Typography variant="caption" color="text.secondary" data-testid="ai-provider-effort-unavailable">
+          {t('providerSetup.effortUnavailable')}
+        </Typography>
+      )}
+
+      <Box data-testid="ai-provider-capabilities" data-source={capabilities?.source ?? 'none'}>
+        <Typography variant="subtitle2" fontWeight={600}>
+          {t('providerSetup.readsTitle')}
+        </Typography>
+        <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+          <FormControlLabel
+            control={(
+              <Switch
+                size="small"
+                checked={capabilities?.images ?? false}
+                disabled={capabilitiesDetected || !hasModel}
+                onChange={(event) => setManualCapability('images', event.target.checked)}
+                inputProps={{ 'data-testid': 'ai-provider-reads-images' } as React.InputHTMLAttributes<HTMLInputElement>}
+              />
+            )}
+            label={t('providerSetup.readsImages')}
+          />
+          <FormControlLabel
+            control={(
+              <Switch
+                size="small"
+                checked={capabilities?.pdf ?? false}
+                disabled={capabilitiesDetected || !hasModel}
+                onChange={(event) => setManualCapability('pdf', event.target.checked)}
+                inputProps={{ 'data-testid': 'ai-provider-reads-pdf' } as React.InputHTMLAttributes<HTMLInputElement>}
+              />
+            )}
+            label={t('providerSetup.readsPdf')}
+          />
+          {profile.kind === 'anthropic' && (
+            <Button size="small" onClick={() => void runTest()} disabled={testing || saving} data-testid="ai-provider-detect">
+              {t('providerSetup.detectAgain')}
+            </Button>
+          )}
+        </Stack>
+        <Typography variant="caption" color="text.secondary" component="p">
+          {!hasModel
+            ? t('providerSetup.readsNeedModel')
+            : capabilitiesDetected
+              ? t('providerSetup.readsDetected')
+              : profile.kind === 'anthropic'
+                ? t('providerSetup.readsNotReported')
+                : t('providerSetup.readsManual')}
+        </Typography>
+      </Box>
+
       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
         <Button size="small" variant="outlined" onClick={() => void runTest()} disabled={testing || saving} data-testid="ai-provider-test">
           {t('providerSetup.testConnection')}
@@ -466,6 +597,9 @@ function ProfileManager({ scope, title, description, showBrowserModelRow = false
       isLocal ? profile.baseUrl || AI_PROVIDER_DEFAULT_BASE_URLS.local_endpoint : kindLabel(profile.kind),
       profile.model || t('providerSetup.noModel'),
     ];
+    if (profile.effort) {
+      parts.push(t('providerSetup.effortSummary', { level: t(`providerSetup.effortLevel.${profile.effort}`) }));
+    }
     if (isLocal && profile.useClientCertificate) {
       parts.push(t('providerSetup.clientCertificate'));
     }

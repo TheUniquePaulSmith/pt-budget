@@ -259,12 +259,29 @@
     "company": "取引先：{{name}}",
     "project": "プロジェクト #{{id}}",
     "trip": "旅行 #{{id}}",
-    "noValues": "分類の値が提案されていません",
     "applyFailed": "分類の適用に失敗しました",
     "title": "分類の確認",
     "staged": "{{count}} 件保留中",
-    "transactionLabel": "#{{id}} {{description}}",
-    "applySelected": "選択項目を適用"
+    "readyTitle": "適用可能",
+    "needsChoiceTitle": "選択が必要",
+    "transactionCount_other": "{{count}} 件の取引",
+    "applyCount_other": "{{count}} 件の取引を適用",
+    "noMatch": "一致するものが見つかりません。カテゴリまたは取引先を選ぶか、AI にこの取引先の名前を付けてもらってください。",
+    "newCategory": "新しいカテゴリ",
+    "categoryLabel": "カテゴリ",
+    "companyLabel": "取引先",
+    "change": "変更",
+    "doneEditing": "完了",
+    "showTransactions": "取引を表示",
+    "hideTransactions": "取引を非表示",
+    "selectGroup": "{{name}} を選択",
+    "source": {
+      "history_other": "この取引先の過去の取引 {{count}} 件と同じ",
+      "merchantRule": "取引先ルールによる",
+      "catalog": "説明に名前が見つかりました",
+      "model": "AI の提案",
+      "modelWithReason": "AI の提案: {{reason}}"
+    }
   },
   "merchantRuleReview": {
     "merchant": "取引先：{{name}}",

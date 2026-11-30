@@ -199,6 +199,7 @@ export default function AiPanelContent({ onClose }: AiPanelContentProps) {
           onWriteModeChange={panel.setWriteMode}
           classificationSuggestions={panel.classificationSuggestions}
           onClearClassifications={panel.clearClassificationSuggestions}
+          onRemoveClassifications={panel.removeClassificationSuggestions}
           merchantRuleSuggestions={panel.merchantRuleSuggestions}
           onClearMerchantRuleSuggestions={panel.clearMerchantRuleSuggestions}
         />

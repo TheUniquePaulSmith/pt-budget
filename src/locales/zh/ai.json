@@ -259,12 +259,29 @@
     "company": "商家：{{name}}",
     "project": "项目 #{{id}}",
     "trip": "旅行 #{{id}}",
-    "noValues": "未提议任何分类值",
     "applyFailed": "应用分类失败",
     "title": "分类审核",
     "staged": "{{count}}项待处理",
-    "transactionLabel": "#{{id}} {{description}}",
-    "applySelected": "应用所选"
+    "readyTitle": "可直接应用",
+    "needsChoiceTitle": "需要你来选择",
+    "transactionCount_other": "{{count}} 笔交易",
+    "applyCount_other": "应用 {{count}} 笔交易",
+    "noMatch": "未找到匹配项。请选择分类或商家，或让 AI 为这个商家命名。",
+    "newCategory": "新分类",
+    "categoryLabel": "分类",
+    "companyLabel": "商家",
+    "change": "更改",
+    "doneEditing": "完成",
+    "showTransactions": "显示交易",
+    "hideTransactions": "隐藏交易",
+    "selectGroup": "选择 {{name}}",
+    "source": {
+      "history_other": "与此商家之前的 {{count}} 笔交易相同",
+      "merchantRule": "来自商家规则",
+      "catalog": "在描述中找到名称",
+      "model": "AI 建议",
+      "modelWithReason": "AI 建议：{{reason}}"
+    }
   },
   "merchantRuleReview": {
     "merchant": "商家：{{name}}",

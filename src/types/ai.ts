@@ -172,6 +172,13 @@ export interface MerchantRuleSuggestion {
   average_amount?: number;
 }
 
+/**
+ * Where a staged classification came from, strongest first: the user's own
+ * earlier classifications of the same merchant, a merchant rule, a catalog
+ * name found in the description, or the model's judgement.
+ */
+export type ClassificationSuggestionSource = 'history' | 'merchantRule' | 'catalog' | 'model';
+
 export interface TransactionClassificationSuggestion {
   transactionId: number;
   categoryId?: number | null;
@@ -182,8 +189,17 @@ export interface TransactionClassificationSuggestion {
   projectId?: number | null;
   tripId?: number | null;
   confidence?: number;
+  /** Free text from the model; the app's own matches are explained by `source`. */
   reason?: string;
-  transaction?: Pick<Transaction, 'id' | 'date' | 'amount' | 'description' | 'category_name' | 'company_name' | 'project_name' | 'trip_name'>;
+  /** Unset when nothing matched: the row waits for the model's or the user's choice. */
+  source?: ClassificationSuggestionSource;
+  /** For `history`: how many earlier transactions of this merchant back the proposal. */
+  evidenceCount?: number;
+  /** normalizeDescription() of the description; rows of one merchant share it. */
+  merchantKey?: string;
+  transaction?: Pick<Transaction, 'id' | 'date' | 'amount' | 'description' | 'category_name' | 'company_name' | 'project_name' | 'trip_name' | 'account_currency'> & {
+    type?: Transaction['type'];
+  };
 }
 
 export interface ApplyTransactionClassificationInput {

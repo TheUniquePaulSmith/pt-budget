@@ -13,7 +13,7 @@ import { Settings as SettingsIcon } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 
 import { useAiPanel } from '@/components/ai/AiPanelProvider';
-import AppLogo from '@/components/common/AppLogo';
+import AppLogoToggle from '@/components/common/AppLogoToggle';
 import ManageData from '@/components/data-management/ManageData';
 import DatabaseStatusBar from '@/components/common/StatusBar/DatabaseStatusBar';
 import AddTransaction from '@/components/transactions/AddTransaction';
@@ -163,7 +163,7 @@ export default function AppShell() {
             >
               <Toolbar variant="dense" sx={{ minHeight: APP_BAR_HEIGHT, px: { xs: 1.5, md: 2 } }}>
                 {/* Phones have no rail, so the logo lives in the app bar instead. */}
-                {isMobile && <AppLogo scale={2} style={{ marginRight: 12 }} />}
+                {isMobile && <AppLogoToggle scale={2} style={{ marginRight: 12 }} />}
                 {/* Not a heading: pages own their own h1/h4 and the e2e suite asserts on those. */}
                 <Typography
                   variant="subtitle1"

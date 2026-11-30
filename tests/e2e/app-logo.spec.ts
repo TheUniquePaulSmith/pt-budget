@@ -23,19 +23,37 @@ test('welcome screen shows the animated logo', async ({ page }) => {
 test('the sidebar rail and the phone app bar both carry the logo', async ({ page }) => {
   await bootstrapDatabase(page, { loadSampleData: false });
 
+  // The shell's logo holds still until clicked, and each click toggles it.
   const rail = page.getByTestId('sidebar-rail');
-  await expect(rail.getByTestId('app-logo')).toBeVisible();
-  await expect(rail.getByTestId('app-logo')).toHaveAttribute('data-animated', 'true');
+  const railLogo = rail.getByTestId('app-logo');
+  const railToggle = rail.getByRole('button', { name: 'Animate logo' });
+  await expect(railLogo).toBeVisible();
+  await expect(railLogo).toHaveAttribute('data-animated', 'false');
+  await expect(railLogo.locator('animate')).toHaveCount(0);
+
+  await railToggle.click();
+  await expect(railToggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(railLogo).toHaveAttribute('data-animated', 'true');
+  await expect(railLogo.locator('animate')).toHaveCount(3);
+
+  await railToggle.click();
+  await expect(railLogo).toHaveAttribute('data-animated', 'false');
+  await railToggle.click();
 
   // The collapsed rail has no room for it; the toggle stays reachable.
   await page.getByTestId('sidebar-toggle').click();
   await expect(rail).toHaveAttribute('data-expanded', 'false');
   await expect(rail.getByTestId('app-logo')).toHaveCount(0);
 
-  // No rail on phones: the logo moves into the app bar, beside the page title.
+  // No rail on phones: the logo moves into the app bar, beside the page title,
+  // and keeps the animation the user turned on in the rail.
   await page.setViewportSize(MOBILE_VIEWPORT);
   await expect(rail).toHaveCount(0);
   const appBarLogo = page.getByTestId('app-logo');
   await expect(appBarLogo).toBeVisible();
+  await expect(appBarLogo).toHaveAttribute('data-animated', 'true');
   await expect(page.getByTestId('app-bar-title')).toHaveText('Dashboard');
+
+  await page.getByRole('button', { name: 'Animate logo' }).click();
+  await expect(appBarLogo).toHaveAttribute('data-animated', 'false');
 });

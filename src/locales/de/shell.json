@@ -27,6 +27,9 @@
     "collapse": "Seitenleiste einklappen",
     "expand": "Seitenleiste ausklappen"
   },
+  "logo": {
+    "animate": "Logo animieren"
+  },
   "pageFallback": {
     "loading": "Seite wird geladen"
   },

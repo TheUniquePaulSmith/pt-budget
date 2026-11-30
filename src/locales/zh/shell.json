@@ -27,6 +27,9 @@
     "collapse": "收起侧边栏",
     "expand": "展开侧边栏"
   },
+  "logo": {
+    "animate": "动画徽标"
+  },
   "pageFallback": {
     "loading": "正在加载页面"
   },

@@ -2106,6 +2106,14 @@ export class DatabaseService {
       if (type !== 'transfer' && rows[0].transfer_group_id) {
         await this.workerService.query(CLASSIFICATION_QUERIES.CLEAR_TRANSFER_GROUP, [rows[0].transfer_group_id]);
       }
+      // As in updateTransaction: a trip row that becomes an expense gets the
+      // trip's default business part, and one that stops being one loses it.
+      const tripId = rows[0].trip_id == null ? null : Number(rows[0].trip_id);
+      if (tripId !== null && type !== rows[0].type) {
+        await this.tripExpenses.syncAfterLabelChange([
+          { transactionId: id, previousTripId: tripId, nextTripId: tripId, typeChanged: true },
+        ]);
+      }
     } catch (error) {
       log.error('Failed to set transaction type', { operation: 'setTransactionType', error });
       throw error;

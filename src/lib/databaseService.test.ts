@@ -2779,6 +2779,21 @@ describe('DatabaseService transfer pairing hooks', () => {
     expect(TRANSACTION_QUERIES.SET_TYPE).toContain("type_source = 'manual'");
   });
 
+  it('gives a trip row re-typed by hand its business default, and drops it when the row stops being an expense', async () => {
+    const toExpense = stub({ ...pairedRow, trip_id: 4 });
+    await new DatabaseService(createWorkerTransportStub({ query: toExpense })).setTransactionType(31, 'expense');
+    expect(toExpense).toHaveBeenCalledWith(TRIP_EXPENSE_QUERIES.INSERT_DEFAULT_BUSINESS, [31]);
+    expect(toExpense).toHaveBeenCalledWith(TRIP_EXPENSE_QUERIES.PRUNE);
+
+    const toTransfer = stub({ ...pairedRow, type: 'expense', trip_id: 4 });
+    await new DatabaseService(createWorkerTransportStub({ query: toTransfer })).setTransactionType(31, 'transfer');
+    expect(toTransfer).toHaveBeenCalledWith(TRIP_EXPENSE_QUERIES.PRUNE);
+
+    const offTrip = stub();
+    await new DatabaseService(createWorkerTransportStub({ query: offTrip })).setTransactionType(31, 'expense');
+    expect(offTrip).not.toHaveBeenCalledWith(TRIP_EXPENSE_QUERIES.PRUNE);
+  });
+
   it('keeps the pairing when the type stays transfer', async () => {
     const querySpy = stub({ ...pairedRow, type: 'expense', type_source: 'sign' });
     const service = new DatabaseService(createWorkerTransportStub({ query: querySpy }));

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -42,6 +42,7 @@ import TransactionRowActionsMenu, {
 } from '@/components/transactions/TransactionRowActionsMenu';
 import { useTransactionQuickActionsSlice, useTripDetailSlice } from '@/contexts/useDatabaseSlices';
 import { useFormatters } from '@/contexts/useFormatters';
+import { logger } from '@/lib/logging';
 import { fullBusinessAmount } from '@/lib/tripInsights';
 import type { Transaction, Trip } from '@/types/database';
 import type { TripInsightRow, TripReimbursementStatus } from '@/types/tripExpenses';
@@ -51,6 +52,8 @@ import AddTripTransactionsDialog from './AddTripTransactionsDialog';
 import TripCandidatesTable from './TripCandidatesTable';
 import TripSplitDialog from './TripSplitDialog';
 import { reimbursementStatusColor, tripExpenseErrorKey } from './tripExpensePresentation';
+
+const log = logger.child({ component: 'TripTransactionsTab' });
 
 const EMPTY_SELECTION: GridRowSelectionModel = { type: 'include', ids: new Set() };
 
@@ -132,13 +135,17 @@ export default function TripTransactionsTab({ trip, rows }: TripTransactionsTabP
   const remove = (ids: number[]) => run(() => assignTransactionsToTrip(ids, null));
 
   // The row menu is the Transactions page's, so it works on the full row: read it when the menu opens.
+  // Only the latest request opens it, so two quick right-clicks cannot show the first row at the second's place.
+  const rowMenuRequest = useRef(0);
   const openRowMenu = useCallback(
     async (transactionId: number, anchor: Omit<RowMenuState, 'transaction'>) => {
+      const request = ++rowMenuRequest.current;
       try {
         const transaction = await getTransactionById(transactionId);
-        if (transaction) setRowMenu({ ...anchor, transaction });
-      } catch {
-        setError(t('errors.loadFailed'));
+        if (transaction && request === rowMenuRequest.current) setRowMenu({ ...anchor, transaction });
+      } catch (err) {
+        log.error('Failed to load the row for its menu', { operation: 'openRowMenu', transactionId, error: err });
+        if (request === rowMenuRequest.current) setError(t('errors.loadFailed'));
       }
     },
     [getTransactionById, t]

@@ -173,12 +173,46 @@ describe('createAnthropicProvider', () => {
     expect(response.choices[0].message.content).toBe('Done');
   });
 
-  it('testConnection checks the configured model and explains network failures', async () => {
-    const okFetch = vi.fn(async () => new Response(JSON.stringify({ id: 'claude-sonnet-5-5' }), { status: 200 }));
-    const okProvider = createAnthropicProvider(profile, { fetchImpl: okFetch as unknown as typeof fetch });
-    const okResult = await okProvider.testConnection();
-    expect((okFetch.mock.calls[0] as unknown as [string])[0]).toBe('https://api.anthropic.com/v1/models/claude-sonnet-5-5');
-    expect(okResult.ok).toBe(true);
+  it('testConnection lists the models the key can use, with display names, following pagination', async () => {
+    const pages = [
+      { data: [{ id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5' }, { id: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5' }], has_more: true, last_id: 'claude-sonnet-5-5' },
+      { data: [{ id: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5' }, { id: 'claude-opus-5-5' }], has_more: false, last_id: 'claude-haiku-5-5' },
+    ];
+    const listFetch = vi.fn(async () => new Response(JSON.stringify(pages.shift()), { status: 200 }));
+    const provider = createAnthropicProvider({ ...profile, model: 'claude-sonnet-5-5' }, { fetchImpl: listFetch as unknown as typeof fetch });
+    const result = await provider.testConnection();
+
+    const urls = (listFetch.mock.calls as unknown as Array<[string, RequestInit]>).map(([url]) => url);
+    expect(urls).toEqual([
+      'https://api.anthropic.com/v1/models?limit=1000',
+      'https://api.anthropic.com/v1/models?limit=1000&after_id=claude-sonnet-5-5',
+    ]);
+    const headers = (listFetch.mock.calls[0] as unknown as [string, RequestInit])[1].headers as Record<string, string>;
+    expect(headers['x-api-key']).toBe('sk-ant-test');
+    expect(result).toMatchObject({
+      ok: true,
+      message: 'Connected (claude-sonnet-5-5)',
+      models: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
+      modelLabels: { 'claude-opus-5-5': 'Claude Opus 5.5', 'claude-haiku-5-5': 'Claude Haiku 5.5' },
+    });
+  });
+
+  it('testConnection fails for a model the list does not include and passes without a model', async () => {
+    const list = () => new Response(JSON.stringify({ data: [{ id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5' }], has_more: false }), { status: 200 });
+    const missing = await createAnthropicProvider({ ...profile, model: 'claude-typo' }, { fetchImpl: vi.fn(async () => list()) as unknown as typeof fetch }).testConnection();
+    expect(missing).toMatchObject({ ok: false, message: 'Model "claude-typo" was not found', models: ['claude-opus-5-5'] });
+
+    const blank = await createAnthropicProvider(profile, { fetchImpl: vi.fn(async () => list()) as unknown as typeof fetch }).testConnection();
+    expect(blank).toMatchObject({ ok: true, models: ['claude-opus-5-5'] });
+
+    const unauthorized = await createAnthropicProvider({ ...profile, model: 'claude-sonnet-5-5' }, {
+      fetchImpl: vi.fn(async () => new Response('{"error":{"message":"invalid x-api-key"}}', { status: 401 })) as unknown as typeof fetch,
+    }).testConnection();
+    expect(unauthorized.ok).toBe(false);
+    expect(unauthorized.models).toBeUndefined();
+  });
+
+  it('testConnection explains network failures', async () => {
 
     const failingFetch = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
     const failingProvider = createAnthropicProvider(profile, { fetchImpl: failingFetch as unknown as typeof fetch });

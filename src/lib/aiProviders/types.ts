@@ -52,8 +52,10 @@ export interface AiProviderTestResult {
   /** Extra guidance (e.g. how to fix a CORS failure). */
   hint?: string;
   latencyMs?: number;
-  /** Model ids the endpoint reports, sorted; populates the model drop-down. */
+  /** Model ids the endpoint reports, in the order to offer them; populates the model drop-down. */
   models?: string[];
+  /** Display names by model id, when the endpoint reports them (Anthropic). */
+  modelLabels?: Record<string, string>;
 }
 
 /** The chat-loop seam: every provider speaks the OpenAI-shaped wllama types. */

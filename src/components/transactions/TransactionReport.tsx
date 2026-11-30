@@ -6,10 +6,6 @@ import {
   Box,
   Typography,
   Paper,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   TextField,
   FormControl,
   InputLabel,
@@ -31,6 +27,8 @@ import {
   AccordionSummary,
   AccordionDetails,
   Snackbar,
+  ToggleButton,
+  ToggleButtonGroup,
   useMediaQuery,
   useTheme,
   CircularProgress,
@@ -63,6 +61,7 @@ import { useFormatters } from '@/contexts/useFormatters';
 import { useClassificationRulesSlice, useTransactionReportSlice } from '@/contexts/useDatabaseSlices';
 import type { ClassificationScanSummary } from '@/types/classification';
 import ClassificationRulesDialog from './ClassificationRulesDialog';
+import TransactionCommentDialog from './TransactionCommentDialog';
 import TransactionLabelDialog from './TransactionLabelDialog';
 import TransactionRowActionsMenu from './TransactionRowActionsMenu';
 import TransactionBulkActionsBar, { BulkActionKind } from './TransactionBulkActionsBar';
@@ -150,6 +149,8 @@ export default function TransactionReport() {
   const [companyFilter, setCompanyFilter] = useState<number[]>([]);
   const [projectFilter, setProjectFilter] = useState<number[]>([]);
   const [tripFilter, setTripFilter] = useState<number[]>([]);
+  // Sub-filter of the trip filter: the whole charge, or only its business / personal part.
+  const [tripShare, setTripShare] = useState<'combined' | 'business' | 'personal'>('combined');
   const [accountFilter, setAccountFilter] = useState<number[]>([]);
   const [userFilter, setUserFilter] = useState<number[]>([]);
   const [startDate, setStartDate] = useState<Date | null>(null);
@@ -176,9 +177,7 @@ export default function TransactionReport() {
   // Dialog
   const [labelDialogOpen, setLabelDialogOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
-  const [commentDialogOpen, setCommentDialogOpen] = useState(false);
   const [commentTransaction, setCommentTransaction] = useState<Transaction | null>(null);
-  const [commentDraft, setCommentDraft] = useState('');
   // Opened from the row's kebab (anchorEl) or from a right-click / long-press (anchorPosition).
   const [quickActions, setQuickActions] = useState<{
     anchorEl?: HTMLElement | null;
@@ -257,7 +256,10 @@ export default function TransactionReport() {
   useEffect(() => {
     if (isFirstRender.current) { isFirstRender.current = false; return; }
     setPage(0);
-  }, [debouncedSearch, typeFilter, categoryFilter, companyFilter, projectFilter, tripFilter, accountFilter, userFilter, startDate, endDate, minAmount, maxAmount, missingCategory, missingCompany, missingProject, flaggedOnly, includeExcluded, needsTypeReview, rowsPerPage]);
+  }, [debouncedSearch, typeFilter, categoryFilter, companyFilter, projectFilter, tripFilter, tripShare, accountFilter, userFilter, startDate, endDate, minAmount, maxAmount, missingCategory, missingCompany, missingProject, flaggedOnly, includeExcluded, needsTypeReview, rowsPerPage]);
+
+  // The share applies only while trips are picked; clearing the trips shows every row again.
+  const activeTripShare = tripFilter.length > 0 && tripShare !== 'combined' ? tripShare : undefined;
 
   // How many rows carry an automatic, unconfirmed type (drives the review banner).
   useEffect(() => {
@@ -299,6 +301,7 @@ export default function TransactionReport() {
           companyIds: companyFilter.length > 0 ? companyFilter : undefined,
           projectIds: projectFilter.length > 0 ? projectFilter : undefined,
           tripIds: tripFilter.length > 0 ? tripFilter : undefined,
+          tripShare: activeTripShare,
           accountIds: accountFilter.length > 0 ? accountFilter : undefined,
           userIds: userFilter.length > 0 ? userFilter : undefined,
           startDate: startDate ? format(startDate, 'yyyy-MM-dd') : undefined,
@@ -321,7 +324,7 @@ export default function TransactionReport() {
     };
     fetch();
     return () => { cancelled = true; };
-  }, [transactionVersion, page, rowsPerPage, orderBy, order, debouncedSearch, typeFilter, categoryFilter, companyFilter, projectFilter, tripFilter, accountFilter, userFilter, startDate, endDate, minAmount, maxAmount, missingCategory, missingCompany, missingProject, flaggedOnly, includeExcluded, needsTypeReview, getTransactionsPaginated]);
+  }, [transactionVersion, page, rowsPerPage, orderBy, order, debouncedSearch, typeFilter, categoryFilter, companyFilter, projectFilter, tripFilter, activeTripShare, accountFilter, userFilter, startDate, endDate, minAmount, maxAmount, missingCategory, missingCompany, missingProject, flaggedOnly, includeExcluded, needsTypeReview, getTransactionsPaginated]);
 
   const columnLabels = {
     date: t('common:fields.date'), description: t('common:fields.description'), comment: t('common:fields.comment'), category: t('common:fields.category'),
@@ -348,6 +351,7 @@ export default function TransactionReport() {
     setCompanyFilter([]);
     setProjectFilter([]);
     setTripFilter([]);
+    setTripShare('combined');
     setAccountFilter([]);
     setUserFilter([]);
     setStartDate(null);
@@ -370,16 +374,6 @@ export default function TransactionReport() {
 
   const handleOpenCommentDialog = (transaction: Transaction) => {
     setCommentTransaction(transaction);
-    setCommentDraft(transaction.comment || '');
-    setCommentDialogOpen(true);
-  };
-
-  const handleSaveComment = async () => {
-    if (!commentTransaction) return;
-    await setTransactionComment(commentTransaction.id, commentDraft);
-    setCommentDialogOpen(false);
-    setCommentTransaction(null);
-    setCommentDraft('');
   };
 
   const handleExportCSV = async () => {
@@ -393,6 +387,7 @@ export default function TransactionReport() {
         companyIds: companyFilter.length > 0 ? companyFilter : undefined,
         projectIds: projectFilter.length > 0 ? projectFilter : undefined,
         tripIds: tripFilter.length > 0 ? tripFilter : undefined,
+        tripShare: activeTripShare,
         accountIds: accountFilter.length > 0 ? accountFilter : undefined,
         userIds: userFilter.length > 0 ? userFilter : undefined,
         startDate: startDate ? format(startDate, 'yyyy-MM-dd') : undefined,
@@ -823,9 +818,34 @@ export default function TransactionReport() {
               <Autocomplete multiple options={projects} getOptionLabel={(o) => o.name} value={projects.filter((p: any) => projectFilter.includes(p.id))} onChange={(_, v) => setProjectFilter(v.map(x => x.id))}
                 renderInput={(p) => <TextField {...p} label={t('report.projects')} />}
                 renderTags={(v, gp) => v.map((o, i) => { const { key, ...cp } = gp({ index: i }); return <Chip key={key} label={o.name} size="small" {...cp} />; })} />
-              <Autocomplete multiple options={trips} getOptionLabel={(o) => o.name} value={trips.filter((trip) => tripFilter.includes(trip.id))} onChange={(_, v) => setTripFilter(v.map(x => x.id))}
+              <Autocomplete multiple options={trips} getOptionLabel={(o) => o.name} value={trips.filter((trip) => tripFilter.includes(trip.id))} onChange={(_, v) => { setTripFilter(v.map(x => x.id)); if (v.length === 0) setTripShare('combined'); }}
                 renderInput={(p) => <TextField {...p} label={t('report.trips')} inputProps={{ ...p.inputProps, 'data-testid': 'transactions-filter-trips' }} />}
                 renderTags={(v, gp) => v.map((o, i) => { const { key, ...cp } = gp({ index: i }); return <Chip key={key} label={o.name} size="small" {...cp} />; })} />
+              {tripFilter.length > 0 && (
+                <Box sx={{ gridColumn: { md: '1 / -1' } }} data-testid="transactions-trip-share">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+                    <Typography variant="body2" color="text.secondary" id="transactions-trip-share-label">
+                      {t('report.tripShare.label')}
+                    </Typography>
+                    <ToggleButtonGroup
+                      size="small"
+                      exclusive
+                      value={tripShare}
+                      onChange={(_, next: typeof tripShare | null) => { if (next) setTripShare(next); }}
+                      aria-labelledby="transactions-trip-share-label"
+                    >
+                      <ToggleButton value="combined" data-testid="trip-share-combined">{t('report.tripShare.combined')}</ToggleButton>
+                      <ToggleButton value="business" data-testid="trip-share-business">{t('report.tripShare.business')}</ToggleButton>
+                      <ToggleButton value="personal" data-testid="trip-share-personal">{t('report.tripShare.personal')}</ToggleButton>
+                    </ToggleButtonGroup>
+                  </Box>
+                  {tripShare !== 'combined' && (
+                    <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>
+                      {tripShare === 'business' ? t('report.tripShare.businessHint') : t('report.tripShare.personalHint')}
+                    </Typography>
+                  )}
+                </Box>
+              )}
               <Autocomplete multiple options={accounts}
                 getOptionLabel={(o) => accountLabels.get(o.id)?.text ?? o.name}
                 filterOptions={filterAccountOptions}
@@ -967,24 +987,14 @@ export default function TransactionReport() {
           transactionIds={selectedIds}
           onClose={() => setBulkAction(null)}
         />
-        <Dialog open={commentDialogOpen} onClose={() => setCommentDialogOpen(false)} maxWidth="sm" fullWidth>
-          <DialogTitle>{t('report.editComment')}</DialogTitle>
-          <DialogContent>
-            <TextField
-              label={t('common:fields.comment')}
-              value={commentDraft}
-              onChange={(event) => setCommentDraft(event.target.value)}
-              fullWidth
-              multiline
-              minRows={3}
-              sx={{ mt: 1 }}
-            />
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setCommentDialogOpen(false)}>{t('common:actions.cancel')}</Button>
-            <Button variant="contained" onClick={() => { void handleSaveComment(); }}>{t('common:actions.save')}</Button>
-          </DialogActions>
-        </Dialog>
+        <TransactionCommentDialog
+          open={commentTransaction !== null}
+          initialComment={commentTransaction?.comment}
+          onClose={() => setCommentTransaction(null)}
+          onSave={async (comment) => {
+            if (commentTransaction) await setTransactionComment(commentTransaction.id, comment);
+          }}
+        />
         <ClassificationRulesDialog
           open={rulesDialogOpen}
           rules={classificationRules}

@@ -96,6 +96,8 @@ export interface TripInsightRow {
   trip_id: number;
   date: string;
   description: string;
+  /** The transaction's own comment. */
+  comment: string | null;
   type: string;
   is_excluded: boolean;
   /** Signed amount in the account currency. */

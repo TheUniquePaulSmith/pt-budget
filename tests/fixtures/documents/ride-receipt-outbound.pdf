@@ -1,0 +1,63 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 668 >>
+stream
+BT
+/F1 16 Tf
+72 720 Td
+(CityRide) Tj
+/F2 10 Tf
+14 TL
+0 -10 Td
+T* (Receipt CR-8842) Tj
+T* () Tj
+T* (Trip date: March 9, 2026 at 6:42 PM) Tj
+T* (Pickup: 500 Howard St, San Francisco) Tj
+T* (Drop-off: SFO Terminal 2) Tj
+T* (Distance: 14.3 mi) Tj
+T* (Duration: 27 min) Tj
+T* (Driver: Sam) Tj
+T* (Vehicle: Gray Toyota Prius) Tj
+T* () Tj
+T* (Trip fare                                                28.12) Tj
+T* (Tip \(charged separately, the day after the trip\)          6.00) Tj
+T* (Total                                                    34.12) Tj
+T* () Tj
+T* (Paid with Visa ending 4821.) Tj
+T* (The fare and the tip appear as two separate charges on your card.) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Title (CityRide receipt CR-8842) /Producer (ptbudget synthetic fixture) >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000353 00000 n 
+0000000448 00000 n 
+0000001167 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 7 0 R >>
+startxref
+1261
+%%EOF

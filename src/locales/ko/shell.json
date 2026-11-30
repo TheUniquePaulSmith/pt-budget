@@ -27,6 +27,9 @@
     "collapse": "사이드바 접기",
     "expand": "사이드바 펼치기"
   },
+  "logo": {
+    "animate": "로고 애니메이션"
+  },
   "pageFallback": {
     "loading": "페이지 불러오는 중"
   },

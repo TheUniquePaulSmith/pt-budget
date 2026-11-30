@@ -27,6 +27,9 @@
     "collapse": "Comprimi la barra laterale",
     "expand": "Espandi la barra laterale"
   },
+  "logo": {
+    "animate": "Anima logo"
+  },
   "pageFallback": {
     "loading": "Caricamento della pagina"
   },

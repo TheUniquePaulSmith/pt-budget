@@ -31,7 +31,7 @@ import {
 } from '@mui/icons-material';
 import type { SvgIconProps } from '@mui/material';
 
-import AppLogo from '@/components/common/AppLogo';
+import AppLogoToggle from '@/components/common/AppLogoToggle';
 import { canOfferInstall, useAppInstall } from '@/components/common/Offline/useAppInstall';
 
 import { useTranslation } from 'react-i18next';
@@ -176,7 +176,7 @@ export default function SidebarRail({
       >
         {expanded && (
           <>
-            <AppLogo scale={2} />
+            <AppLogoToggle scale={2} />
             <Typography variant="subtitle2" component="div" noWrap sx={{ fontWeight: 700, flex: 1, minWidth: 0 }}>
               {t('common:appName')}
             </Typography>

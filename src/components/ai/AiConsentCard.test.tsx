@@ -52,6 +52,24 @@ describe('AiConsentCard', () => {
     expect(onDecision.mock.calls.map((call) => call[0])).toEqual(['allow_once', 'allow_session', 'allow_always', 'deny']);
   });
 
+  it('offers only Allow once and Deny next to attached files', async () => {
+    const user = userEvent.setup();
+    const onDecision = vi.fn();
+    render(
+      <ThemeProvider theme={theme}>
+        <AiConsentCard request={request} onDecision={onDecision} onceOnly />
+      </ThemeProvider>
+    );
+
+    expect(screen.queryByRole('button', { name: 'Allow this session' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Always allow' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('ai-consent-once-only')).toHaveTextContent('every change is asked for one at a time');
+
+    await user.click(screen.getByRole('button', { name: 'Allow once' }));
+    await user.click(screen.getByRole('button', { name: 'Deny' }));
+    expect(onDecision.mock.calls.map((call) => call[0])).toEqual(['allow_once', 'deny']);
+  });
+
   it('marks delete calls and pack tools', () => {
     render(
       <ThemeProvider theme={theme}>

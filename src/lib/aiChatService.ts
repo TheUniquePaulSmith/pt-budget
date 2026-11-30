@@ -14,14 +14,17 @@ import { executeRegistryToolCall } from '@/lib/aiTools/executeTool';
 import { DEFAULT_TOOL_CALL_LIMIT } from '@/lib/aiTools/toolCallLimit';
 import { createDefaultToolRegistry, type AiToolRegistry } from '@/lib/aiTools/toolRegistry';
 import type {
+  AiAttachmentPart,
   AiProviderChatParams,
   AiProviderChunk,
   AiProviderMessage,
   AiProviderResponse,
   AiProviderTurnState,
+  AiTextPart,
 } from '@/lib/aiProviders/types';
 import { logger } from '@/lib/logging';
 import type {
+  AiChatAttachmentRef,
   AiChatMessage,
   AiChatRunResult,
   AiChatStopReason,
@@ -140,6 +143,10 @@ export interface RunAiChatOptions {
   onAssistantDelta?: (delta: string) => void;
   /** Called when the model starts reasoning before it writes anything. */
   onAssistantThinking?: () => void;
+  /** Loads the bytes of a message's attached file. Without it, files are named in the text only. */
+  resolveAttachment?: AiAttachmentResolver;
+  /** Which kinds of file the active model reads. */
+  attachmentSupport?: AiAttachmentSupport | null;
 }
 
 function defaultEvaluateConsent(tool: AiResolvedTool): AiConsentVerdict {
@@ -226,16 +233,76 @@ async function buildSystemPrompt(databaseToolContext: AiDatabaseToolContext, loc
   }
 }
 
-function toWllamaMessages(messages: AiChatMessage[], systemPrompt: string): AiProviderMessage[] {
-  return [
-    { role: 'system', content: systemPrompt },
-    ...messages
-      .filter((message) => message.role === 'user' || message.role === 'assistant')
-      .map((message) => ({
-        role: message.role as 'user' | 'assistant',
-        content: message.content,
-      })),
-  ];
+/** What the active model reads; a file of another kind is named in the text instead of being sent. */
+export interface AiAttachmentSupport {
+  images: boolean;
+  pdf: boolean;
+}
+
+/** Loads the bytes of an attached file; `null` when the file is no longer held. */
+export type AiAttachmentResolver = (attachment: AiChatAttachmentRef) => Promise<AiAttachmentPart | null>;
+
+export function conversationHasAttachments(messages: AiChatMessage[]): boolean {
+  return messages.some((message) => (message.attachments?.length ?? 0) > 0);
+}
+
+/**
+ * The conversation as the provider gets it: the system prompt, then the text
+ * of every user and assistant message. A user message keeps its files in every
+ * request of the conversation (the model has no memory of an earlier one). A
+ * file the model cannot read, or whose bytes are gone, becomes a line that
+ * says so, so the model never answers as if it had seen it.
+ */
+async function toRequestMessages(
+  messages: AiChatMessage[],
+  systemPrompt: string,
+  resolveAttachment: AiAttachmentResolver | undefined,
+  attachmentSupport: AiAttachmentSupport | null | undefined
+): Promise<AiProviderMessage[]> {
+  const out: AiProviderMessage[] = [{ role: 'system', content: systemPrompt }];
+
+  for (const message of messages) {
+    if (message.role === 'assistant') {
+      out.push({ role: 'assistant', content: message.content });
+      continue;
+    }
+    if (message.role !== 'user') {
+      continue;
+    }
+    const attachments = message.attachments ?? [];
+    if (attachments.length === 0) {
+      out.push({ role: 'user', content: message.content });
+      continue;
+    }
+
+    const parts: Array<AiTextPart | AiAttachmentPart> = [];
+    const notes: string[] = [];
+    for (const attachment of attachments) {
+      const readable = attachment.kind === 'pdf' ? attachmentSupport?.pdf : attachmentSupport?.images;
+      if (!readable || !resolveAttachment) {
+        notes.push(`[Attached file not sent, the active model cannot read it: ${attachment.name}]`);
+        continue;
+      }
+      const part = await resolveAttachment(attachment);
+      if (part) {
+        parts.push(part);
+      } else {
+        notes.push(`[Attached file no longer available: ${attachment.name}]`);
+      }
+    }
+
+    const text = [...notes, message.content].filter((line) => line.trim() !== '').join('\n');
+    if (parts.length === 0) {
+      out.push({ role: 'user', content: text });
+      continue;
+    }
+    if (text) {
+      parts.push({ type: 'text', text });
+    }
+    out.push({ role: 'user', content: parts });
+  }
+
+  return out;
 }
 
 function addResponseUsage(
@@ -493,9 +560,11 @@ export async function runAiChatCompletion({
   maxOutputTokens,
   onAssistantDelta,
   onAssistantThinking,
+  resolveAttachment,
+  attachmentSupport,
 }: RunAiChatOptions): Promise<AiChatRunResult> {
   const systemPrompt = await buildSystemPrompt(databaseToolContext, locale);
-  const conversation = toWllamaMessages(messages, systemPrompt);
+  const conversation = await toRequestMessages(messages, systemPrompt, resolveAttachment, attachmentSupport);
   const tools = registry.toChatTools();
   const toolCalls: AiToolCallRecord[] = [];
   const classificationSuggestions: TransactionClassificationSuggestion[] = [];

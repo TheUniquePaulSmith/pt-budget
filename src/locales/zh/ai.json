@@ -28,6 +28,25 @@
     "clearTooltip": "清除所有窗口中的对话",
     "clearConversation": "清除对话"
   },
+  "attachments": {
+    "attach": "附加文件",
+    "attachTooltip": "附加 PDF 文件或图片",
+    "cannotAttach": "当前模型无法读取文件。请在“设置”中指定它可读取的内容。",
+    "cannotAttachLocal": "在此浏览器中运行的模型只能读取文本。",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "文件会随此消息以及本次对话之后的每个请求发送给 {{provider}}，不会保存到数据库中。",
+    "rejected": {
+      "empty": "{{name}}：文件为空。",
+      "unreadable": "{{name}}：无法读取该文件。",
+      "unsupportedType": "{{name}}：只能附加 PDF、JPEG、PNG、GIF 和 WebP 文件。",
+      "imagesNotSupported": "{{name}}：当前模型无法读取图片。",
+      "pdfNotSupported": "{{name}}：当前模型无法读取 PDF 文件。",
+      "tooManyInMessage": "{{name}}：一条消息最多可带 {{perMessage}} 个文件。可在“工具”选项卡中更改上限。",
+      "tooManyInConversation": "{{name}}：本次对话最多可包含 {{perConversation}} 个文件。可在“工具”选项卡中更改上限。",
+      "totalTooLarge": "{{name}}：本次对话的文件总大小将超过 {{megabytes}} MB。可在“工具”选项卡中更改上限。"
+    }
+  },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
     "notReported": "未报告",
@@ -199,6 +218,13 @@
     "bypassOffHelp": "设为“询问”的工具会暂停聊天，直到您允许。",
     "toolCallLimit": "工具调用上限",
     "toolCallLimitHelp": "助手为一个问题可以运行的工具调用轮数（{{min}}–{{max}}）。一轮可以同时调用多个工具。最后一轮结束后，助手根据已有结果作答。",
+    "attachmentLimits": {
+      "title": "附加的文件",
+      "maxFilesPerMessage": "每条消息的文件数",
+      "maxFilesPerConversation": "每次对话的文件数",
+      "maxTotalMegabytes": "总大小（MB）",
+      "help": "一次聊天可携带的文件数量。文件保存在此浏览器的内存中，并随对话的每个请求再次发送，因此上限为每条消息 {{perMessage}} 个、每次对话 {{perConversation}} 个、总计 {{megabytes}} MB。"
+    },
     "allowedThisSession": "本次会话已允许",
     "toolPacks": "工具包",
     "toolPacksHelp": "声明式 JSON 工具包可添加基于 SQL 的工具。每个工具的 SQL 在可用前都会按其声明的读/写类别进行检查。",
@@ -247,7 +273,8 @@
     "allowOnce": "允许一次",
     "allowSession": "本次会话允许",
     "allowAlways": "始终允许",
-    "deny": "拒绝"
+    "deny": "拒绝",
+    "onceOnly": "本次对话带有附加文件，因此每项更改都会逐一询问。"
   },
   "panelContent": {
     "localCaption": "输入{{input}} · 输出{{output}}个 token",

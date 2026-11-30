@@ -24,6 +24,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Box } from '@mui/material';
 
+import { AiAttachmentStore, type StoredAttachment } from '@/lib/aiAttachments/attachmentStore';
 import { mergeClassificationSuggestions } from '@/lib/aiClassificationSuggestions';
 import { logger } from '@/lib/logging';
 import type {
@@ -50,8 +51,10 @@ type TranscriptUpdater = AiChatMessage[] | ((current: AiChatMessage[]) => AiChat
 
 interface BroadcastMessage {
   windowId: string;
-  type: 'transcript' | 'request-transcript' | 'automation';
+  type: 'transcript' | 'request-transcript' | 'automation' | 'attachments';
   messages?: AiChatMessage[];
+  /** The files of the conversation, bytes included. Sent once per file, never with the transcript. */
+  attachments?: StoredAttachment[];
   classificationSuggestions?: TransactionClassificationSuggestion[];
   merchantRuleSuggestions?: MerchantRuleSuggestion[];
 }
@@ -74,6 +77,13 @@ export interface AiPanelContextValue {
   messages: AiChatMessage[];
   setMessages: (update: TranscriptUpdater) => void;
   clearTranscript: () => void;
+  /**
+   * The bytes of the files attached to this conversation, held in memory only
+   * (never in the database, never in the transcript). Emptied with the transcript.
+   */
+  attachmentStore: AiAttachmentStore;
+  /** Takes files into the store and hands them to the other windows, once. */
+  addAttachments: (attachments: StoredAttachment[]) => void;
   writeMode: AiWriteMode;
   setWriteMode: (mode: AiWriteMode) => void;
   classificationSuggestions: TransactionClassificationSuggestion[];
@@ -127,6 +137,12 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
   const hasBroadcastRef = useRef(false);
   const messagesRef = useRef<AiChatMessage[]>([]);
   messagesRef.current = messages;
+  // A ref, not state: the transcript is re-posted on every streamed token and must never drag the bytes along.
+  const attachmentStoreRef = useRef<AiAttachmentStore | null>(null);
+  if (!attachmentStoreRef.current) {
+    attachmentStoreRef.current = new AiAttachmentStore();
+  }
+  const attachmentStore = attachmentStoreRef.current;
 
   const post = useCallback((message: Omit<BroadcastMessage, 'windowId'>) => {
     try {
@@ -151,7 +167,18 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
       }
       if (data.type === 'request-transcript') {
         if (messagesRef.current.length > 0) {
+          // The files first, so the transcript that refers to them finds them.
+          const held = attachmentStore.list();
+          if (held.length > 0) {
+            post({ type: 'attachments', attachments: held });
+          }
           post({ type: 'transcript', messages: messagesRef.current });
+        }
+        return;
+      }
+      if (data.type === 'attachments' && Array.isArray(data.attachments)) {
+        for (const attachment of data.attachments) {
+          attachmentStore.add(attachment);
         }
         return;
       }
@@ -177,7 +204,14 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
       channel.close();
       channelRef.current = null;
     };
-  }, [post]);
+  }, [attachmentStore, post]);
+
+  useEffect(() => {
+    // A conversation's files live exactly as long as the conversation.
+    if (messages.length === 0) {
+      attachmentStore.clear();
+    }
+  }, [attachmentStore, messages.length]);
 
   useEffect(() => {
     // The mount-time (empty) transcript must not overwrite another window's.
@@ -285,6 +319,16 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
 
   const clearTranscript = useCallback(() => setMessagesState([]), []);
 
+  const addAttachments = useCallback(
+    (attachments: StoredAttachment[]) => {
+      const added = attachments.filter((attachment) => attachmentStore.add(attachment));
+      if (added.length > 0) {
+        post({ type: 'attachments', attachments: added });
+      }
+    },
+    [attachmentStore, post]
+  );
+
   const addClassificationSuggestions = useCallback(
     (suggestions: TransactionClassificationSuggestion[]) => {
       if (suggestions.length === 0) return;
@@ -327,6 +371,8 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
       messages,
       setMessages,
       clearTranscript,
+      attachmentStore,
+      addAttachments,
       writeMode,
       setWriteMode,
       classificationSuggestions,
@@ -338,6 +384,8 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
       clearMerchantRuleSuggestions,
     }),
     [
+      addAttachments,
+      attachmentStore,
       addClassificationSuggestions,
       addMerchantRuleSuggestions,
       classificationSuggestions,

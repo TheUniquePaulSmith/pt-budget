@@ -30,13 +30,19 @@ export interface AiConsentCardProps {
   request: AiConsentRequest;
   onDecision: (decision: AiConsentDecision) => void;
   disabled?: boolean;
+  /**
+   * Offer only "Allow once" and "Deny". Set while the conversation carries
+   * attached files: a document is text from outside and may try to steer the
+   * model, so no change is waved through for the session or for good.
+   */
+  onceOnly?: boolean;
 }
 
 /**
  * Inline card shown in the chat while the loop waits for the user to allow or
  * deny a tool call that requires consent.
  */
-export default function AiConsentCard({ request, onDecision, disabled = false }: AiConsentCardProps) {
+export default function AiConsentCard({ request, onDecision, disabled = false, onceOnly = false }: AiConsentCardProps) {
   const { t } = useTranslation('ai');
   const [showArgs, setShowArgs] = useState(true);
   const args = useMemo(() => formatArguments(request.argumentsJson), [request.argumentsJson]);
@@ -107,16 +113,25 @@ export default function AiConsentCard({ request, onDecision, disabled = false }:
         <Button size="small" variant="contained" disabled={disabled} onClick={() => onDecision('allow_once')}>
           {t('consentCard.allowOnce')}
         </Button>
-        <Button size="small" variant="outlined" disabled={disabled} onClick={() => onDecision('allow_session')}>
-          {t('consentCard.allowSession')}
-        </Button>
-        <Button size="small" variant="outlined" disabled={disabled} onClick={() => onDecision('allow_always')}>
-          {t('consentCard.allowAlways')}
-        </Button>
+        {!onceOnly && (
+          <>
+            <Button size="small" variant="outlined" disabled={disabled} onClick={() => onDecision('allow_session')}>
+              {t('consentCard.allowSession')}
+            </Button>
+            <Button size="small" variant="outlined" disabled={disabled} onClick={() => onDecision('allow_always')}>
+              {t('consentCard.allowAlways')}
+            </Button>
+          </>
+        )}
         <Button size="small" color="error" variant="text" disabled={disabled} onClick={() => onDecision('deny')}>
           {t('consentCard.deny')}
         </Button>
       </Stack>
+      {onceOnly && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }} data-testid="ai-consent-once-only">
+          {t('consentCard.onceOnly')}
+        </Typography>
+      )}
     </Box>
   );
 }

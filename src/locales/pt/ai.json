@@ -28,6 +28,25 @@
     "clearTooltip": "Limpar a conversa em todas as janelas",
     "clearConversation": "Limpar conversa"
   },
+  "attachments": {
+    "attach": "Anexar arquivos",
+    "attachTooltip": "Anexar arquivos PDF ou imagens",
+    "cannotAttach": "O modelo ativo não consegue ler arquivos. Defina o que ele lê em Configurar.",
+    "cannotAttachLocal": "O modelo que roda neste navegador lê apenas texto.",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "Os arquivos são enviados para {{provider}} com esta mensagem e com cada solicitação seguinte da conversa. Eles não são salvos no banco de dados.",
+    "rejected": {
+      "empty": "{{name}}: o arquivo está vazio.",
+      "unreadable": "{{name}}: não foi possível ler o arquivo.",
+      "unsupportedType": "{{name}}: só é possível anexar arquivos PDF, JPEG, PNG, GIF e WebP.",
+      "imagesNotSupported": "{{name}}: o modelo ativo não lê imagens.",
+      "pdfNotSupported": "{{name}}: o modelo ativo não lê arquivos PDF.",
+      "tooManyInMessage": "{{name}}: uma mensagem pode levar {{perMessage}} arquivos. Altere o limite na aba Ferramentas.",
+      "tooManyInConversation": "{{name}}: esta conversa pode ter {{perConversation}} arquivos. Altere o limite na aba Ferramentas.",
+      "totalTooLarge": "{{name}}: os arquivos da conversa passariam de {{megabytes}} MB. Altere o limite na aba Ferramentas."
+    }
+  },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
     "notReported": "Não informado",
@@ -201,6 +220,13 @@
     "bypassOffHelp": "Ferramentas definidas como Perguntar pausam o chat até você permiti-las.",
     "toolCallLimit": "Limite de chamadas de ferramenta",
     "toolCallLimitHelp": "Rodadas de chamadas de ferramenta que o assistente pode executar para uma pergunta ({{min}}–{{max}}). Uma rodada pode chamar várias ferramentas de uma vez. Após a última rodada, ele responde com o que encontrou.",
+    "attachmentLimits": {
+      "title": "Arquivos anexados",
+      "maxFilesPerMessage": "Arquivos por mensagem",
+      "maxFilesPerConversation": "Arquivos por conversa",
+      "maxTotalMegabytes": "Tamanho total (MB)",
+      "help": "Quantos arquivos um chat pode levar. Eles ficam na memória deste navegador e são enviados de novo a cada solicitação da conversa, por isso os valores máximos são {{perMessage}} por mensagem, {{perConversation}} por conversa e {{megabytes}} MB no total."
+    },
     "allowedThisSession": "Permitidas nesta sessão",
     "toolPacks": "Pacotes de ferramentas",
     "toolPacksHelp": "Pacotes JSON declarativos adicionam ferramentas baseadas em SQL. O SQL de cada ferramenta é verificado em relação à classe de leitura/gravação declarada antes de poder ser usado.",
@@ -250,7 +276,8 @@
     "allowOnce": "Permitir uma vez",
     "allowSession": "Permitir nesta sessão",
     "allowAlways": "Sempre permitir",
-    "deny": "Negar"
+    "deny": "Negar",
+    "onceOnly": "Esta conversa tem arquivos anexados, então cada alteração é perguntada uma por vez."
   },
   "panelContent": {
     "localCaption": "Entrada {{input}} · Saída {{output}} tokens",

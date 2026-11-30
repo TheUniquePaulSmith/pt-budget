@@ -28,6 +28,25 @@
     "clearTooltip": "Cancella la conversazione in tutte le finestre",
     "clearConversation": "Cancella conversazione"
   },
+  "attachments": {
+    "attach": "Allega file",
+    "attachTooltip": "Allega file PDF o immagini",
+    "cannotAttach": "Il modello attivo non può leggere file. Imposta cosa legge in Configurazione.",
+    "cannotAttachLocal": "Il modello in esecuzione in questo browser legge solo testo.",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "I file vengono inviati a {{provider}} con questo messaggio e con ogni richiesta successiva della conversazione. Non vengono salvati nel database.",
+    "rejected": {
+      "empty": "{{name}}: il file è vuoto.",
+      "unreadable": "{{name}}: non è stato possibile leggere il file.",
+      "unsupportedType": "{{name}}: si possono allegare solo file PDF, JPEG, PNG, GIF e WebP.",
+      "imagesNotSupported": "{{name}}: il modello attivo non legge le immagini.",
+      "pdfNotSupported": "{{name}}: il modello attivo non legge i file PDF.",
+      "tooManyInMessage": "{{name}}: un messaggio può contenere {{perMessage}} file. Cambia il limite nella scheda Strumenti.",
+      "tooManyInConversation": "{{name}}: questa conversazione può contenere {{perConversation}} file. Cambia il limite nella scheda Strumenti.",
+      "totalTooLarge": "{{name}}: i file della conversazione supererebbero {{megabytes}} MB. Cambia il limite nella scheda Strumenti."
+    }
+  },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
     "notReported": "Non riportato",
@@ -201,6 +220,13 @@
     "bypassOffHelp": "Gli strumenti impostati su Chiedi mettono in pausa la chat finché non li consenti.",
     "toolCallLimit": "Limite di chiamate agli strumenti",
     "toolCallLimitHelp": "Turni di chiamate agli strumenti che l'assistente può eseguire per una domanda ({{min}}–{{max}}). Un turno può chiamare più strumenti contemporaneamente. Dopo l'ultimo turno risponde con quanto ha trovato.",
+    "attachmentLimits": {
+      "title": "File allegati",
+      "maxFilesPerMessage": "File per messaggio",
+      "maxFilesPerConversation": "File per conversazione",
+      "maxTotalMegabytes": "Dimensione totale (MB)",
+      "help": "Quanti file può contenere una chat. Restano nella memoria di questo browser e vengono inviati di nuovo con ogni richiesta della conversazione, quindi i valori massimi sono {{perMessage}} per messaggio, {{perConversation}} per conversazione e {{megabytes}} MB in totale."
+    },
     "allowedThisSession": "Consentito per questa sessione",
     "toolPacks": "Pacchetti di strumenti",
     "toolPacksHelp": "I pacchetti JSON dichiarativi aggiungono strumenti basati su SQL. L'SQL di ogni strumento viene verificato rispetto alla classe di lettura/scrittura dichiarata prima di poter essere usato.",
@@ -250,7 +276,8 @@
     "allowOnce": "Consenti una volta",
     "allowSession": "Consenti per questa sessione",
     "allowAlways": "Consenti sempre",
-    "deny": "Nega"
+    "deny": "Nega",
+    "onceOnly": "Questa conversazione ha file allegati, quindi ogni modifica viene chiesta una alla volta."
   },
   "panelContent": {
     "localCaption": "Input {{input}} · Output {{output}} token",

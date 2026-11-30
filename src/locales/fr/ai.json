@@ -28,6 +28,25 @@
     "clearTooltip": "Effacer la conversation dans toutes les fenêtres",
     "clearConversation": "Effacer la conversation"
   },
+  "attachments": {
+    "attach": "Joindre des fichiers",
+    "attachTooltip": "Joindre des fichiers PDF ou des images",
+    "cannotAttach": "Le modèle actif ne peut pas lire de fichiers. Indiquez ce qu'il lit dans Configuration.",
+    "cannotAttachLocal": "Le modèle exécuté dans ce navigateur ne lit que du texte.",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "Les fichiers sont envoyés à {{provider}} avec ce message et avec chaque requête suivante de la conversation. Ils ne sont pas enregistrés dans la base de données.",
+    "rejected": {
+      "empty": "{{name}} : le fichier est vide.",
+      "unreadable": "{{name}} : le fichier n'a pas pu être lu.",
+      "unsupportedType": "{{name}} : seuls les fichiers PDF, JPEG, PNG, GIF et WebP peuvent être joints.",
+      "imagesNotSupported": "{{name}} : le modèle actif ne lit pas les images.",
+      "pdfNotSupported": "{{name}} : le modèle actif ne lit pas les fichiers PDF.",
+      "tooManyInMessage": "{{name}} : un message peut contenir {{perMessage}} fichiers. Modifiez la limite dans l'onglet Outils.",
+      "tooManyInConversation": "{{name}} : cette conversation peut contenir {{perConversation}} fichiers. Modifiez la limite dans l'onglet Outils.",
+      "totalTooLarge": "{{name}} : les fichiers de la conversation dépasseraient {{megabytes}} Mo. Modifiez la limite dans l'onglet Outils."
+    }
+  },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
     "notReported": "Non communiqué",
@@ -201,6 +220,13 @@
     "bypassOffHelp": "Les outils réglés sur Demander mettent le chat en pause jusqu'à ce que vous les autorisiez.",
     "toolCallLimit": "Limite d'appels d'outils",
     "toolCallLimitHelp": "Nombre de tours d'appels d'outils que l'assistant peut exécuter pour une question ({{min}}–{{max}}). Un tour peut appeler plusieurs outils à la fois. Après le dernier tour, il répond avec ce qu'il a trouvé.",
+    "attachmentLimits": {
+      "title": "Fichiers joints",
+      "maxFilesPerMessage": "Fichiers par message",
+      "maxFilesPerConversation": "Fichiers par conversation",
+      "maxTotalMegabytes": "Taille totale (Mo)",
+      "help": "Nombre de fichiers qu'une discussion peut contenir. Ils restent dans la mémoire de ce navigateur et sont renvoyés à chaque requête de la conversation ; les valeurs maximales sont donc {{perMessage}} par message, {{perConversation}} par conversation et {{megabytes}} Mo au total."
+    },
     "allowedThisSession": "Autorisé pour cette session",
     "toolPacks": "Packs d'outils",
     "toolPacksHelp": "Les packs JSON déclaratifs ajoutent des outils basés sur SQL. Le SQL de chaque outil est vérifié par rapport à sa classe lecture/écriture déclarée avant de pouvoir être utilisé.",
@@ -250,7 +276,8 @@
     "allowOnce": "Autoriser une fois",
     "allowSession": "Autoriser pour cette session",
     "allowAlways": "Toujours autoriser",
-    "deny": "Refuser"
+    "deny": "Refuser",
+    "onceOnly": "Cette conversation contient des fichiers joints : chaque modification est donc demandée une par une."
   },
   "panelContent": {
     "localCaption": "Entrée {{input}} · Sortie {{output}} jetons",

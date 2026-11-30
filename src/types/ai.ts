@@ -1,4 +1,7 @@
+import type { AiChatAttachmentRef } from '@/lib/aiAttachments/attachmentStore';
 import type { Category, MerchantRuleKind, MerchantRuleMatchType, Transaction } from './database';
+
+export type { AiChatAttachmentRef };
 
 export type AiWriteMode = 'review' | 'autoApply';
 
@@ -135,6 +138,11 @@ export interface AiChatMessage {
   providerLabel?: string;
   /** Set when the reply ended early: the output limit was reached, or the model declined. */
   stopReason?: AiChatStopReason;
+  /**
+   * Files sent with a user message. Only a reference: the bytes are held by
+   * the AI panel's attachment store for as long as the conversation lasts.
+   */
+  attachments?: AiChatAttachmentRef[];
 }
 
 /** Why a reply ended before the model was done. */

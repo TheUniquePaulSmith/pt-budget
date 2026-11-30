@@ -28,6 +28,25 @@
     "clearTooltip": "Clear the conversation in every window",
     "clearConversation": "Clear conversation"
   },
+  "attachments": {
+    "attach": "Attach files",
+    "attachTooltip": "Attach PDF files or images",
+    "cannotAttach": "The active model cannot read files. Set what it reads in Setup.",
+    "cannotAttachLocal": "The model that runs in this browser reads text only.",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "Files are sent to {{provider}} with this message and with every later request of the conversation. They are not saved in the database.",
+    "rejected": {
+      "empty": "{{name}}: the file is empty.",
+      "unreadable": "{{name}}: the file could not be read.",
+      "unsupportedType": "{{name}}: only PDF, JPEG, PNG, GIF and WebP files can be attached.",
+      "imagesNotSupported": "{{name}}: the active model does not read images.",
+      "pdfNotSupported": "{{name}}: the active model does not read PDF files.",
+      "tooManyInMessage": "{{name}}: a message can carry {{perMessage}} files. Change the limit in the Tools tab.",
+      "tooManyInConversation": "{{name}}: this conversation can hold {{perConversation}} files. Change the limit in the Tools tab.",
+      "totalTooLarge": "{{name}}: the conversation's files would be larger than {{megabytes}} MB. Change the limit in the Tools tab."
+    }
+  },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
     "notReported": "Not reported",
@@ -201,6 +220,13 @@
     "bypassOffHelp": "Tools set to Ask pause the chat until you allow them.",
     "toolCallLimit": "Tool-call limit",
     "toolCallLimitHelp": "Rounds of tool calls the assistant may run for one question ({{min}}–{{max}}). A round can call several tools at once. After the last round it answers from what it found.",
+    "attachmentLimits": {
+      "title": "Attached files",
+      "maxFilesPerMessage": "Files per message",
+      "maxFilesPerConversation": "Files per conversation",
+      "maxTotalMegabytes": "Total size (MB)",
+      "help": "How many files a chat may carry. They are kept in this browser's memory and sent again with every request of the conversation, so the highest values are {{perMessage}} per message, {{perConversation}} per conversation and {{megabytes}} MB in total."
+    },
     "allowedThisSession": "Allowed for this session",
     "toolPacks": "Tool packs",
     "toolPacksHelp": "Declarative JSON packs add SQL-backed tools. Each tool's SQL is checked against its declared read/write class before it can be used.",
@@ -250,7 +276,8 @@
     "allowOnce": "Allow once",
     "allowSession": "Allow this session",
     "allowAlways": "Always allow",
-    "deny": "Deny"
+    "deny": "Deny",
+    "onceOnly": "This conversation has attached files, so every change is asked for one at a time."
   },
   "panelContent": {
     "localCaption": "Input {{input}} · Output {{output}} tokens",

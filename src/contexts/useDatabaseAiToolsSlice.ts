@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 
+import type { AiAttachmentLimits } from '../lib/aiTools/attachmentLimits';
 import type { DatabaseService } from '../lib/databaseService';
 import type { AiToolPack, AiToolPackInput, AiToolSetting } from '../types/database';
 import type { AiToolPackResultMode } from '../types/aiTools';
@@ -27,6 +28,9 @@ export interface DatabaseAiToolsSlice {
   ) => Promise<unknown>;
   getToolCallLimit: () => Promise<number>;
   setToolCallLimit: (limit: number) => Promise<void>;
+  getAttachmentLimits: () => Promise<AiAttachmentLimits>;
+  /** Saves the limits clamped to their ceilings and resolves with what was saved. */
+  setAttachmentLimits: (limits: AiAttachmentLimits) => Promise<AiAttachmentLimits>;
   getAiProviderConfig: <T = unknown>() => Promise<T | null>;
   setAiProviderConfig: (config: unknown) => Promise<void>;
   clearAiProviderConfig: () => Promise<void>;
@@ -79,6 +83,11 @@ export function useDatabaseAiToolsSlice({
     async (limit: number) => requireService().setToolCallLimit(limit),
     [requireService]
   );
+  const getAttachmentLimits = useCallback(async () => requireService().getAttachmentLimits(), [requireService]);
+  const setAttachmentLimits = useCallback(
+    async (limits: AiAttachmentLimits) => requireService().setAttachmentLimits(limits),
+    [requireService]
+  );
   const getAiProviderConfig = useCallback(
     async <T = unknown,>() => requireService().getProviderConfig<T>(),
     [requireService]
@@ -102,11 +111,15 @@ export function useDatabaseAiToolsSlice({
       executeToolPackSql,
       getToolCallLimit,
       setToolCallLimit,
+      getAttachmentLimits,
+      setAttachmentLimits,
       getAiProviderConfig,
       setAiProviderConfig,
       clearAiProviderConfig,
     }),
     [
+      getAttachmentLimits,
+      setAttachmentLimits,
       clearAiProviderConfig,
       deleteToolPack,
       deleteToolSetting,

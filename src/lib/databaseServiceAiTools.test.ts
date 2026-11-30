@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { DatabaseService, type DatabaseWorkerTransport } from './databaseService';
 import { DEFAULT_TOOL_CALL_LIMIT, MAX_TOOL_CALL_LIMIT } from './aiTools/toolCallLimit';
-import { AI_PROVIDER_CONFIG_KEY, AI_TOOL_CALL_LIMIT_KEY, AiToolsService } from './databaseServiceAiTools';
+import { DEFAULT_ATTACHMENT_LIMITS } from './aiTools/attachmentLimits';
+import { AI_ATTACHMENT_LIMITS_KEY, AI_PROVIDER_CONFIG_KEY, AI_TOOL_CALL_LIMIT_KEY, AiToolsService } from './databaseServiceAiTools';
 import { AppMetadataService } from './databaseServiceAppMetadata';
 import { AI_TOOL_QUERIES } from './sqlQueriesAiTools';
 import { APP_METADATA_QUERIES } from './sqlQueriesAppMetadata';
@@ -116,6 +117,36 @@ describe('AiToolsService', () => {
 
     query.mockResolvedValueOnce([{ value: '"lots"' }]);
     await expect(service.getToolCallLimit()).resolves.toBe(DEFAULT_TOOL_CALL_LIMIT);
+  });
+
+  it('stores the attachment limits clamped to their ceilings and defaults when unset or invalid', async () => {
+    const query = createQuerySpy();
+    const service = createService(query);
+
+    await expect(service.getAttachmentLimits()).resolves.toEqual(DEFAULT_ATTACHMENT_LIMITS);
+
+    await expect(service.setAttachmentLimits({ maxFilesPerMessage: 5, maxFilesPerConversation: 40, maxTotalMegabytes: 32 })).resolves.toEqual({
+      maxFilesPerMessage: 5,
+      maxFilesPerConversation: 40,
+      maxTotalMegabytes: 32,
+    });
+    expect(query).toHaveBeenCalledWith(APP_METADATA_QUERIES.SET, [
+      AI_ATTACHMENT_LIMITS_KEY,
+      '{"maxFilesPerMessage":5,"maxFilesPerConversation":40,"maxTotalMegabytes":32}',
+    ]);
+
+    // Nothing above the ceilings reaches the database.
+    await expect(service.setAttachmentLimits({ maxFilesPerMessage: 500, maxFilesPerConversation: 500, maxTotalMegabytes: 4096 })).resolves.toEqual({
+      maxFilesPerMessage: 25,
+      maxFilesPerConversation: 100,
+      maxTotalMegabytes: 64,
+    });
+
+    query.mockResolvedValueOnce([{ value: '{"maxFilesPerMessage":3,"maxFilesPerConversation":6,"maxTotalMegabytes":9000}' }]);
+    await expect(service.getAttachmentLimits()).resolves.toEqual({ maxFilesPerMessage: 3, maxFilesPerConversation: 6, maxTotalMegabytes: 64 });
+
+    query.mockResolvedValueOnce([{ value: '"lots"' }]);
+    await expect(service.getAttachmentLimits()).resolves.toEqual(DEFAULT_ATTACHMENT_LIMITS);
   });
 
   it('is composed into DatabaseService sharing the app metadata service', async () => {

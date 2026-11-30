@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ChatCompletionResponse } from '@wllama/wllama/esm';
 import type { AiProviderChatParams, AiProviderChunk, AiProviderResponse } from './aiProviders/types';
 
-import { runAiChatCompletion } from './aiChatService';
+import { conversationHasAttachments, runAiChatCompletion } from './aiChatService';
 import type { AiDatabaseToolContext } from './aiDatabaseTools';
 import { DEFAULT_TOOL_CALL_LIMIT } from './aiTools/toolCallLimit';
 
@@ -326,6 +326,100 @@ describe('runAiChatCompletion tool-call limit', () => {
 
     expect(result.toolCalls).toHaveLength(DEFAULT_TOOL_CALL_LIMIT);
     expect(createChatCompletion).toHaveBeenCalledTimes(DEFAULT_TOOL_CALL_LIMIT + 1);
+  });
+});
+
+describe('runAiChatCompletion attached files', () => {
+  const report = { id: 'f-report', name: 'report.pdf', kind: 'pdf' as const, mediaType: 'application/pdf', size: 2048 };
+  const photo = { id: 'f-photo', name: 'receipt.jpg', kind: 'image' as const, mediaType: 'image/jpeg', size: 512 };
+  const conversation = [
+    { id: 'u1', role: 'user' as const, content: 'Here is the report.', createdAt: '2026-11-30T00:00:00.000Z', attachments: [report] },
+    { id: 'a1', role: 'assistant' as const, content: 'I read it.', createdAt: '2026-11-30T00:00:01.000Z' },
+    { id: 'u2', role: 'user' as const, content: 'And the receipt.', createdAt: '2026-11-30T00:00:02.000Z', attachments: [photo] },
+  ];
+  const resolveAttachment = vi.fn(async (attachment: { id: string; name: string; kind: 'image' | 'pdf'; mediaType: string }) => ({
+    type: 'attachment' as const,
+    kind: attachment.kind,
+    mediaType: attachment.mediaType,
+    name: attachment.name,
+    data: `base64-of-${attachment.id}`,
+  }));
+
+  const userTurns = (params: AiProviderChatParams) => params.messages.filter((message) => message.role === 'user');
+
+  it('sends every file of the conversation with each request, before the message text', async () => {
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createChatResponse('ok'));
+
+    await runAiChatCompletion({
+      messages: conversation,
+      createChatCompletion,
+      databaseToolContext: createDatabaseToolContext(),
+      resolveAttachment,
+      attachmentSupport: { images: true, pdf: true },
+    });
+
+    expect(userTurns(createChatCompletion.mock.calls[0][0])).toEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'attachment', kind: 'pdf', mediaType: 'application/pdf', name: 'report.pdf', data: 'base64-of-f-report' },
+          { type: 'text', text: 'Here is the report.' },
+        ],
+      },
+      {
+        role: 'user',
+        content: [
+          { type: 'attachment', kind: 'image', mediaType: 'image/jpeg', name: 'receipt.jpg', data: 'base64-of-f-photo' },
+          { type: 'text', text: 'And the receipt.' },
+        ],
+      },
+    ]);
+  });
+
+  it('names a file the model cannot read, or whose bytes are gone, instead of sending it', async () => {
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createChatResponse('ok'));
+    const onlyReport = vi.fn(async (attachment: { id: string }) => (attachment.id === 'f-report' ? null : resolveAttachment(photo)));
+
+    await runAiChatCompletion({
+      messages: conversation,
+      createChatCompletion,
+      databaseToolContext: createDatabaseToolContext(),
+      resolveAttachment: onlyReport,
+      attachmentSupport: { images: false, pdf: true },
+    });
+
+    expect(userTurns(createChatCompletion.mock.calls[0][0])).toEqual([
+      { role: 'user', content: '[Attached file no longer available: report.pdf]\nHere is the report.' },
+      { role: 'user', content: '[Attached file not sent, the active model cannot read it: receipt.jpg]\nAnd the receipt.' },
+    ]);
+  });
+
+  it('sends text only when nothing can load the files', async () => {
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createChatResponse('ok'));
+    await runAiChatCompletion({ messages: conversation, createChatCompletion, databaseToolContext: createDatabaseToolContext() });
+
+    const [first] = userTurns(createChatCompletion.mock.calls[0][0]);
+    expect(first.content).toBe('[Attached file not sent, the active model cannot read it: report.pdf]\nHere is the report.');
+  });
+
+  it('sends a message that is only a file', async () => {
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createChatResponse('ok'));
+    await runAiChatCompletion({
+      messages: [{ id: 'u1', role: 'user', content: '', createdAt: '2026-11-30T00:00:00.000Z', attachments: [report] }],
+      createChatCompletion,
+      databaseToolContext: createDatabaseToolContext(),
+      resolveAttachment,
+      attachmentSupport: { images: true, pdf: true },
+    });
+
+    expect(userTurns(createChatCompletion.mock.calls[0][0])[0].content).toEqual([
+      { type: 'attachment', kind: 'pdf', mediaType: 'application/pdf', name: 'report.pdf', data: 'base64-of-f-report' },
+    ]);
+  });
+
+  it('tells whether a conversation carries files', () => {
+    expect(conversationHasAttachments(conversation)).toBe(true);
+    expect(conversationHasAttachments([{ id: 'u', role: 'user', content: 'hi', createdAt: '' }])).toBe(false);
   });
 });
 

@@ -38,6 +38,8 @@ export function useAiToolsSlice() {
       deleteToolSetting: aiTools.deleteToolSetting,
       getToolCallLimit: aiTools.getToolCallLimit,
       setToolCallLimit: aiTools.setToolCallLimit,
+      getAttachmentLimits: aiTools.getAttachmentLimits,
+      setAttachmentLimits: aiTools.setAttachmentLimits,
     }),
     [aiTools, status.isDatabaseLoaded]
   );

@@ -1,17 +1,24 @@
 // @vitest-environment jsdom
 
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AiChatMessage } from '@/types/ai';
-import type { AiConsentDecision, AiConsentRequest } from '@/types/aiTools';
+import type { AiConsentDecision, AiConsentRequest, AiResolvedTool } from '@/types/aiTools';
 
-const { panelState, providerState } = vi.hoisted(() => ({
+const { panelState, providerState, toolsState } = vi.hoisted(() => ({
   panelState: { messages: [] as AiChatMessage[] },
-  providerState: { kind: 'local' as 'local' | 'anthropic' },
+  providerState: {
+    kind: 'local' as 'local' | 'anthropic',
+    capabilities: null as null | { model: string; source: 'detected'; images: boolean; pdf: boolean; effortLevels: string[] },
+  },
+  toolsState: {
+    verdict: 'ask' as 'ask' | 'allow' | 'deny',
+    limits: { maxFilesPerMessage: 10, maxFilesPerConversation: 20, maxTotalMegabytes: 20 },
+  },
 }));
 
 vi.mock('@/contexts/useAiToolsSlices', () => ({
@@ -25,7 +32,8 @@ vi.mock('@/contexts/useWllamaSlices', () => ({
   })),
 }));
 
-vi.mock('@/lib/aiChatService', () => ({
+vi.mock('@/lib/aiChatService', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/aiChatService')>()),
   runAiChatCompletion: vi.fn(),
 }));
 
@@ -38,12 +46,16 @@ const mockApplyDecision = vi.fn((_tool: string, decision: AiConsentDecision) => 
 vi.mock('./AiToolsContext', () => ({
   useAiToolsContext: () => ({
     registry: { enabledTools: [], toChatTools: () => [], getTool: () => undefined },
-    evaluateConsent: () => 'ask',
+    evaluateConsent: () => toolsState.verdict,
     consentManager: { applyDecision: mockApplyDecision },
     setToolConsent: mockSetToolConsent,
     toolCallLimit: 3,
+    attachmentLimits: toolsState.limits,
   }),
 }));
+
+const mockAddAttachments = vi.fn();
+const mockAttachmentBase64 = vi.fn(async (id: string) => `base64-of-${id}`);
 
 vi.mock('./AiProviderContext', () => ({
   useAiProviderContext: () => ({
@@ -58,8 +70,8 @@ vi.mock('./AiProviderContext', () => ({
     },
     isProviderReady: true,
     isLocalProvider: providerState.kind === 'local',
-    providerLabel: 'Local AI',
-    capabilities: null,
+    providerLabel: providerState.kind === 'local' ? 'Local AI' : 'Claude',
+    capabilities: providerState.capabilities,
     ensureCapabilities: vi.fn().mockResolvedValue(undefined),
   }),
 }));
@@ -72,6 +84,8 @@ vi.mock('./AiPanelProvider', () => ({
       rerender?.();
     },
     clearTranscript: () => { panelState.messages = []; rerender?.(); },
+    attachmentStore: { base64: mockAttachmentBase64 },
+    addAttachments: mockAddAttachments,
     writeMode: 'review',
     addClassificationSuggestions: vi.fn(),
     addMerchantRuleSuggestions: vi.fn(),
@@ -224,6 +238,157 @@ describe('AiChat output limit', () => {
     finish!();
     expect(await screen.findByText('Here it is.')).toBeInTheDocument();
     expect(screen.queryByTestId('ai-chat-thinking')).not.toBeInTheDocument();
+  });
+});
+
+describe('AiChat attached files', () => {
+  const finished = {
+    assistantMessage: 'Read both.',
+    toolCalls: [],
+    classificationSuggestions: [],
+    merchantRuleSuggestions: [],
+    tokenUsage: {},
+  };
+  const pdf = () => new File(['%PDF-1.7 a receipt'], 'receipt.pdf', { type: 'application/pdf' });
+  const png = () => new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])], 'photo.png', { type: 'image/png' });
+  const readsEverything = { model: 'claude-opus-5-5', source: 'detected' as const, images: true, pdf: true, effortLevels: [] };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    panelState.messages = [];
+    providerState.kind = 'anthropic';
+    providerState.capabilities = readsEverything;
+    toolsState.verdict = 'ask';
+    toolsState.limits = { maxFilesPerMessage: 10, maxFilesPerConversation: 20, maxTotalMegabytes: 20 };
+  });
+
+  afterAll(() => {
+    providerState.kind = 'local';
+    providerState.capabilities = null;
+  });
+
+  // The picker's `accept` list is a convenience; the bytes decide, so the tests offer files past it.
+  const setup = () => userEvent.setup({ applyAccept: false });
+
+  it('attaches picked files, shows them as chips and sends them with the message', async () => {
+    mockedRunAiChatCompletion.mockResolvedValue(finished);
+    const user = setup();
+    renderAiChat();
+
+    await user.upload(screen.getByTestId('ai-attachment-input'), [pdf(), png()]);
+    const draft = await screen.findByTestId('ai-draft-attachments');
+    expect(within(draft).getAllByTestId('ai-attachment-chip')).toHaveLength(2);
+    expect(draft).toHaveTextContent('receipt.pdf · 1 KB');
+    expect(screen.getByTestId('ai-attachments-notice')).toHaveTextContent('Files are sent to Claude');
+
+    // A message may consist of files only.
+    await user.click(screen.getByRole('button', { name: 'Send AI prompt' }));
+    await waitFor(() => expect(mockedRunAiChatCompletion).toHaveBeenCalledTimes(1));
+
+    const options = mockedRunAiChatCompletion.mock.calls[0][0];
+    const sent = options.messages[options.messages.length - 1];
+    expect(sent.attachments).toEqual([
+      { id: expect.any(String), name: 'receipt.pdf', kind: 'pdf', mediaType: 'application/pdf', size: 18 },
+      { id: expect.any(String), name: 'photo.png', kind: 'image', mediaType: 'image/png', size: 11 },
+    ]);
+    expect(options.attachmentSupport).toEqual({ images: true, pdf: true });
+    // The bytes went to the panel's store, not into the transcript.
+    expect(mockAddAttachments).toHaveBeenCalledTimes(1);
+    expect(mockAddAttachments.mock.calls[0][0][0].blob).toBeInstanceOf(Blob);
+    expect(JSON.stringify(panelState.messages)).not.toContain('blob');
+
+    await expect(options.resolveAttachment!(sent.attachments![0])).resolves.toEqual({
+      type: 'attachment', kind: 'pdf', mediaType: 'application/pdf', name: 'receipt.pdf', data: `base64-of-${sent.attachments![0].id}`,
+    });
+
+    // Sent: the draft is empty and the bubble shows the files.
+    expect(screen.queryByTestId('ai-draft-attachments')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('ai-message-attachments')).getAllByTestId('ai-attachment-chip')).toHaveLength(2);
+  });
+
+  it('lets a file be removed before sending', async () => {
+    const user = setup();
+    renderAiChat();
+
+    await user.upload(screen.getByTestId('ai-attachment-input'), [pdf(), png()]);
+    const draft = await screen.findByTestId('ai-draft-attachments');
+    await user.click(within(within(draft).getAllByTestId('ai-attachment-chip')[0]).getByTestId('CancelIcon'));
+
+    expect(within(screen.getByTestId('ai-draft-attachments')).getAllByTestId('ai-attachment-chip')).toHaveLength(1);
+    expect(screen.getByTestId('ai-draft-attachments')).toHaveTextContent('photo.png');
+  });
+
+  it('says why a file was not attached', async () => {
+    providerState.capabilities = { ...readsEverything, images: false };
+    toolsState.limits = { maxFilesPerMessage: 1, maxFilesPerConversation: 20, maxTotalMegabytes: 20 };
+    const user = setup();
+    renderAiChat();
+
+    await user.upload(screen.getByTestId('ai-attachment-input'), [
+      png(),
+      pdf(),
+      new File(['%PDF-1.7 another'], 'second.pdf', { type: 'application/pdf' }),
+      new File(['Date,Amount'], 'statement.csv', { type: 'text/csv' }),
+    ]);
+
+    const rejected = await screen.findByTestId('ai-attachments-rejected');
+    expect(rejected).toHaveTextContent('photo.png: the active model does not read images.');
+    expect(rejected).toHaveTextContent('second.pdf: a message can carry 1 files. Change the limit in the Tools tab.');
+    expect(rejected).toHaveTextContent('statement.csv: only PDF, JPEG, PNG, GIF and WebP files can be attached.');
+    expect(within(screen.getByTestId('ai-draft-attachments')).getAllByTestId('ai-attachment-chip')).toHaveLength(1);
+  });
+
+  it('keeps the attach button off when the model reads no files', () => {
+    providerState.capabilities = null;
+    renderAiChat();
+    expect(screen.getByTestId('ai-attach-button')).toBeDisabled();
+  });
+
+  it('asks for every change while the conversation carries files, whatever was granted before', async () => {
+    toolsState.verdict = 'allow';
+    const request: AiConsentRequest = {
+      id: 'req-1', toolCallId: 'call-1', toolName: 'update_transaction', crud: 'update',
+      description: 'Update fields of an existing transaction.', argumentsJson: '{"transactionId":5}', source: 'builtin',
+    };
+    let release: (() => void) | null = null;
+    mockedRunAiChatCompletion.mockImplementation(async (options) => {
+      void options.requestConsent!(request);
+      await new Promise<void>((resolve) => { release = resolve; });
+      return finished;
+    });
+
+    const user = setup();
+    renderAiChat();
+    await user.upload(screen.getByTestId('ai-attachment-input'), [pdf()]);
+    await screen.findByTestId('ai-draft-attachments');
+    await user.type(screen.getByLabelText('Ask about transactions'), 'Fix it');
+    await user.click(screen.getByRole('button', { name: 'Send AI prompt' }));
+    await waitFor(() => expect(mockedRunAiChatCompletion).toHaveBeenCalledTimes(1));
+
+    const { evaluateConsent } = mockedRunAiChatCompletion.mock.calls[0][0];
+    const tool = (crud: string) => ({ name: 't', crud } as unknown as AiResolvedTool);
+    expect(evaluateConsent!(tool('update'))).toBe('ask');
+    expect(evaluateConsent!(tool('delete'))).toBe('ask');
+    expect(evaluateConsent!(tool('read'))).toBe('allow');
+
+    // The card offers no grant that would outlive this one call.
+    const card = await screen.findByTestId('ai-consent-card');
+    expect(within(card).getByRole('button', { name: 'Allow once' })).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Always allow' })).not.toBeInTheDocument();
+    release!();
+  });
+
+  it('leaves standing grants alone in a conversation without files', async () => {
+    toolsState.verdict = 'allow';
+    mockedRunAiChatCompletion.mockResolvedValue(finished);
+    const user = setup();
+    renderAiChat();
+    await user.type(screen.getByLabelText('Ask about transactions'), 'Fix it');
+    await user.click(screen.getByRole('button', { name: 'Send AI prompt' }));
+    await waitFor(() => expect(mockedRunAiChatCompletion).toHaveBeenCalledTimes(1));
+
+    const { evaluateConsent } = mockedRunAiChatCompletion.mock.calls[0][0];
+    expect(evaluateConsent!({ name: 't', crud: 'update' } as unknown as AiResolvedTool)).toBe('allow');
   });
 });
 

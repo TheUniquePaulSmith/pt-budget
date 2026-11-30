@@ -28,6 +28,25 @@
     "clearTooltip": "Unterhaltung in allen Fenstern löschen",
     "clearConversation": "Unterhaltung löschen"
   },
+  "attachments": {
+    "attach": "Dateien anhängen",
+    "attachTooltip": "PDF-Dateien oder Bilder anhängen",
+    "cannotAttach": "Das aktive Modell kann keine Dateien lesen. Legen Sie unter „Einrichtung“ fest, was es liest.",
+    "cannotAttachLocal": "Das Modell, das in diesem Browser läuft, liest nur Text.",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "Dateien werden mit dieser Nachricht und mit jeder weiteren Anfrage der Unterhaltung an {{provider}} gesendet. Sie werden nicht in der Datenbank gespeichert.",
+    "rejected": {
+      "empty": "{{name}}: Die Datei ist leer.",
+      "unreadable": "{{name}}: Die Datei konnte nicht gelesen werden.",
+      "unsupportedType": "{{name}}: Es können nur PDF-, JPEG-, PNG-, GIF- und WebP-Dateien angehängt werden.",
+      "imagesNotSupported": "{{name}}: Das aktive Modell liest keine Bilder.",
+      "pdfNotSupported": "{{name}}: Das aktive Modell liest keine PDF-Dateien.",
+      "tooManyInMessage": "{{name}}: Eine Nachricht kann {{perMessage}} Dateien enthalten. Ändern Sie das Limit im Tab „Werkzeuge“.",
+      "tooManyInConversation": "{{name}}: Diese Unterhaltung kann {{perConversation}} Dateien enthalten. Ändern Sie das Limit im Tab „Werkzeuge“.",
+      "totalTooLarge": "{{name}}: Die Dateien der Unterhaltung wären größer als {{megabytes}} MB. Ändern Sie das Limit im Tab „Werkzeuge“."
+    }
+  },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
     "notReported": "Nicht gemeldet",
@@ -201,6 +220,13 @@
     "bypassOffHelp": "Auf „Nachfragen“ gesetzte Werkzeuge halten den Chat an, bis Sie sie erlauben.",
     "toolCallLimit": "Limit für Werkzeugaufrufe",
     "toolCallLimitHelp": "Runden von Werkzeugaufrufen, die der Assistent für eine Frage ausführen darf ({{min}}–{{max}}). Eine Runde kann mehrere Werkzeuge gleichzeitig aufrufen. Nach der letzten Runde antwortet er mit dem, was er gefunden hat.",
+    "attachmentLimits": {
+      "title": "Angehängte Dateien",
+      "maxFilesPerMessage": "Dateien pro Nachricht",
+      "maxFilesPerConversation": "Dateien pro Unterhaltung",
+      "maxTotalMegabytes": "Gesamtgröße (MB)",
+      "help": "Wie viele Dateien ein Chat enthalten darf. Sie bleiben im Speicher dieses Browsers und werden mit jeder Anfrage der Unterhaltung erneut gesendet; die Höchstwerte sind daher {{perMessage}} pro Nachricht, {{perConversation}} pro Unterhaltung und insgesamt {{megabytes}} MB."
+    },
     "allowedThisSession": "Für diese Sitzung erlaubt",
     "toolPacks": "Werkzeugpakete",
     "toolPacksHelp": "Deklarative JSON-Pakete fügen SQL-basierte Werkzeuge hinzu. Das SQL jedes Werkzeugs wird vor der Verwendung gegen seine deklarierte Lese-/Schreibklasse geprüft.",
@@ -250,7 +276,8 @@
     "allowOnce": "Einmal erlauben",
     "allowSession": "Für diese Sitzung erlauben",
     "allowAlways": "Immer erlauben",
-    "deny": "Verweigern"
+    "deny": "Verweigern",
+    "onceOnly": "Diese Unterhaltung enthält angehängte Dateien, daher wird jede Änderung einzeln abgefragt."
   },
   "panelContent": {
     "localCaption": "Eingabe {{input}} · Ausgabe {{output}} Tokens",

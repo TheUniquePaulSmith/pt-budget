@@ -28,6 +28,25 @@
     "clearTooltip": "すべてのウィンドウの会話をクリア",
     "clearConversation": "会話をクリア"
   },
+  "attachments": {
+    "attach": "ファイルを添付",
+    "attachTooltip": "PDF ファイルまたは画像を添付",
+    "cannotAttach": "現在のモデルはファイルを読み取れません。セットアップで読み取れる内容を設定してください。",
+    "cannotAttachLocal": "このブラウザーで動作するモデルはテキストのみ読み取ります。",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "ファイルはこのメッセージと、この会話の以降のすべてのリクエストとともに {{provider}} に送信されます。データベースには保存されません。",
+    "rejected": {
+      "empty": "{{name}}：ファイルが空です。",
+      "unreadable": "{{name}}：ファイルを読み取れませんでした。",
+      "unsupportedType": "{{name}}：添付できるのは PDF、JPEG、PNG、GIF、WebP ファイルのみです。",
+      "imagesNotSupported": "{{name}}：現在のモデルは画像を読み取れません。",
+      "pdfNotSupported": "{{name}}：現在のモデルは PDF ファイルを読み取れません。",
+      "tooManyInMessage": "{{name}}：1 件のメッセージに添付できるファイルは {{perMessage}} 個までです。上限は「ツール」タブで変更できます。",
+      "tooManyInConversation": "{{name}}：この会話に含められるファイルは {{perConversation}} 個までです。上限は「ツール」タブで変更できます。",
+      "totalTooLarge": "{{name}}：会話のファイルの合計が {{megabytes}} MB を超えます。上限は「ツール」タブで変更できます。"
+    }
+  },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
     "notReported": "報告なし",
@@ -199,6 +218,13 @@
     "bypassOffHelp": "「確認する」に設定したツールは、許可するまでチャットを一時停止します。",
     "toolCallLimit": "ツール呼び出しの上限",
     "toolCallLimitHelp": "1 つの質問に対してアシスタントが実行できるツール呼び出しのラウンド数（{{min}}～{{max}}）。1 ラウンドで複数のツールを同時に呼び出せます。最後のラウンドの後は、見つけた情報をもとに回答します。",
+    "attachmentLimits": {
+      "title": "添付ファイル",
+      "maxFilesPerMessage": "メッセージあたりのファイル数",
+      "maxFilesPerConversation": "会話あたりのファイル数",
+      "maxTotalMegabytes": "合計サイズ（MB）",
+      "help": "1 つのチャットで扱えるファイルの数です。ファイルはこのブラウザーのメモリに保持され、会話のリクエストのたびに再送信されるため、上限はメッセージあたり {{perMessage}} 個、会話あたり {{perConversation}} 個、合計 {{megabytes}} MB です。"
+    },
     "allowedThisSession": "このセッションで許可済み",
     "toolPacks": "ツールパック",
     "toolPacksHelp": "宣言的な JSON パックで SQL ベースのツールを追加します。各ツールの SQL は、使用前に宣言された読み取り / 書き込みの区分と照合されます。",
@@ -247,7 +273,8 @@
     "allowOnce": "1 回だけ許可",
     "allowSession": "このセッションで許可",
     "allowAlways": "常に許可",
-    "deny": "拒否"
+    "deny": "拒否",
+    "onceOnly": "この会話にはファイルが添付されているため、変更は 1 件ずつ確認します。"
   },
   "panelContent": {
     "localCaption": "入力 {{input}} · 出力 {{output}} トークン",

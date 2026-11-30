@@ -28,6 +28,25 @@
     "clearTooltip": "모든 창의 대화 지우기",
     "clearConversation": "대화 지우기"
   },
+  "attachments": {
+    "attach": "파일 첨부",
+    "attachTooltip": "PDF 파일 또는 이미지 첨부",
+    "cannotAttach": "현재 모델은 파일을 읽을 수 없어요. 설정에서 모델이 읽을 수 있는 것을 지정하세요.",
+    "cannotAttachLocal": "이 브라우저에서 실행되는 모델은 텍스트만 읽어요.",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "파일은 이 메시지와 이 대화의 이후 모든 요청과 함께 {{provider}}에 전송돼요. 데이터베이스에는 저장되지 않아요.",
+    "rejected": {
+      "empty": "{{name}}: 파일이 비어 있어요.",
+      "unreadable": "{{name}}: 파일을 읽을 수 없어요.",
+      "unsupportedType": "{{name}}: PDF, JPEG, PNG, GIF, WebP 파일만 첨부할 수 있어요.",
+      "imagesNotSupported": "{{name}}: 현재 모델은 이미지를 읽지 못해요.",
+      "pdfNotSupported": "{{name}}: 현재 모델은 PDF 파일을 읽지 못해요.",
+      "tooManyInMessage": "{{name}}: 메시지 하나에 파일을 {{perMessage}}개까지 넣을 수 있어요. 한도는 도구 탭에서 바꿀 수 있어요.",
+      "tooManyInConversation": "{{name}}: 이 대화에는 파일을 {{perConversation}}개까지 담을 수 있어요. 한도는 도구 탭에서 바꿀 수 있어요.",
+      "totalTooLarge": "{{name}}: 대화의 파일이 {{megabytes}} MB를 넘게 돼요. 한도는 도구 탭에서 바꿀 수 있어요."
+    }
+  },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
     "notReported": "보고되지 않음",
@@ -199,6 +218,13 @@
     "bypassOffHelp": "확인 요청으로 설정된 도구는 허용할 때까지 채팅을 멈춰요.",
     "toolCallLimit": "도구 호출 한도",
     "toolCallLimitHelp": "질문 하나에 어시스턴트가 실행할 수 있는 도구 호출 라운드 수예요({{min}}–{{max}}). 한 라운드에 여러 도구를 한꺼번에 호출할 수 있어요. 마지막 라운드 후에는 찾은 내용으로 답해요.",
+    "attachmentLimits": {
+      "title": "첨부 파일",
+      "maxFilesPerMessage": "메시지당 파일 수",
+      "maxFilesPerConversation": "대화당 파일 수",
+      "maxTotalMegabytes": "전체 크기(MB)",
+      "help": "채팅 하나에 담을 수 있는 파일 수예요. 파일은 이 브라우저의 메모리에 보관되고 대화의 요청마다 다시 전송되므로, 최댓값은 메시지당 {{perMessage}}개, 대화당 {{perConversation}}개, 전체 {{megabytes}} MB예요."
+    },
     "allowedThisSession": "이 세션에서 허용됨",
     "toolPacks": "도구 팩",
     "toolPacksHelp": "선언형 JSON 팩으로 SQL 기반 도구를 추가해요. 각 도구의 SQL은 사용 전에 선언된 읽기/쓰기 등급과 대조돼요.",
@@ -247,7 +273,8 @@
     "allowOnce": "한 번 허용",
     "allowSession": "이 세션 동안 허용",
     "allowAlways": "항상 허용",
-    "deny": "거부"
+    "deny": "거부",
+    "onceOnly": "이 대화에는 첨부 파일이 있어서 변경할 때마다 하나씩 확인해요."
   },
   "panelContent": {
     "localCaption": "입력 {{input}} · 출력 {{output}} 토큰",

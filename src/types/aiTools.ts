@@ -1,4 +1,5 @@
 import type { AiToolConsent } from './database';
+import type { TransactionDetailPreview } from './transactionDetails';
 
 /** CRUD class of a tool; drives grouping, consent defaults and the enabled default. */
 export type AiToolCrud = 'create' | 'read' | 'update' | 'delete' | 'mixed';
@@ -94,6 +95,16 @@ export type AiConsentDecision = 'allow_once' | 'allow_session' | 'allow_always' 
 /** Outcome of evaluating a tool call against policy and session grants. */
 export type AiConsentVerdict = 'allow' | 'deny' | 'ask';
 
+/**
+ * What a call would do, worked out by the app before the user is asked, so the
+ * consent card can show it in words instead of raw arguments alone.
+ */
+export type AiConsentPreview = {
+  /** Document details about to be saved: the items, their charges and the app's check of the sums. */
+  type: 'documentDetails';
+  records: TransactionDetailPreview[];
+};
+
 /** What the chat loop hands the UI while it waits for the user. */
 export interface AiConsentRequest {
   id: string;
@@ -104,4 +115,5 @@ export interface AiConsentRequest {
   argumentsJson: string;
   source: AiToolSource;
   packKey?: string;
+  preview?: AiConsentPreview;
 }

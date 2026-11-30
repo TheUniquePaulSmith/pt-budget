@@ -277,7 +277,12 @@
     "allowSession": "Allow this session",
     "allowAlways": "Always allow",
     "deny": "Deny",
-    "onceOnly": "This conversation has attached files, so every change is asked for one at a time."
+    "onceOnly": "This conversation has attached files, so every change is asked for one at a time.",
+    "previewSave_one": "This saves {{count}} document item on the transactions it covers:",
+    "previewSave_other": "This saves {{count}} document items on the transactions they cover:",
+    "previewUpdates": "Replaces what was saved for this item before.",
+    "previewComment_one": "Also sets the comment of {{count}} transaction that has none: “{{comment}}”",
+    "previewComment_other": "Also sets the comment of {{count}} transactions that have none: “{{comment}}”"
   },
   "panelContent": {
     "localCaption": "Input {{input}} · Output {{output}} tokens",

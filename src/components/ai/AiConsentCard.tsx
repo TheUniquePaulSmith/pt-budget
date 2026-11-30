@@ -7,6 +7,8 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import type { AiConsentDecision, AiConsentRequest, AiToolCrud } from '@/types/aiTools';
 
+import AiConsentPreviewView from './AiConsentPreview';
+
 export const CRUD_COLORS: Record<AiToolCrud, 'default' | 'success' | 'info' | 'warning' | 'error'> = {
   read: 'success',
   create: 'info',
@@ -44,7 +46,8 @@ export interface AiConsentCardProps {
  */
 export default function AiConsentCard({ request, onDecision, disabled = false, onceOnly = false }: AiConsentCardProps) {
   const { t } = useTranslation('ai');
-  const [showArgs, setShowArgs] = useState(true);
+  // With a preview in words the raw arguments start folded away.
+  const [showArgs, setShowArgs] = useState(!request.preview);
   const args = useMemo(() => formatArguments(request.argumentsJson), [request.argumentsJson]);
   const isDelete = request.crud === 'delete';
 
@@ -75,9 +78,13 @@ export default function AiConsentCard({ request, onDecision, disabled = false, o
         {request.source === 'pack' && <Chip size="small" variant="outlined" label={t('consentCard.pack')} />}
       </Stack>
 
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        {request.description}
-      </Typography>
+      {request.preview ? (
+        <AiConsentPreviewView preview={request.preview} />
+      ) : (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          {request.description}
+        </Typography>
+      )}
 
       <Button
         size="small"

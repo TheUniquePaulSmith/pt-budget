@@ -17,6 +17,7 @@ import {
   useDatabaseNotifications,
   useDatabaseStatus,
   useDatabaseSubscriptions,
+  useDatabaseTransactionDetails,
   useDatabaseTransactions,
 } from './DatabaseContext';
 
@@ -92,6 +93,7 @@ export function useAiToolExecutionSlice(writeMode: AiWriteMode): AiDatabaseToolC
   const budget = useDatabaseBudget();
   const notifications = useDatabaseNotifications();
   const aiTools = useDatabaseAiTools();
+  const transactionDetails = useDatabaseTransactionDetails();
 
   return useMemo<AiDatabaseToolContext>(
     () => ({
@@ -113,6 +115,9 @@ export function useAiToolExecutionSlice(writeMode: AiWriteMode): AiDatabaseToolC
       createNotification: notifications.createNotification,
       executeToolPackSql: aiTools.executeToolPackSql,
       runInChangeSet: aiTools.runInAiChangeSet,
+      getTransactionDetails: transactionDetails.getTransactionDetails,
+      previewDocumentDetails: transactionDetails.previewTransactionDetails,
+      saveDocumentDetails: transactionDetails.saveTransactionDetails,
     }),
     [
       aiTools.executeToolPackSql,
@@ -127,6 +132,9 @@ export function useAiToolExecutionSlice(writeMode: AiWriteMode): AiDatabaseToolC
       diagnostics.executeCustomQuery,
       notifications.createNotification,
       subscriptions.getUnmatchedRecurringClusters,
+      transactionDetails.getTransactionDetails,
+      transactionDetails.previewTransactionDetails,
+      transactionDetails.saveTransactionDetails,
       transactions.addTransaction,
       transactions.applyTransactionClassifications,
       transactions.deleteTransaction,

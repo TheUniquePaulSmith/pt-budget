@@ -277,7 +277,12 @@
     "allowSession": "Consenti per questa sessione",
     "allowAlways": "Consenti sempre",
     "deny": "Nega",
-    "onceOnly": "Questa conversazione ha file allegati, quindi ogni modifica viene chiesta una alla volta."
+    "onceOnly": "Questa conversazione ha file allegati, quindi ogni modifica viene chiesta una alla volta.",
+    "previewSave_one": "Questo salva {{count}} elemento di documento sulle transazioni che copre:",
+    "previewSave_other": "Questo salva {{count}} elementi di documento sulle transazioni che coprono:",
+    "previewUpdates": "Sostituisce ciò che era stato salvato in precedenza per questo elemento.",
+    "previewComment_one": "Imposta anche il commento di {{count}} transazione che non ne ha: «{{comment}}»",
+    "previewComment_other": "Imposta anche il commento di {{count}} transazioni che non ne hanno: «{{comment}}»"
   },
   "panelContent": {
     "localCaption": "Input {{input}} · Output {{output}} token",

@@ -277,7 +277,12 @@
     "allowSession": "Permitir nesta sessão",
     "allowAlways": "Sempre permitir",
     "deny": "Negar",
-    "onceOnly": "Esta conversa tem arquivos anexados, então cada alteração é perguntada uma por vez."
+    "onceOnly": "Esta conversa tem arquivos anexados, então cada alteração é perguntada uma por vez.",
+    "previewSave_one": "Isto salva {{count}} item de documento nas transações que ele cobre:",
+    "previewSave_other": "Isto salva {{count}} itens de documento nas transações que eles cobrem:",
+    "previewUpdates": "Substitui o que foi salvo antes para este item.",
+    "previewComment_one": "Também define o comentário de {{count}} transação que não tem nenhum: “{{comment}}”",
+    "previewComment_other": "Também define o comentário de {{count}} transações que não têm nenhum: “{{comment}}”"
   },
   "panelContent": {
     "localCaption": "Entrada {{input}} · Saída {{output}} tokens",

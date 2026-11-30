@@ -277,7 +277,12 @@
     "allowSession": "Für diese Sitzung erlauben",
     "allowAlways": "Immer erlauben",
     "deny": "Verweigern",
-    "onceOnly": "Diese Unterhaltung enthält angehängte Dateien, daher wird jede Änderung einzeln abgefragt."
+    "onceOnly": "Diese Unterhaltung enthält angehängte Dateien, daher wird jede Änderung einzeln abgefragt.",
+    "previewSave_one": "Damit wird {{count}} Dokumenteintrag bei den zugehörigen Transaktionen gespeichert:",
+    "previewSave_other": "Damit werden {{count}} Dokumenteinträge bei den zugehörigen Transaktionen gespeichert:",
+    "previewUpdates": "Ersetzt, was für diesen Eintrag zuvor gespeichert wurde.",
+    "previewComment_one": "Setzt außerdem den Kommentar von {{count}} Transaktion ohne Kommentar: „{{comment}}“",
+    "previewComment_other": "Setzt außerdem den Kommentar von {{count}} Transaktionen ohne Kommentar: „{{comment}}“"
   },
   "panelContent": {
     "localCaption": "Eingabe {{input}} · Ausgabe {{output}} Tokens",

@@ -60,6 +60,7 @@ import {
 import { AppMetadataService } from './databaseServiceAppMetadata';
 import { NotificationsService } from './databaseServiceNotifications';
 import { AiChangeLogService } from './databaseServiceAiChangeLog';
+import { TransactionDetailsService } from './databaseServiceTransactionDetails';
 import { AiToolsService } from './databaseServiceAiTools';
 import { BudgetFundsService } from './databaseServiceBudgetFunds';
 import { ClassificationService } from './databaseServiceClassification';
@@ -230,6 +231,8 @@ export class DatabaseService {
   readonly incomeSources: IncomeSourcesService;
   /** The AI assistant's change log (schema v11): records what a tool call wrote and undoes it. */
   readonly aiChangeLog: AiChangeLogService;
+  /** Document details (schema v11): items read from receipts and reports, linked to the transactions they cover. */
+  readonly transactionDetails: TransactionDetailsService;
 
   constructor(
     private readonly workerService: DatabaseWorkerTransport = databaseWorkerService
@@ -243,7 +246,8 @@ export class DatabaseService {
     this.preferences = new PreferencesService(workerService, this.appMetadata);
     this.tripExpenses = new TripExpensesService(workerService);
     this.incomeSources = new IncomeSourcesService(workerService);
-    this.imports = new ImportsService(workerService, this.tripExpenses, this.incomeSources);
+    this.transactionDetails = new TransactionDetailsService(workerService);
+    this.imports = new ImportsService(workerService, this.tripExpenses, this.incomeSources, this.transactionDetails);
     this.aiChangeLog = new AiChangeLogService(workerService);
   }
 
@@ -2069,6 +2073,7 @@ export class DatabaseService {
       await this.workerService.query(SUBSCRIPTION_QUERIES.DELETE_LINK_FOR_TRANSACTION, [id]);
       await this.tripExpenses.cleanupForDeletedTransaction(id);
       await this.incomeSources.cleanupForDeletedTransaction(id);
+      await this.transactionDetails.cleanupForDeletedTransaction(id);
       await this.workerService.query(TRANSACTION_QUERIES.DELETE, [id]);
       if (transferGroupId) {
         await this.workerService.query(CLASSIFICATION_QUERIES.CLEAR_TRANSFER_GROUP, [transferGroupId]);

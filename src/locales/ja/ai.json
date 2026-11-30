@@ -274,7 +274,10 @@
     "allowSession": "このセッションで許可",
     "allowAlways": "常に許可",
     "deny": "拒否",
-    "onceOnly": "この会話にはファイルが添付されているため、変更は 1 件ずつ確認します。"
+    "onceOnly": "この会話にはファイルが添付されているため、変更は 1 件ずつ確認します。",
+    "previewSave_other": "書類の項目 {{count}} 件を、対象の取引に保存します：",
+    "previewUpdates": "この項目について以前保存した内容を置き換えます。",
+    "previewComment_other": "あわせて、コメントのない取引 {{count}} 件にコメントを設定します：「{{comment}}」"
   },
   "panelContent": {
     "localCaption": "入力 {{input}} · 出力 {{output}} トークン",

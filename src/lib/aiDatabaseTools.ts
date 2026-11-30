@@ -28,7 +28,8 @@ import type {
   UnmatchedCluster,
 } from '@/types/database';
 import type { AiChangeSetMeta, AiChangeSetRun } from '@/types/aiChangeLog';
-import type { AiToolPackResultMode } from '@/types/aiTools';
+import type { AiConsentPreview, AiToolPackResultMode } from '@/types/aiTools';
+import type { TransactionDetail, TransactionDetailPreview, TransactionDetailSaveResult } from '@/types/transactionDetails';
 import { logger } from '@/lib/logging';
 import {
   buildClassificationSuggestions,
@@ -78,6 +79,11 @@ export interface AiDatabaseToolContext {
    * happen, they just cannot be undone from the Changes tab.
    */
   runInChangeSet?: <T>(meta: AiChangeSetMeta, action: () => Promise<T>) => Promise<AiChangeSetRun<T>>;
+  /** Document details (src/lib/aiTools/detailTools.ts): what was saved from receipts and reports for these transactions. */
+  getTransactionDetails?: (transactionIds: number[]) => Promise<TransactionDetail[]>;
+  /** What a save would do, worked out without writing; throws what the save would throw. */
+  previewDocumentDetails?: (records: unknown) => Promise<TransactionDetailPreview[]>;
+  saveDocumentDetails?: (records: unknown) => Promise<TransactionDetailSaveResult[]>;
 }
 
 /** Output of one tool executor before it is wrapped into a tool-call record. */
@@ -91,6 +97,16 @@ export type AiToolExecutor = (
   args: Record<string, unknown>,
   context: AiDatabaseToolContext
 ) => Promise<AiToolExecutionOutcome>;
+
+/**
+ * Works out what a call would do before the user is asked, for the consent
+ * card. It must not write. Throwing means the call cannot succeed as given:
+ * the model gets the message and the user is not asked at all.
+ */
+export type AiToolPreviewer = (
+  args: Record<string, unknown>,
+  context: AiDatabaseToolContext
+) => Promise<AiConsentPreview | null>;
 
 export interface AiDatabaseToolResult {
   content: string;
@@ -726,6 +742,36 @@ export async function executeAiDatabaseToolCall(
       toolCall: record,
       classificationSuggestions: [],
       merchantRuleSuggestions: [],
+    };
+  }
+}
+
+/**
+ * Runs a tool's previewer for the consent card. A call the previewer refuses
+ * comes back as `failure`: the failed tool result to hand to the model.
+ */
+export async function previewAiToolCall(
+  toolCall: ChatCompletionToolCall,
+  context: AiDatabaseToolContext,
+  previewer: AiToolPreviewer
+): Promise<{ preview: AiConsentPreview | null; failure?: undefined } | { preview?: undefined; failure: AiDatabaseToolResult }> {
+  try {
+    return { preview: await previewer(parseToolArguments(toolCall), context) };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'AI tool call failed';
+    return {
+      failure: {
+        content: JSON.stringify({ error: message }),
+        toolCall: {
+          id: toolCall.id,
+          name: toolCall.function.name,
+          argumentsJson: toolCall.function.arguments,
+          status: 'failed',
+          error: message,
+        },
+        classificationSuggestions: [],
+        merchantRuleSuggestions: [],
+      },
     };
   }
 }

@@ -274,7 +274,10 @@
     "allowSession": "本次会话允许",
     "allowAlways": "始终允许",
     "deny": "拒绝",
-    "onceOnly": "本次对话带有附加文件，因此每项更改都会逐一询问。"
+    "onceOnly": "本次对话带有附加文件，因此每项更改都会逐一询问。",
+    "previewSave_other": "这会把 {{count}} 条文档信息保存到其涵盖的交易上：",
+    "previewUpdates": "将替换此前为该条目保存的内容。",
+    "previewComment_other": "同时为 {{count}} 笔尚无评论的交易写入评论：“{{comment}}”"
   },
   "panelContent": {
     "localCaption": "输入{{input}} · 输出{{output}}个 token",

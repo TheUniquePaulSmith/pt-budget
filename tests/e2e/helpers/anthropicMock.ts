@@ -133,6 +133,56 @@ export function blocksOfType(body: AnthropicRequestBody, type: string): Array<Re
   );
 }
 
+/** The text of the request's last turn: what the user just typed, on the first request of a turn. */
+export function lastTurnText(body: AnthropicRequestBody): string {
+  const last = body.messages[body.messages.length - 1];
+  if (typeof last?.content === 'string') {
+    return last.content;
+  }
+  return ((last?.content ?? []) as Array<{ type: string; text?: string }>)
+    .filter((block) => block.type === 'text')
+    .map((block) => block.text ?? '')
+    .join(' ');
+}
+
+/** The tool the model called last, so a scripted reply can follow up on its result. */
+export function lastToolName(body: AnthropicRequestBody): string {
+  const calls = blocksOfType(body, 'tool_use');
+  return String(calls[calls.length - 1]?.name ?? '');
+}
+
+/** What the app sent back for the tool calls of the previous turn, as text. */
+export function toolResultText(body: AnthropicRequestBody): string {
+  const last = body.messages[body.messages.length - 1];
+  if (!Array.isArray(last?.content)) {
+    return '';
+  }
+  return (last.content as Array<{ type?: string; content?: unknown }>)
+    .filter((block) => block.type === 'tool_result')
+    .map((block) => (typeof block.content === 'string' ? block.content : JSON.stringify(block.content)))
+    .join('\n');
+}
+
+/** Answers the consent card for `toolName` with "Allow once". */
+export async function allowToolOnce(page: Page, toolName: string): Promise<void> {
+  const card = page.getByTestId('ai-consent-card');
+  await expect(card).toContainText(toolName);
+  await card.getByRole('button', { name: 'Allow once' }).click();
+}
+
+/** Confirms the "Undo this change?" dialog. */
+export async function confirmUndoDialog(page: Page): Promise<void> {
+  const dialog = page.getByTestId('ai-undo-dialog');
+  await expect(dialog).toContainText('Undo this change?');
+  await page.getByTestId('ai-undo-confirm').click();
+  await expect(dialog).toHaveCount(0);
+}
+
+/** The row of the Changes tab for a tool's change. */
+export function changeRow(page: Page, toolName: string) {
+  return page.locator(`[data-testid^="ai-change-"][data-tool="${toolName}"]`);
+}
+
 export async function mockAnthropic(
   context: BrowserContext,
   options: {

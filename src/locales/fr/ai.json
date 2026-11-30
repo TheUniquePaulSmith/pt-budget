@@ -277,7 +277,12 @@
     "allowSession": "Autoriser pour cette session",
     "allowAlways": "Toujours autoriser",
     "deny": "Refuser",
-    "onceOnly": "Cette conversation contient des fichiers joints : chaque modification est donc demandée une par une."
+    "onceOnly": "Cette conversation contient des fichiers joints : chaque modification est donc demandée une par une.",
+    "previewSave_one": "Ceci enregistre {{count}} élément de document sur les transactions qu'il couvre :",
+    "previewSave_other": "Ceci enregistre {{count}} éléments de document sur les transactions qu'ils couvrent :",
+    "previewUpdates": "Remplace ce qui avait été enregistré pour cet élément.",
+    "previewComment_one": "Renseigne aussi le commentaire de {{count}} transaction qui n'en a pas : « {{comment}} »",
+    "previewComment_other": "Renseigne aussi le commentaire de {{count}} transactions qui n'en ont pas : « {{comment}} »"
   },
   "panelContent": {
     "localCaption": "Entrée {{input}} · Sortie {{output}} jetons",

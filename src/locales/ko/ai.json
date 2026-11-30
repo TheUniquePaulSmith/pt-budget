@@ -274,7 +274,10 @@
     "allowSession": "이 세션 동안 허용",
     "allowAlways": "항상 허용",
     "deny": "거부",
-    "onceOnly": "이 대화에는 첨부 파일이 있어서 변경할 때마다 하나씩 확인해요."
+    "onceOnly": "이 대화에는 첨부 파일이 있어서 변경할 때마다 하나씩 확인해요.",
+    "previewSave_other": "문서 항목 {{count}}개를 해당 거래에 저장해요:",
+    "previewUpdates": "이 항목에 대해 이전에 저장한 내용을 대체해요.",
+    "previewComment_other": "코멘트가 없는 거래 {{count}}건에 코멘트도 입력해요: “{{comment}}”"
   },
   "panelContent": {
     "localCaption": "입력 {{input}} · 출력 {{output}} 토큰",

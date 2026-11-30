@@ -7,89 +7,12 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import {
-  JOURNAL_EXCLUDED_TABLES,
-  buildJournalSetupStatements,
-  isJournaledTable,
-  journalScopeStatements,
-  quoteIdentifier,
-} from '../../public/database-change-journal.js';
+import { JOURNAL_EXCLUDED_TABLES } from '../../public/database-change-journal.js';
 import { CREATE_INDEXES, CREATE_TABLES } from '../../public/database-schema.js';
-import { DatabaseService, type DatabaseWorkerTransport } from './databaseService';
+import { createTransport, dump, installJournal, sqlite, type SqliteDatabase } from '../test/nodeSqlite';
+import { DatabaseService } from './databaseService';
 import { AI_CHANGE_LOG_MAX_SETS, AiChangeLogError } from './databaseServiceAiChangeLog';
 import type { AiChangeSetMeta } from '../types/aiChangeLog';
-
-interface SqliteStatement {
-  all(...parameters: unknown[]): unknown[];
-  get(...parameters: unknown[]): unknown;
-  run(...parameters: unknown[]): unknown;
-}
-interface SqliteDatabase {
-  exec(sql: string): void;
-  prepare(sql: string): SqliteStatement;
-}
-interface SqliteModule {
-  DatabaseSync: new (location: string) => SqliteDatabase;
-}
-
-const sqlite: SqliteModule | null = await import(/* @vite-ignore */ ('node:sqlite' as string))
-  .then((module) => module as unknown as SqliteModule)
-  .catch(() => null);
-
-function bind(parameters: unknown[] = []) {
-  return parameters.map((value) => (value === undefined ? null : typeof value === 'boolean' ? (value ? 1 : 0) : value));
-}
-
-interface TestTransport extends DatabaseWorkerTransport {
-  setJournal(changeSetId: number | null): void;
-}
-
-/**
- * A transport that behaves like one page's connection to the worker: while a
- * journal id is set, the scope is set around each statement it sends and
- * cleared right after, exactly as the worker does per queued request.
- */
-function createTransport(db: SqliteDatabase): TestTransport {
-  let journalId: number | null = null;
-  const run = <T>(action: () => T): T => {
-    const scope = journalId === null ? null : journalScopeStatements(journalId);
-    if (scope) db.exec(scope.begin);
-    try {
-      return action();
-    } finally {
-      if (scope) db.exec(scope.end);
-    }
-  };
-  const query = async (sql: string, parameters: unknown[] = []) => run(() => db.prepare(sql).all(...bind(parameters)) as any[]);
-  return {
-    query,
-    queryWithTimeout: query,
-    batchQueryReturning: async (sql: string, parameterSets: unknown[][] = []) =>
-      run(() => {
-        const statement = db.prepare(sql);
-        return parameterSets.map((parameters) => statement.all(...bind(parameters)));
-      }),
-    exec: async (sql: string) => run(() => db.exec(sql)),
-    setJournal: (changeSetId: number | null) => {
-      journalId = changeSetId;
-    },
-  } as unknown as TestTransport;
-}
-
-/** What the worker's installChangeJournal does on every open. */
-function installJournal(db: SqliteDatabase): void {
-  db.exec('PRAGMA recursive_triggers = ON');
-  const names = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as Array<{ name: string }>)
-    .map((row) => row.name)
-    .filter(isJournaledTable);
-  const tables = names.map((name) => ({
-    name,
-    columns: db.prepare(`PRAGMA table_info(${quoteIdentifier(name)})`).all() as Array<{ name: string; type: string; pk: number }>,
-  }));
-  for (const statement of buildJournalSetupStatements(tables)) {
-    db.exec(statement);
-  }
-}
 
 function setup(options: { foreignKeys?: boolean } = {}) {
   const db = new sqlite!.DatabaseSync(':memory:');
@@ -117,16 +40,6 @@ function setup(options: { foreignKeys?: boolean } = {}) {
   installJournal(db);
   const transport = createTransport(db);
   return { db, transport, service: new DatabaseService(transport) };
-}
-
-/** Every user row of the database, so "nothing changed" can be asserted on all of it at once. */
-function dump(db: SqliteDatabase): Record<string, unknown[]> {
-  const names = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as Array<{ name: string }>)
-    .map((row) => row.name)
-    .filter((name) => name !== 'ai_change_sets' && name !== 'ai_change_entries');
-  return Object.fromEntries(
-    names.map((name) => [name, db.prepare(`SELECT rowid AS __rowid, * FROM ${quoteIdentifier(name)} ORDER BY rowid`).all()])
-  );
 }
 
 const meta = (toolName: string): AiChangeSetMeta => ({ source: 'tool', toolName, toolCallId: `call-${toolName}`, messageId: 'message-1', argumentsJson: '{}' });

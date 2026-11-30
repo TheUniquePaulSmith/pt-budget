@@ -31,6 +31,7 @@ export { useLoansPageSlice, useSubscriptionsLoansSlice } from './useLoansSlices'
 export { useCurrencyPreferencesSlice } from './usePreferencesSlices';
 export { useAccountFreshness, useImportManageSlice, useImportWizardSlice } from './useImportsSlices';
 export { useTripAssignSlice, useTripDetailSlice, useTripSummariesSlice } from './useTripExpensesSlices';
+export { useTransactionDetailsSlice } from './useTransactionDetailsSlices';
 
 export function useAppShellSlice() {
   const status = useDatabaseStatus();

@@ -97,6 +97,11 @@ import {
   useDatabaseTripExpensesSlice,
   type DatabaseTripExpensesSlice,
 } from './useDatabaseTripExpensesSlice';
+// Schema v11: document details (items from receipts and reports, linked to transactions).
+import {
+  useDatabaseTransactionDetailsSlice,
+  type DatabaseTransactionDetailsSlice,
+} from './useDatabaseTransactionDetailsSlice';
 import { CurrencyPreferencesContext } from './CurrencyPreferencesContext';
 import { useDatabaseInitialization } from './useDatabaseInitialization';
 import { isDebugMode } from '../lib/debugMode';
@@ -195,6 +200,7 @@ interface DatabaseContextType {
   preferences: DatabasePreferencesSlice;
   imports: DatabaseImportsSlice;
   tripExpenses: DatabaseTripExpensesSlice;
+  transactionDetails: DatabaseTransactionDetailsSlice;
 }
 
 const DatabaseStatusContext = createContext<DatabaseStatusSlice | null>(null);
@@ -230,6 +236,7 @@ const DatabaseLoansContext = createContext<DatabaseLoansSlice | null>(null);
 const DatabasePreferencesContext = createContext<DatabasePreferencesSlice | null>(null);
 const DatabaseImportsContext = createContext<DatabaseImportsSlice | null>(null);
 const DatabaseTripExpensesContext = createContext<DatabaseTripExpensesSlice | null>(null);
+const DatabaseTransactionDetailsContext = createContext<DatabaseTransactionDetailsSlice | null>(null);
 
 function useRequiredContext<T>(
   context: React.Context<T | null>,
@@ -306,6 +313,9 @@ export const useDatabaseImports = () =>
 export const useDatabaseTripExpenses = () =>
   useRequiredContext(DatabaseTripExpensesContext, 'useDatabaseTripExpenses');
 
+export const useDatabaseTransactionDetails = () =>
+  useRequiredContext(DatabaseTransactionDetailsContext, 'useDatabaseTransactionDetails');
+
 export const useDatabaseContext = (): DatabaseContextType => ({
   status: useDatabaseStatus(),
   collections: useDatabaseCollections(),
@@ -328,6 +338,7 @@ export const useDatabaseContext = (): DatabaseContextType => ({
   preferences: useDatabasePreferences(),
   imports: useDatabaseImports(),
   tripExpenses: useDatabaseTripExpenses(),
+  transactionDetails: useDatabaseTransactionDetails(),
 });
 
 interface DatabaseProviderProps {
@@ -651,6 +662,10 @@ export const DatabaseProvider: React.FC<DatabaseProviderProps> = ({
     databaseService,
     refreshTransactions,
   });
+  const transactionDetailsSlice = useDatabaseTransactionDetailsSlice({
+    databaseService,
+    refreshTransactions,
+  });
 
   // Custom SQL query execution
   const executeCustomQuery = useCallback(async (sql: string, timeoutMs?: number): Promise<any[]> => {
@@ -827,9 +842,11 @@ export const DatabaseProvider: React.FC<DatabaseProviderProps> = ({
                             <DatabasePreferencesContext.Provider value={preferencesSlice}>
                             <DatabaseImportsContext.Provider value={importsSlice}>
                             <DatabaseTripExpensesContext.Provider value={tripExpensesSlice}>
+                            <DatabaseTransactionDetailsContext.Provider value={transactionDetailsSlice}>
                             <CurrencyPreferencesContext.Provider value={collections.currencyPreferences}>
                               {children}
                             </CurrencyPreferencesContext.Provider>
+                            </DatabaseTransactionDetailsContext.Provider>
                             </DatabaseTripExpensesContext.Provider>
                             </DatabaseImportsContext.Provider>
                             </DatabasePreferencesContext.Provider>

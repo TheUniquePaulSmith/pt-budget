@@ -1,6 +1,16 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-import { addAnthropicProfile, askAi, blocksOfType, hasToolResult, mockAnthropic, type AnthropicRequestBody } from './helpers/anthropicMock';
+import {
+  addAnthropicProfile,
+  allowToolOnce as allowOnce,
+  askAi,
+  changeRow,
+  confirmUndoDialog as confirmUndo,
+  hasToolResult,
+  lastToolName,
+  lastTurnText,
+  mockAnthropic,
+} from './helpers/anthropicMock';
 import { bootstrapDatabase, runQueryAndReadFirstCell } from './helpers/bootstrap';
 
 // What the assistant changes through a tool is recorded as a change set and can
@@ -14,38 +24,6 @@ const NOTE = 'Tip included in the fare';
 /** Everything of a transaction row that a tool may have touched, as one cell. */
 const rowSignature = (id: string) =>
   `SELECT COALESCE(comment, '-') || '|' || is_flagged || '|' || updated_at || '|' || transaction_hash || '|' || type || '|' || type_source || '|' || COALESCE(category_id, 0) FROM transactions WHERE id = ${id}`;
-
-function lastTurnText(body: AnthropicRequestBody): string {
-  const last = body.messages[body.messages.length - 1];
-  if (typeof last.content === 'string') {
-    return last.content;
-  }
-  return (last.content as Array<{ type: string; text?: string }>)
-    .filter((block) => block.type === 'text')
-    .map((block) => block.text ?? '')
-    .join(' ');
-}
-
-function lastToolName(body: AnthropicRequestBody): string {
-  const calls = blocksOfType(body, 'tool_use');
-  return String(calls[calls.length - 1]?.name ?? '');
-}
-
-async function allowOnce(page: Page, toolName: string) {
-  const card = page.getByTestId('ai-consent-card');
-  await expect(card).toContainText(toolName);
-  await card.getByRole('button', { name: 'Allow once' }).click();
-}
-
-async function confirmUndo(page: Page) {
-  const dialog = page.getByTestId('ai-undo-dialog');
-  await expect(dialog).toContainText('Undo this change?');
-  await page.getByTestId('ai-undo-confirm').click();
-  await expect(dialog).toHaveCount(0);
-}
-
-const changeRow = (page: Page, toolName: string) =>
-  page.locator(`[data-testid^="ai-change-"][data-tool="${toolName}"]`);
 
 test('a change the assistant made can be undone from the Changes tab and from the chat, also after an export', async ({ page, context }) => {
   const target = { noteId: '', flagId: '' };

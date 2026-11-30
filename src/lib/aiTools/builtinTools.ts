@@ -6,10 +6,12 @@ import {
   boundedLimit,
   type AiDatabaseToolContext,
   type AiToolExecutor,
+  type AiToolPreviewer,
 } from '@/lib/aiDatabaseTools';
 import type { BudgetPeriod, Category, TransactionType, TransactionUpdateInput } from '@/types/database';
 import type { AiToolCrud, AiToolDefinition, AiToolInputSchema } from '@/types/aiTools';
 import { consentDefaultForCrud, enabledDefaultForCrud } from './consentDefaults';
+import { DETAIL_TOOL_DEFINITIONS, DETAIL_TOOL_EXECUTORS, DETAIL_TOOL_PREVIEWERS } from './detailTools';
 import { DOCUMENT_TOOL_DEFINITIONS, DOCUMENT_TOOL_EXECUTORS } from './documentTools';
 import { MATH_TOOL_DEFINITIONS, MATH_TOOL_EXECUTORS } from './mathTools';
 import { validateToolArguments } from './toolSchema';
@@ -396,6 +398,7 @@ export const BUILTIN_TOOL_DEFINITIONS: AiToolDefinition[] = [
   createReminder,
   ...MATH_TOOL_DEFINITIONS,
   ...DOCUMENT_TOOL_DEFINITIONS,
+  ...DETAIL_TOOL_DEFINITIONS,
 ];
 
 export const BUILTIN_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
@@ -403,10 +406,20 @@ export const BUILTIN_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
   ...NEW_TOOL_EXECUTORS,
   ...MATH_TOOL_EXECUTORS,
   ...DOCUMENT_TOOL_EXECUTORS,
+  ...DETAIL_TOOL_EXECUTORS,
 };
 
 export function getBuiltinToolExecutor(name: string): AiToolExecutor | undefined {
   return BUILTIN_TOOL_EXECUTORS[name];
+}
+
+/** Tools that can show the user what a call would do before it is allowed. */
+export const BUILTIN_TOOL_PREVIEWERS: Record<string, AiToolPreviewer> = {
+  ...DETAIL_TOOL_PREVIEWERS,
+};
+
+export function getBuiltinToolPreviewer(name: string): AiToolPreviewer | undefined {
+  return BUILTIN_TOOL_PREVIEWERS[name];
 }
 
 /** Rows a pack read tool may return, mirroring query_transactions' cap. */

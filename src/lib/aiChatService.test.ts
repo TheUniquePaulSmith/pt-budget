@@ -630,6 +630,117 @@ describe('runAiChatCompletion and the change log', () => {
   });
 });
 
+describe('runAiChatCompletion and the consent preview', () => {
+  const userMessages = [{ id: 'user-1', role: 'user' as const, content: 'Save the ride receipt', createdAt: '2026-11-30T00:00:00.000Z' }];
+  const records = [{ kind: 'purchase_receipt', title: 'CityRide to the airport', transactions: [{ transactionId: 1 }] }];
+
+  /** A model that calls save_document_details once and then answers. */
+  const savesOnce = () =>
+    vi.fn(async (params: AiProviderChatParams) => (
+      params.messages.some((message) => message.role === 'tool')
+        ? createChatResponse('Done.')
+        : ({
+          id: 'chatcmpl-tool',
+          object: 'chat.completion',
+          created: 0,
+          model: 'test-model',
+          choices: [{
+            index: 0,
+            finish_reason: 'tool_calls',
+            message: { role: 'assistant', content: null, tool_calls: [{ id: 'call-save', type: 'function', function: { name: 'save_document_details', arguments: JSON.stringify({ records }) } }] },
+          }],
+        } as ChatCompletionResponse)
+    ));
+
+  it('shows the user what a save will store before asking, then saves on a yes', async () => {
+    const preview = [{ id: 0, title: 'CityRide to the airport', replacesId: null }];
+    const previewDocumentDetails = vi.fn(async () => preview as never);
+    const saveDocumentDetails = vi.fn(async () => [
+      { id: 7, created: true, kind: 'purchase_receipt' as const, title: 'CityRide to the airport', transactionIds: [1], commentsWritten: [],
+        check: { documentAmount: null, documentCurrency: null, linkedTotal: 28.12, linkedCurrency: 'USD', difference: null, sumMatches: null } },
+    ]);
+    const order: string[] = [];
+    const requestConsent = vi.fn(async (request: { preview?: unknown }) => {
+      order.push(`asked with ${request.preview ? 'a preview' : 'no preview'}`);
+      expect(saveDocumentDetails).not.toHaveBeenCalled();
+      return 'allow_once' as const;
+    });
+
+    const result = await runAiChatCompletion({
+      messages: userMessages,
+      createChatCompletion: savesOnce(),
+      databaseToolContext: createDatabaseToolContext({ previewDocumentDetails, saveDocumentDetails }),
+      requestConsent,
+    });
+
+    expect(order).toEqual(['asked with a preview']);
+    expect(previewDocumentDetails).toHaveBeenCalledWith(records);
+    expect(requestConsent.mock.calls[0][0]).toMatchObject({
+      toolName: 'save_document_details',
+      crud: 'update',
+      preview: { type: 'documentDetails', records: preview },
+    });
+    expect(saveDocumentDetails).toHaveBeenCalledWith(records);
+    expect(result.toolCalls[0]).toMatchObject({ name: 'save_document_details', status: 'completed', result: { saved: 1 } });
+  });
+
+  it('hands a call that cannot be saved back to the model without asking the user', async () => {
+    const previewDocumentDetails = vi.fn(async () => {
+      throw new Error('No transaction with id 404. Use the ids match_document_lines or query_transactions returned.');
+    });
+    const saveDocumentDetails = vi.fn();
+    const requestConsent = vi.fn();
+    const createChatCompletion = savesOnce();
+    const updates: string[] = [];
+
+    const result = await runAiChatCompletion({
+      messages: userMessages,
+      createChatCompletion,
+      databaseToolContext: createDatabaseToolContext({ previewDocumentDetails, saveDocumentDetails }),
+      requestConsent,
+      onToolCallUpdate: (record) => updates.push(record.status),
+    });
+
+    expect(requestConsent).not.toHaveBeenCalled();
+    expect(saveDocumentDetails).not.toHaveBeenCalled();
+    expect(updates).toEqual(['failed']);
+    expect(result.toolCalls[0]).toMatchObject({ status: 'failed', error: expect.stringContaining('No transaction with id 404.') });
+    // The model is told why, so it can correct the call.
+    const toolMessage = createChatCompletion.mock.calls[1][0].messages.find((message) => message.role === 'tool');
+    expect(toolMessage?.content).toContain('No transaction with id 404.');
+  });
+
+  it('asks with the raw arguments alone for a tool that has no preview', async () => {
+    const requestConsent = vi.fn(async (_request: unknown) => 'deny' as const);
+    await runAiChatCompletion({
+      messages: userMessages,
+      createChatCompletion: vi.fn(async (params: AiProviderChatParams) => (
+        params.messages.some((message) => message.role === 'tool')
+          ? createChatResponse('Done.')
+          : ({
+            id: 'chatcmpl-tool',
+            object: 'chat.completion',
+            created: 0,
+            model: 'test-model',
+            choices: [{
+              index: 0,
+              finish_reason: 'tool_calls',
+              message: { role: 'assistant', content: null, tool_calls: [{ id: 'call-1', type: 'function', function: { name: 'create_category', arguments: '{"name":"Fuel","type":"expense"}' } }] },
+            }],
+          } as ChatCompletionResponse)
+      )),
+      databaseToolContext: createDatabaseToolContext({ addCategory: vi.fn(async () => 1) }),
+      requestConsent,
+    });
+    expect(requestConsent.mock.calls[0][0]).not.toHaveProperty('preview');
+  });
+
+  it('tells the model to offer the save only after reporting, and only with the user\'s agreement', () => {
+    expect(DOCUMENTS_PROMPT_SECTION).toContain('call save_document_details only once the user agrees');
+    expect(DOCUMENTS_PROMPT_SECTION).toContain('never a rollup line');
+  });
+});
+
 describe('runAiChatCompletion output limit and stop reasons', () => {
   const userMessages = [{ id: 'user-1', role: 'user' as const, content: 'Sum my rides', createdAt: '2026-11-30T00:00:00.000Z' }];
 

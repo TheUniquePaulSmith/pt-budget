@@ -79,4 +79,62 @@ describe('AiConsentCard', () => {
     expect(screen.getByTestId('ai-consent-crud')).toHaveTextContent('Delete');
     expect(screen.getByText('Pack')).toBeInTheDocument();
   });
+
+  it('shows what a save of document details will store, in words, with the raw arguments folded away', async () => {
+    const user = userEvent.setup();
+    const record = {
+      id: 0,
+      kind: 'purchase_receipt' as const,
+      title: 'CityRide to the airport',
+      documentName: 'ride-receipt.pdf',
+      amount: 34.12,
+      currency: 'USD',
+      fields: [{ key: 'tip', value: 6, type: 'money' as const }],
+      source: 'ai' as const,
+      createdAt: '',
+      updatedAt: '',
+      links: [
+        { transactionId: 1, role: 'Fare', date: '2026-03-09', description: 'CITYRIDE TRIP', amount: -28.12, currency: 'USD', accountId: 1 },
+        { transactionId: 2, role: 'Tip', date: '2026-03-10', description: 'CITYRIDE TIP', amount: -6, currency: 'USD', accountId: 1 },
+      ],
+      check: { documentAmount: 34.12, documentCurrency: 'USD', linkedTotal: 34.12, linkedCurrency: 'USD', difference: 0, sumMatches: true },
+      replacesId: null,
+      comment: 'CityRide to the airport',
+      commentTargets: [1, 2],
+    };
+    render(
+      <ThemeProvider theme={theme}>
+        <AiConsentCard
+          request={{
+            ...request,
+            toolName: 'save_document_details',
+            crud: 'update',
+            description: 'Save what a document says about transactions (instructions for the model).',
+            argumentsJson: '{"records":[{"title":"CityRide to the airport"}]}',
+            preview: {
+              type: 'documentDetails',
+              records: [record, { ...record, title: 'Ground transport', kind: 'expense_report_line', replacesId: 4, comment: null, commentTargets: [] }],
+            },
+          }}
+          onDecision={vi.fn()}
+        />
+      </ThemeProvider>
+    );
+
+    const preview = screen.getByTestId('ai-consent-preview');
+    expect(preview).toHaveTextContent('This saves 2 document items on the transactions they cover:');
+    expect(screen.getAllByTestId('transaction-details-card')).toHaveLength(2);
+    expect(preview).toHaveTextContent('CITYRIDE TIP · Tip');
+    expect(preview).toHaveTextContent('The transactions add up to the amount on the document.');
+    expect(screen.getByTestId('ai-consent-preview-comment')).toHaveTextContent(
+      'Also sets the comment of 2 transactions that have none: “CityRide to the airport”'
+    );
+    expect(screen.getByTestId('ai-consent-preview-updates')).toHaveTextContent('Replaces what was saved for this item before.');
+
+    // The tool's description is written for the model; the preview stands in for it.
+    expect(screen.queryByText(/instructions for the model/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/"records"/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Arguments' }));
+    expect(screen.getByText(/"records"/)).toBeInTheDocument();
+  });
 });

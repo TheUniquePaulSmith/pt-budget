@@ -7,10 +7,11 @@ import type {
 
 import {
   createDeniedToolResult,
+  previewAiToolCall,
   type AiDatabaseToolContext,
   type AiDatabaseToolResult,
 } from '@/lib/aiDatabaseTools';
-import { executeRegistryToolCall } from '@/lib/aiTools/executeTool';
+import { executeRegistryToolCall, resolveToolPreviewer } from '@/lib/aiTools/executeTool';
 import { DEFAULT_TOOL_CALL_LIMIT } from '@/lib/aiTools/toolCallLimit';
 import { createDefaultToolRegistry, type AiToolRegistry } from '@/lib/aiTools/toolRegistry';
 import type {
@@ -57,7 +58,8 @@ To check a document against the transactions:
 1. Read the document's lines in their order. For each give a short ref, the date, the amount and the label. Mark a line "subtotal" or "total" when it adds up other lines of the document, and "item" when it is a single expense. When a line prints a breakdown that may have been charged separately (a ride's fare and tip, a hotel's room and tax), pass the breakdown as parts.
 2. Call match_document_lines with all of those lines, rollups included, and the scope (the trip, or the date range). It finds the card charge for each item, including an item that was paid as several charges, and it verifies the rollups against the sums. Do not match amounts by eye and do not query for candidate charges yourself.
 3. Report by line: matched (with the transaction ids), ambiguous (say what the user has to decide), unmatched, and the charges no line used. A rollup line is a check of the arithmetic, not an expense: never match it to a charge and never count it twice.
-4. One document line can be several card charges, and one charge can appear on several documents (a receipt and the report). Say so explicitly instead of calling it a mismatch.`;
+4. One document line can be several card charges, and one charge can appear on several documents (a receipt and the report). Say so explicitly instead of calling it a mismatch.
+5. After reporting, offer to save what the documents say onto the matched transactions, and call save_document_details only once the user agrees: one record per receipt or report line (never a rollup line), linked to every charge it covers, with the facts as fields (for a ride: pickup, dropoff, times, distance, fare, tip). Lines that are ambiguous or unmatched are not saved until the user has decided. The user sees a preview and can still decline; the app checks each saved amount against its charges and returns the result, which you report as it is.`;
 
 const TOOL_LIMIT_MESSAGE =
   'I reached the tool-call limit before producing a final answer. Try a narrower question, or raise the limit in the Tools tab.';
@@ -601,6 +603,15 @@ export async function handleToolCall(
       return createDeniedToolResult(toolCall, `"${name}" requires the user's consent, which could not be requested.`);
     }
 
+    // A tool that can say what the call would do works it out first. A call
+    // that cannot succeed as given goes back to the model without asking.
+    const previewer = resolveToolPreviewer(registry, name);
+    const previewed = previewer ? await previewAiToolCall(toolCall, databaseToolContext, previewer) : null;
+    if (previewed?.failure) {
+      onToolCallUpdate?.(previewed.failure.toolCall);
+      return previewed.failure;
+    }
+
     onToolCallUpdate?.({
       id: toolCall.id,
       name,
@@ -617,6 +628,7 @@ export async function handleToolCall(
       argumentsJson: toolCall.function.arguments,
       source: tool.source,
       packKey: tool.packKey,
+      ...(previewed?.preview ? { preview: previewed.preview } : {}),
     });
     verdict = decision === 'deny' ? 'deny' : 'allow';
   }

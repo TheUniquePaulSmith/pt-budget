@@ -27,6 +27,9 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar"
   },
+  "logo": {
+    "animate": "Animate logo"
+  },
   "pageFallback": {
     "loading": "Loading page"
   },

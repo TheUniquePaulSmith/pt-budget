@@ -146,6 +146,8 @@
     "splitRow": "{{description}} 분할",
     "remove": "여행에서 제외",
     "removeRow": "{{description}}을(를) 여행에서 제외",
+    "commentRow": "{{description}}의 코멘트 편집",
+    "moreRow": "{{description}}에 대한 추가 작업",
     "selected_other": "{{count}}개 선택됨",
     "allBusiness": "모두 업무",
     "allPersonal": "모두 개인",

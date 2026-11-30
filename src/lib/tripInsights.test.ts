@@ -8,6 +8,7 @@ function row(overrides: Partial<TripInsightRow> & { transaction_id: number }): T
     trip_id: 3,
     date: '2026-10-10',
     description: 'Row',
+    comment: null,
     type: 'expense',
     is_excluded: false,
     amount: -100,

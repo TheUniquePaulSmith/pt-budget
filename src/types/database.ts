@@ -602,6 +602,12 @@ export interface TransactionQueryParams {
   companyIds?: number[];
   projectIds?: number[];
   tripIds?: number[];
+  /**
+   * Only the business or the personal part of trip spending: rows are the
+   * trip rows that have that part (a split charge is in both) and the
+   * expense total counts only that part. Undefined = the whole charge.
+   */
+  tripShare?: 'business' | 'personal';
   accountIds?: number[];
   userIds?: number[];
   startDate?: string;

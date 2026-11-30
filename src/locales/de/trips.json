@@ -148,6 +148,8 @@
     "splitRow": "{{description}} aufteilen",
     "remove": "Von der Reise entfernen",
     "removeRow": "{{description}} von der Reise entfernen",
+    "commentRow": "Kommentar zu {{description}} bearbeiten",
+    "moreRow": "Weitere Aktionen für {{description}}",
     "selected_one": "{{count}} ausgewählt",
     "selected_other": "{{count}} ausgewählt",
     "allBusiness": "Alles geschäftlich",

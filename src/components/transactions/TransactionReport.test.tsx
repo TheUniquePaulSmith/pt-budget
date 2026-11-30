@@ -259,6 +259,8 @@ function createMockGetTransactionsPaginated(allTransactions: Transaction[]) {
   });
 }
 
+const trips = [{ id: 7, name: 'Client Summit', status: 'completed', expense_mode: 'mixed' }];
+
 function renderReport(transactions: Transaction[] = baseTransactions, options: { reviewCount?: number } = {}) {
   const getTransactionsPaginated = createMockGetTransactionsPaginated(transactions);
   const getTransactionsForExport = vi.fn().mockResolvedValue(transactions);
@@ -278,6 +280,7 @@ function renderReport(transactions: Transaction[] = baseTransactions, options: {
     projects,
     accounts,
     users,
+    trips,
     recurringSeries: [],
     getTransactionsPaginated,
     getTransactionsForExport,
@@ -294,6 +297,7 @@ function renderReport(transactions: Transaction[] = baseTransactions, options: {
     recurringSeries: [],
     setTransactionCategory: vi.fn().mockResolvedValue(undefined),
     setTransactionCompany: vi.fn().mockResolvedValue(undefined),
+    setTransactionComment,
     linkTransactionToSeries: vi.fn().mockResolvedValue(undefined),
     unlinkTransactionFromSeries: vi.fn().mockResolvedValue(undefined),
     updateTransactionLabels: vi.fn().mockResolvedValue(undefined),
@@ -510,6 +514,67 @@ describe('TransactionReport', () => {
       expect(getTransactionsPaginated).toHaveBeenLastCalledWith(
         expect.objectContaining({ missingCategory: true })
       );
+    });
+  });
+
+  it('offers business and personal views once a trip is picked, and clears them with the trips', async () => {
+    const { getTransactionsPaginated } = renderReport();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+
+    await waitFor(() => {
+      expect(screen.getByText('Monthly salary deposit')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('transactions-trip-share')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('transactions-filter-trips'));
+    await user.click(await screen.findByRole('option', { name: 'Client Summit' }));
+    expect(await screen.findByTestId('transactions-trip-share')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Combined' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Business' }));
+    await waitFor(() => {
+      expect(getTransactionsPaginated).toHaveBeenLastCalledWith(
+        expect.objectContaining({ tripIds: [7], tripShare: 'business' })
+      );
+    });
+    expect(screen.getByText(/Total Expenses counts only its business part/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Personal' }));
+    await waitFor(() => {
+      expect(getTransactionsPaginated).toHaveBeenLastCalledWith(
+        expect.objectContaining({ tripIds: [7], tripShare: 'personal' })
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Clear Filters' }));
+    await waitFor(() => {
+      expect(getTransactionsPaginated).toHaveBeenLastCalledWith(
+        expect.objectContaining({ tripIds: undefined, tripShare: undefined })
+      );
+    });
+    expect(screen.queryByTestId('transactions-trip-share')).not.toBeInTheDocument();
+  });
+
+  it('edits the comment from the row menu', async () => {
+    const { setTransactionComment } = renderReport();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+
+    await waitFor(() => {
+      expect(screen.getByText('Monthly salary deposit')).toBeInTheDocument();
+    });
+    const salaryRow = screen.getByText('Monthly salary deposit').closest('tr');
+    if (!salaryRow) throw new Error('Salary transaction row was not rendered');
+
+    fireEvent.contextMenu(salaryRow, { clientX: 120, clientY: 80 });
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit comment…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Comment' });
+    const input = within(dialog).getByLabelText('Comment');
+    await user.clear(input);
+    await user.type(input, 'Reimbursable');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(setTransactionComment).toHaveBeenCalledWith(1, 'Reimbursable');
     });
   });
 

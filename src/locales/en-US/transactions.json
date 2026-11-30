@@ -53,6 +53,14 @@
     "companies": "Companies",
     "projects": "Projects",
     "trips": "Trips",
+    "tripShare": {
+      "label": "Trip expenses",
+      "combined": "Combined",
+      "business": "Business",
+      "personal": "Personal",
+      "businessHint": "Only charges with a business part. A split charge is listed with its full amount; Total Expenses counts only its business part.",
+      "personalHint": "Charges that are not entirely business, refunds included. A split charge is listed with its full amount; Total Expenses counts only its personal part."
+    },
     "accounts": "Accounts",
     "users": "Users",
     "missingCategory": "Missing Category",
@@ -122,6 +130,7 @@
     "createTypeRule": "Create type rule…",
     "setCategory": "Set Category…",
     "setCompany": "Set Company…",
+    "editComment": "Edit comment…",
     "setTrip": "Set Trip…",
     "changeTrip": "Change Trip…",
     "subscriptionLink": "Subscription Link…",

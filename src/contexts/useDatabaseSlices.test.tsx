@@ -160,6 +160,7 @@ function mockDatabaseHooks() {
       getAllProjectCosts: vi.fn(),
       getTransactionsByProjectPaginated: vi.fn(),
       getTransactionsByTripPaginated: vi.fn(),
+      getTransactionById: vi.fn(),
     },
     categories: {
       addCategory,

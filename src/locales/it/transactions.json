@@ -53,6 +53,14 @@
     "companies": "Esercenti",
     "projects": "Progetti",
     "trips": "Viaggi",
+    "tripShare": {
+      "label": "Spese del viaggio",
+      "combined": "Combinato",
+      "business": "Lavoro",
+      "personal": "Personale",
+      "businessHint": "Solo gli addebiti con una parte di lavoro. Un addebito diviso compare con l'importo intero; Spese totali conta solo la parte di lavoro.",
+      "personalHint": "Gli addebiti non interamente di lavoro, rimborsi inclusi. Un addebito diviso compare con l'importo intero; Spese totali conta solo la parte personale."
+    },
     "accounts": "Conti",
     "users": "Utenti",
     "missingCategory": "Senza categoria",
@@ -122,6 +130,7 @@
     "createTypeRule": "Crea regola di tipo…",
     "setCategory": "Imposta categoria…",
     "setCompany": "Imposta esercente…",
+    "editComment": "Modifica commento…",
     "setTrip": "Imposta viaggio…",
     "changeTrip": "Cambia viaggio…",
     "subscriptionLink": "Collegamento abbonamento…",

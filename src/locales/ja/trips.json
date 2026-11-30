@@ -146,6 +146,8 @@
     "splitRow": "{{description}}を分割",
     "remove": "旅行から外す",
     "removeRow": "{{description}}を旅行から外す",
+    "commentRow": "{{description}}のコメントを編集",
+    "moreRow": "{{description}}のその他の操作",
     "selected_other": "{{count}} 件を選択",
     "allBusiness": "すべて出張",
     "allPersonal": "すべて個人",

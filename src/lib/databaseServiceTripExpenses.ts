@@ -44,6 +44,7 @@ export function mapToTripInsightRow(row: any): TripInsightRow {
     trip_id: Number(row.trip_id),
     date: String(row.date ?? ''),
     description: String(row.description ?? ''),
+    comment: textOrNull(row.comment),
     type: String(row.type ?? ''),
     is_excluded: Number(row.is_excluded ?? 0) === 1,
     amount: Number(row.amount ?? 0),

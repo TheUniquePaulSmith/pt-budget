@@ -53,6 +53,14 @@
     "companies": "Händler",
     "projects": "Projekte",
     "trips": "Reisen",
+    "tripShare": {
+      "label": "Reiseausgaben",
+      "combined": "Gesamt",
+      "business": "Geschäftlich",
+      "personal": "Privat",
+      "businessHint": "Nur Belastungen mit geschäftlichem Anteil. Eine aufgeteilte Belastung erscheint mit dem vollen Betrag; Ausgaben gesamt zählt nur den geschäftlichen Anteil.",
+      "personalHint": "Belastungen, die nicht vollständig geschäftlich sind, einschließlich Erstattungen. Eine aufgeteilte Belastung erscheint mit dem vollen Betrag; Ausgaben gesamt zählt nur den privaten Anteil."
+    },
     "accounts": "Konten",
     "users": "Benutzer",
     "missingCategory": "Ohne Kategorie",
@@ -122,6 +130,7 @@
     "createTypeRule": "Typregel erstellen…",
     "setCategory": "Kategorie festlegen…",
     "setCompany": "Händler festlegen…",
+    "editComment": "Kommentar bearbeiten…",
     "setTrip": "Reise festlegen…",
     "changeTrip": "Reise ändern…",
     "subscriptionLink": "Abo-Verknüpfung…",

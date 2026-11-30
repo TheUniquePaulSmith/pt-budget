@@ -71,6 +71,8 @@ export interface DatabaseTransactionSlice {
   getAllProjectCosts: () => Promise<import('../types/database').ProjectCosts[]>;
   getTransactionsByProjectPaginated: (projectId: number, page: number, pageSize: number) => Promise<{ data: Transaction[]; total: number }>;
   getTransactionsByTripPaginated: (tripId: number, page: number, pageSize: number) => Promise<{ data: Transaction[]; total: number }>;
+  /** One row with every joined field the row menu and its dialogs read; null when it is gone. */
+  getTransactionById: (id: number) => Promise<Transaction | null>;
 }
 
 type TransactionService = Pick<
@@ -106,6 +108,7 @@ type TransactionService = Pick<
   | 'getAllProjectCosts'
   | 'getTransactionsByProjectPaginated'
   | 'getTransactionsByTripPaginated'
+  | 'getTransactionById'
 >;
 
 interface UseDatabaseTransactionSliceOptions {
@@ -373,6 +376,13 @@ export function useDatabaseTransactionSlice({
     [requireService]
   );
 
+  const getTransactionById = useCallback(
+    async (id: number): Promise<Transaction | null> => {
+      return requireService().getTransactionById(id);
+    },
+    [requireService]
+  );
+
   return useMemo(
     () => ({
       addTransaction,
@@ -407,6 +417,7 @@ export function useDatabaseTransactionSlice({
       getAllProjectCosts,
       getTransactionsByProjectPaginated,
       getTransactionsByTripPaginated,
+      getTransactionById,
     }),
     [
       addTransaction,
@@ -441,6 +452,7 @@ export function useDatabaseTransactionSlice({
       getAllProjectCosts,
       getTransactionsByProjectPaginated,
       getTransactionsByTripPaginated,
+      getTransactionById,
     ]
   );
 }

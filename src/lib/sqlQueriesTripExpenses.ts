@@ -13,11 +13,52 @@ import { rateExpr, spendExpr } from './sqlMoneyExpressions';
 const CAPPED_BUSINESS = `CASE WHEN t.type = 'expense' AND ea.transaction_id IS NOT NULL
       THEN MIN(ea.business_amount, -t.amount) END`;
 
+/** Which part of trip spending a Transactions page view counts (undefined = the whole charge). */
+export type TripShare = 'business' | 'personal';
+
+/**
+ * A trip row's business part in the default currency: a non-denied
+ * allocation on an expense still on its trip, capped at the charge; 0 when
+ * none, NULL when the account currency has no rate. `alias` is the
+ * transactions alias.
+ */
+export const tripBusinessShareExpr = (alias = 't') => `COALESCE((
+  SELECT MIN(tea.business_amount, -${alias}.amount)
+    FROM trip_expense_allocations tea
+   WHERE tea.transaction_id = ${alias}.id AND tea.trip_id = ${alias}.trip_id
+     AND tea.status != 'denied' AND tea.business_amount > 0
+), 0) * CASE WHEN ${alias}.type = 'expense' AND ${alias}.is_excluded = 0 AND ${alias}.trip_id IS NOT NULL
+             THEN ${rateExpr(alias)} ELSE 0 END`;
+
+/**
+ * Rows a trip-share view lists. Business: trip expenses with a non-denied
+ * business part. Personal: every trip row that is not entirely business
+ * (no part, a partial split, a denied claim, a refund). A split charge is
+ * in both.
+ */
+export const tripSharePredicate = (share: TripShare, alias = 't') => {
+  const allocation = `SELECT 1 FROM trip_expense_allocations tea
+     WHERE tea.transaction_id = ${alias}.id AND tea.trip_id = ${alias}.trip_id
+       AND tea.status != 'denied'`;
+  return share === 'business'
+    ? `(${alias}.trip_id IS NOT NULL AND ${alias}.type = 'expense' AND ${alias}.amount < 0
+        AND EXISTS (${allocation} AND tea.business_amount > 0))`
+    : `(${alias}.trip_id IS NOT NULL AND NOT (${alias}.type = 'expense'
+        AND EXISTS (${allocation} AND tea.business_amount >= -${alias}.amount - 0.005)))`;
+};
+
+/** Spending in one trip-share view: the business part, or the charge less it. */
+export const tripShareSpendExpr = (share: TripShare, alias = 't') =>
+  share === 'business'
+    ? tripBusinessShareExpr(alias)
+    : `(${spendExpr(alias)}) - (${tripBusinessShareExpr(alias)})`;
+
 const ROW_COLUMNS = `
   t.id AS transaction_id,
   t.trip_id,
   t.date,
   t.description,
+  t.comment,
   t.type,
   t.is_excluded,
   t.amount,

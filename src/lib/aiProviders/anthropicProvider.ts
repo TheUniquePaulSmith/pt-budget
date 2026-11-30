@@ -444,6 +444,71 @@ export function buildAnthropicHeaders(apiKey: string | undefined): Record<string
   };
 }
 
+interface AnthropicModelInfo {
+  id?: unknown;
+  display_name?: unknown;
+}
+
+interface AnthropicModelListPage {
+  data?: AnthropicModelInfo[];
+  has_more?: boolean;
+  last_id?: string | null;
+}
+
+export type AnthropicModelListResult =
+  | { ok: true; models: string[]; modelLabels: Record<string, string> }
+  | { ok: false; status: number; body: string };
+
+/** The API's page size cap; one page covers every model today. */
+const MODEL_LIST_PAGE_LIMIT = 1000;
+/** A guard against a proxy that never stops reporting `has_more`. */
+const MODEL_LIST_MAX_PAGES = 10;
+
+/**
+ * Lists the models the key can use (`GET /v1/models`), newest first as the API
+ * returns them, following `after_id` pagination. `modelLabels` maps an id to its
+ * display name ("Claude Sonnet 5.5").
+ */
+export async function listAnthropicModels(
+  fetchImpl: FetchLike,
+  baseUrl: string,
+  apiKey: string | undefined
+): Promise<AnthropicModelListResult> {
+  const models: string[] = [];
+  const modelLabels: Record<string, string> = {};
+  let afterId: string | null = null;
+
+  for (let page = 0; page < MODEL_LIST_MAX_PAGES; page += 1) {
+    const query = new URLSearchParams({ limit: String(MODEL_LIST_PAGE_LIMIT) });
+    if (afterId) {
+      query.set('after_id', afterId);
+    }
+    const response = await fetchOrThrow(fetchImpl, `${baseUrl}/v1/models?${query.toString()}`, {
+      method: 'GET',
+      headers: buildAnthropicHeaders(apiKey),
+    });
+    if (!response.ok) {
+      return { ok: false, status: response.status, body: await readErrorBody(response) };
+    }
+
+    const json = (await response.json()) as AnthropicModelListPage;
+    for (const entry of json.data ?? []) {
+      if (typeof entry.id !== 'string' || !entry.id || modelLabels[entry.id] !== undefined) {
+        continue;
+      }
+      models.push(entry.id);
+      modelLabels[entry.id] = typeof entry.display_name === 'string' && entry.display_name ? entry.display_name : entry.id;
+    }
+
+    if (!json.has_more || !json.last_id || json.last_id === afterId) {
+      break;
+    }
+    afterId = json.last_id;
+  }
+
+  return { ok: true, models, modelLabels };
+}
+
 export function createAnthropicProvider(
   profile: AiProviderProfile,
   options: AnthropicProviderOptions = {}
@@ -487,20 +552,25 @@ export function createAnthropicProvider(
 
     async testConnection(): Promise<AiProviderTestResult> {
       const startedAt = performance.now();
+      const elapsedMs = () => Math.round(performance.now() - startedAt);
       try {
-        const response = await fetchOrThrow(fetchImpl, `${baseUrl}/v1/models/${encodeURIComponent(model)}`, {
-          method: 'GET',
-          headers: buildAnthropicHeaders(profile.apiKey),
-        });
-        const latencyMs = Math.round(performance.now() - startedAt);
-        if (response.ok) {
-          return { ok: true, message: `Connected (${model})`, latencyMs };
+        const listed = await listAnthropicModels(fetchImpl, baseUrl, profile.apiKey);
+        if (!listed.ok) {
+          return { ok: false, message: describeHttpFailure(listed.status, listed.body), latencyMs: elapsedMs() };
         }
-        const body = await readErrorBody(response);
-        if (response.status === 404) {
-          return { ok: false, message: `Model "${model}" was not found`, hint: body || undefined, latencyMs };
+        const { models, modelLabels } = listed;
+        const latencyMs = elapsedMs();
+        const typedModel = profile.model.trim();
+        if (!typedModel) {
+          // Run without a model: the test is how the list is discovered.
+          return { ok: true, message: 'Connected', models, modelLabels, latencyMs };
         }
-        return { ok: false, message: describeHttpFailure(response.status, body), latencyMs };
+        // The list is authoritative for the key: a model it does not include cannot be used.
+        // An empty list (an unusual proxy) proves nothing, so only a listed miss fails.
+        if (models.length > 0 && !models.includes(typedModel)) {
+          return { ok: false, message: `Model "${typedModel}" was not found`, models, modelLabels, latencyMs };
+        }
+        return { ok: true, message: `Connected (${typedModel})`, models, modelLabels, latencyMs };
       } catch (error) {
         log.warn('Provider test failed', { operation: 'testConnection', provider: 'anthropic', error });
         return toTestResult(error, baseUrl, startedAt);

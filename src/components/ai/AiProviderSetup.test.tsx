@@ -115,6 +115,42 @@ describe('AiProviderSetup', () => {
     expect(context.saveProfile.mock.calls[0][0]).toMatchObject({ label: 'Claude', kind: 'anthropic', isActive: true });
   });
 
+  it('loads the Anthropic model list when the model field is opened and fills the pick', async () => {
+    const user = userEvent.setup();
+    const context = renderSetup({
+      profiles: [],
+      activeProfile: null,
+      config: { version: 1, profiles: [] },
+      testProfile: vi.fn().mockResolvedValue({
+        ok: true,
+        message: 'Connected (claude-sonnet-5-5)',
+        models: ['claude-opus-5-5', 'claude-sonnet-5-5'],
+        modelLabels: { 'claude-opus-5-5': 'Claude Opus 5.5', 'claude-sonnet-5-5': 'Claude Sonnet 5.5' },
+      }),
+    });
+
+    await user.click(screen.getByTestId('ai-setup-tab-cloud'));
+    await user.click(screen.getByTestId('ai-provider-add'));
+    expect(screen.getByText('Open the list to load the models available, or type a name.')).toBeInTheDocument();
+
+    await user.type(screen.getByTestId('ai-provider-api-key'), 'sk-ant-secret');
+    expect(context.testProfile).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const option = await screen.findByTestId('ai-provider-model-option-claude-opus-5-5');
+    expect(context.testProfile).toHaveBeenCalledTimes(1);
+    expect(option).toHaveTextContent('Claude Opus 5.5');
+    expect(option).toHaveTextContent('claude-opus-5-5');
+    expect(screen.getByText('2 models available on the server. Pick one or type a name.')).toBeInTheDocument();
+
+    await user.click(option);
+    expect(screen.getByTestId('ai-provider-model')).toHaveValue('claude-opus-5-5');
+
+    // The list is already loaded: opening it again does not query again.
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    expect(context.testProfile).toHaveBeenCalledTimes(1);
+  });
+
   it('blocks saving an invalid profile and surfaces a failed test with its hint', async () => {
     const user = userEvent.setup();
     const context = renderSetup({
@@ -238,7 +274,7 @@ describe('AiProviderSetup', () => {
 
     it('shows a failed endpoint test with its hint and no model list', async () => {
       const user = userEvent.setup();
-      renderSetup({
+      const context = renderSetup({
         profiles: [],
         activeProfile: null,
         config: { version: 1, profiles: [] },
@@ -251,7 +287,9 @@ describe('AiProviderSetup', () => {
 
       await waitFor(() => expect(screen.getByTestId('ai-provider-test-status')).toHaveAttribute('data-ok', 'false'));
       expect(screen.getByTestId('ai-provider-test-hint')).toHaveTextContent('Enable CORS on the server.');
-      expect(screen.queryByRole('button', { name: 'Open' })).not.toBeInTheDocument();
+      // A failed load is not retried on every open of the list.
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      expect(context.testProfile).toHaveBeenCalledTimes(1);
     });
 
     it('requires a model to save even though a test can run without one', async () => {

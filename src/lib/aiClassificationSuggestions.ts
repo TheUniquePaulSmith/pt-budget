@@ -168,12 +168,13 @@ export function buildClassificationSuggestions(
       }
     }
 
-    const sources = [category?.source, company?.source].filter(Boolean) as ClassificationSuggestionSource[];
-    const source = SOURCE_RANK.find((candidate) => sources.includes(candidate));
-    const evidenceCount = Math.max(
-      category?.source === 'history' ? category.evidenceCount ?? 0 : 0,
-      company?.source === 'history' ? company.evidenceCount ?? 0 : 0
-    );
+    // The suggestion is only as strong as its weakest field: "same as N
+    // earlier transactions" must not vouch for a category that was a name guess.
+    const proposals = [category, company].filter(Boolean) as FieldProposal[];
+    const source = [...SOURCE_RANK].reverse().find((candidate) => proposals.some((proposal) => proposal.source === candidate));
+    const evidenceCount = source === 'history'
+      ? Math.min(...proposals.map((proposal) => proposal.evidenceCount ?? 0))
+      : 0;
 
     return {
       transactionId: row.id,
@@ -255,11 +256,12 @@ export function buildModelSuggestions(
   proposals: ModelClassificationProposal[],
   rows: ClassificationCandidateRow[],
   catalog: Pick<ClassificationCatalog, 'categories' | 'companies'>
-): { suggestions: TransactionClassificationSuggestion[]; unknownTransactionIds: number[] } {
+): { suggestions: TransactionClassificationSuggestion[]; unknownTransactionIds: number[]; alreadyClassifiedIds: number[] } {
   const rowsById = new Map(rows.map((row) => [row.id, row]));
   const companiesByName = new Map(catalog.companies.map((company) => [company.name.trim().toLowerCase(), company]));
   const suggestions: TransactionClassificationSuggestion[] = [];
   const unknownTransactionIds: number[] = [];
+  const alreadyClassifiedIds: number[] = [];
   const seen = new Set<number>();
 
   for (const proposal of proposals) {
@@ -281,6 +283,14 @@ export function buildModelSuggestions(
       const company = proposal.companyName && row.company_id === null
         ? companiesByName.get(proposal.companyName.toLowerCase())
         : undefined;
+      const proposesCategory = Boolean(proposal.categoryName) && row.category_id === null;
+      const proposesCompany = Boolean(proposal.companyName) && row.company_id === null;
+      // A proposal only for fields the row already has would stage an empty
+      // placeholder over whatever the app matched for it.
+      if (!proposesCategory && !proposesCompany) {
+        alreadyClassifiedIds.push(transactionId);
+        continue;
+      }
 
       suggestions.push({
         transactionId,
@@ -305,7 +315,7 @@ export function buildModelSuggestions(
     }
   }
 
-  return { suggestions, unknownTransactionIds };
+  return { suggestions, unknownTransactionIds, alreadyClassifiedIds };
 }
 
 /** Adds newly staged suggestions; a later suggestion for a transaction replaces the earlier one. */
@@ -340,6 +350,11 @@ export interface ClassificationSuggestionGroup {
   suggestions: TransactionClassificationSuggestion[];
 }
 
+/** Index in SOURCE_RANK: higher = weaker; no source counts as weakest. */
+function sourceStrength(source: ClassificationSuggestionSource | undefined): number {
+  return source ? SOURCE_RANK.indexOf(source) : SOURCE_RANK.length;
+}
+
 function groupKeyOf(suggestion: TransactionClassificationSuggestion): string {
   const merchantKey = suggestion.merchantKey ?? normalizeDescription(suggestion.transaction?.description ?? '');
   const categoryType = suggestion.categoryType ?? categoryTypeFor(suggestion.transaction?.type);
@@ -350,7 +365,9 @@ function groupKeyOf(suggestion: TransactionClassificationSuggestion): string {
   const company = suggestion.companyId ?? suggestion.companyName?.toLowerCase() ?? '';
   // Without a company, the merchant keeps two different shops with one category apart.
   const merchant = company === '' ? merchantKey : '';
-  return `match|${categoryType}|${category}|${company}|${merchant}|${suggestion.source ?? ''}`;
+  // The group applies one set of values to every row, so a trip or project is part of it.
+  const labels = `${suggestion.projectId ?? ''}|${suggestion.tripId ?? ''}`;
+  return `match|${categoryType}|${category}|${company}|${merchant}|${labels}`;
 }
 
 /**
@@ -367,7 +384,13 @@ export function groupClassificationSuggestions(
     const existing = groups.get(key);
     if (existing) {
       existing.suggestions.push(suggestion);
-      existing.evidenceCount = Math.max(existing.evidenceCount ?? 0, suggestion.evidenceCount ?? 0) || undefined;
+      // One group, one source line: the weakest source among its rows.
+      if (sourceStrength(suggestion.source) > sourceStrength(existing.source)) {
+        existing.source = suggestion.source;
+        existing.evidenceCount = suggestion.evidenceCount;
+      } else if (suggestion.source === existing.source && existing.source === 'history') {
+        existing.evidenceCount = Math.min(existing.evidenceCount ?? 0, suggestion.evidenceCount ?? 0) || undefined;
+      }
       existing.reason = existing.reason ?? suggestion.reason;
       continue;
     }

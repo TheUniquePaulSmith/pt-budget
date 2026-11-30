@@ -28,6 +28,7 @@ import type {
   UnmatchedCluster,
 } from '@/types/database';
 import type { AiToolPackResultMode } from '@/types/aiTools';
+import { logger } from '@/lib/logging';
 import {
   buildClassificationSuggestions,
   buildModelSuggestions,
@@ -36,6 +37,8 @@ import {
   normalizeModelProposals,
   type ClassificationCandidateRow,
 } from '@/lib/aiClassificationSuggestions';
+
+const log = logger.child({ component: 'AiDatabaseTools' });
 
 const DEFAULT_QUERY_LIMIT = 100;
 const MAX_QUERY_LIMIT = 500;
@@ -480,8 +483,9 @@ function asCandidateRow(row: any): ClassificationCandidateRow {
 async function loadMerchantRules(context: AiDatabaseToolContext): Promise<MerchantRule[]> {
   try {
     return (await context.executeCustomQuery(MERCHANT_RULES_SQL, 10000)) as MerchantRule[];
-  } catch {
-    // Older databases or a failed read only lose this one signal.
+  } catch (error) {
+    // A failed read only loses this one signal; say so in the Developer Console.
+    log.warn('Could not read merchant rules for classification suggestions', { operation: 'loadMerchantRules', error });
     return [];
   }
 }
@@ -569,7 +573,7 @@ async function stageModelProposals(
     ),
     10000
   );
-  const { suggestions, unknownTransactionIds } = buildModelSuggestions(
+  const { suggestions, unknownTransactionIds, alreadyClassifiedIds } = buildModelSuggestions(
     proposals,
     rows.map(asCandidateRow),
     { categories: context.categories, companies: context.companies }
@@ -585,6 +589,7 @@ async function stageModelProposals(
     result: {
       stagedForReview: suggestions.length,
       unknownTransactionIds: unknownTransactionIds.length > 0 ? unknownTransactionIds : undefined,
+      alreadyClassifiedIds: alreadyClassifiedIds.length > 0 ? alreadyClassifiedIds : undefined,
       newCategoryNames: newCategoryNames.length > 0 ? newCategoryNames : undefined,
       nextStep: 'Briefly tell the user how many groups you named and that they review and apply them in the Automation tab.',
     },

@@ -2356,6 +2356,40 @@ describe('DatabaseService trip helpers', () => {
     expect(query).toHaveBeenLastCalledWith('COMMIT');
   });
 
+  it("takes a category created by name from the row, not the caller's categoryType", async () => {
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { id: 79, type: 'income', category_id: null, company_id: null, project_id: null, trip_id: null },
+      ])
+      .mockResolvedValue([]);
+    const service = new DatabaseService(createWorkerTransportStub({ query }));
+    const findOrCreate = vi.spyOn(service as any, 'findOrCreateCategory').mockResolvedValue(12);
+
+    await service.applyTransactionClassifications([
+      { transactionId: 79, categoryName: 'Bonus', categoryType: 'expense' },
+    ]);
+
+    expect(findOrCreate).toHaveBeenCalledWith({ name: 'Bonus', type: 'income' });
+  });
+
+  it('refuses a category on a transfer and rolls back', async () => {
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { id: 80, type: 'transfer', category_id: null, company_id: null, project_id: null, trip_id: null },
+      ])
+      .mockResolvedValue([]);
+    const service = new DatabaseService(createWorkerTransportStub({ query }));
+
+    await expect(
+      service.applyTransactionClassifications([{ transactionId: 80, categoryId: 2 }])
+    ).rejects.toThrow('A transfer cannot be given a category');
+    expect(query).toHaveBeenLastCalledWith('ROLLBACK');
+  });
+
   it('rolls back transaction classifications when a referenced transaction is missing', async () => {
     const query = vi
       .fn()

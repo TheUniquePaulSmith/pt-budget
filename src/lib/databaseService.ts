@@ -3393,6 +3393,13 @@ export class DatabaseService {
       return null;
     }
 
+    const setsCategory = typeof classification.categoryId === 'number' ||
+      (typeof classification.categoryName === 'string' && classification.categoryName.trim() !== '');
+    // A transfer moves money between the household's own accounts: no category.
+    if (setsCategory && transaction.type === 'transfer') {
+      throw new Error('A transfer cannot be given a category');
+    }
+
     // A refund nets out of the spending it reverses, so it takes an expense category.
     const categoryType: Category['type'] = transaction.type === 'income' ? 'income' : 'expense';
 
@@ -3416,7 +3423,9 @@ export class DatabaseService {
     if (typeof classification.categoryName === 'string' && classification.categoryName.trim()) {
       return this.findOrCreateCategory({
         name: classification.categoryName.trim(),
-        type: classification.categoryType || categoryType,
+        // The row decides the type; a caller's categoryType cannot put an
+        // expense category on income (or the reverse).
+        type: categoryType,
       });
     }
 

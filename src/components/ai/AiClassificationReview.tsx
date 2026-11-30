@@ -30,6 +30,7 @@ import { useTranslation } from 'react-i18next';
 import { useFormatters } from '@/contexts/useFormatters';
 import {
   groupClassificationSuggestions,
+  hasProposedValues,
   suggestedCompanyName,
   type ClassificationSuggestionGroup,
 } from '@/lib/aiClassificationSuggestions';
@@ -149,20 +150,24 @@ export default function AiClassificationReview({
 
   // A newly staged suggestion with values starts selected; rows that left the
   // list drop out of the selection; the user's other choices are kept.
+  // The seen-set is updated here, outside the state updater, which React may
+  // call more than once and must stay pure.
   useEffect(() => {
+    const present = new Set(suggestions.map((suggestion) => suggestion.transactionId));
+    const toSelect = new Set<number>();
+    const toDeselect = new Set<number>();
+    for (const suggestion of suggestions) {
+      if (seenSuggestions.current.has(suggestion)) continue;
+      seenSuggestions.current.add(suggestion);
+      if (hasProposedValues(suggestion)) toSelect.add(suggestion.transactionId);
+      else toDeselect.add(suggestion.transactionId);
+    }
     setSelectedIds((current) => {
-      const present = new Set(suggestions.map((suggestion) => suggestion.transactionId));
-      const next = new Set([...current].filter((id) => present.has(id)));
-      for (const suggestion of suggestions) {
-        if (seenSuggestions.current.has(suggestion)) continue;
-        seenSuggestions.current.add(suggestion);
-        const group = groups.find((candidate) => candidate.suggestions.includes(suggestion));
-        if (group?.matched) next.add(suggestion.transactionId);
-        else next.delete(suggestion.transactionId);
-      }
+      const next = new Set([...current].filter((id) => present.has(id) && !toDeselect.has(id)));
+      for (const id of toSelect) next.add(id);
       return next;
     });
-  }, [groups, suggestions]);
+  }, [suggestions]);
 
   const valuesByGroup = useMemo(() => {
     const result = new Map<string, EffectiveValues>();

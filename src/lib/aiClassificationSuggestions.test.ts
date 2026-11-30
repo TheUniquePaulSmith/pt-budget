@@ -107,6 +107,16 @@ describe('buildClassificationSuggestions', () => {
     });
   });
 
+  it('credits history only when every proposed field came from it', () => {
+    const [suggestion] = buildClassificationSuggestions(
+      [row(1, 'GAS & GO 4412')],
+      [{ description: 'GAS & GO 9981', type: 'expense', category_id: null, company_id: 10, occurrences: 12 }],
+      { categories, companies }
+    );
+
+    expect(suggestion).toMatchObject({ categoryId: 5, companyId: 10, source: 'catalog', evidenceCount: undefined });
+  });
+
   it('only proposes the fields a row is missing', () => {
     const [suggestion] = buildClassificationSuggestions(
       [row(1, 'DD *DOORDASH ALADDINSE', { category_id: 2 })],
@@ -162,6 +172,11 @@ describe('model proposals', () => {
       source: 'model',
       reason: 'A brewery',
     });
+    expect(buildModelSuggestions(
+      normalizeModelProposals([{ transactionIds: [7], categoryName: 'Dining' }]),
+      [row(7, 'AMAZON MKTPL*X1', { category_id: 3 })],
+      { categories, companies }
+    )).toEqual({ suggestions: [], unknownTransactionIds: [], alreadyClassifiedIds: [7] });
     // "Paychecks" is not an income category yet: it stays a name (created on apply).
     expect(suggestions[2]).toMatchObject({ categoryId: undefined, categoryName: 'Paychecks', companyId: 10, categoryType: 'income' });
   });
@@ -204,6 +219,22 @@ describe('grouping and merging', () => {
 
     expect(merged).toHaveLength(staged.length);
     expect(merged.find((suggestion) => suggestion.transactionId === 4)).toBe(modelPick);
+  });
+
+  it('keeps rows with different trips apart and merges one proposal across sources', () => {
+    const tx = (id: number) => ({ id, date: '2026-11-01', amount: -9, description: 'UBER *TRIP' });
+    const groups = groupClassificationSuggestions([
+      { transactionId: 1, tripId: 5, merchantKey: 'UBER TRIP', categoryType: 'expense', source: 'model', transaction: tx(1) },
+      { transactionId: 2, tripId: 6, merchantKey: 'UBER TRIP', categoryType: 'expense', source: 'model', transaction: tx(2) },
+      { transactionId: 3, companyId: 11, companyName: 'Amazon', categoryType: 'expense', source: 'history', evidenceCount: 4, transaction: tx(3) },
+      { transactionId: 4, companyId: 11, companyName: 'Amazon', categoryType: 'expense', source: 'catalog', transaction: tx(4) },
+    ]);
+
+    expect(groups.filter((group) => group.label === 'UBER TRIP')).toHaveLength(2);
+    const amazon = groups.filter((group) => group.label === 'Amazon');
+    expect(amazon).toHaveLength(1);
+    // The group's source line is its weakest row's.
+    expect(amazon[0]).toMatchObject({ source: 'catalog', evidenceCount: undefined });
   });
 
   it('suggests a readable company name from a merchant key', () => {

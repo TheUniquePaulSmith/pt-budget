@@ -26,6 +26,7 @@ interface AiAutomationPanelProps {
   onWriteModeChange: (mode: AiWriteMode) => void;
   classificationSuggestions: TransactionClassificationSuggestion[];
   onClearClassifications: () => void;
+  onRemoveClassifications: (transactionIds: number[]) => void;
   merchantRuleSuggestions: MerchantRuleSuggestion[];
   onClearMerchantRuleSuggestions: () => void;
 }
@@ -35,6 +36,7 @@ export default function AiAutomationPanel({
   onWriteModeChange,
   classificationSuggestions,
   onClearClassifications,
+  onRemoveClassifications,
   merchantRuleSuggestions,
   onClearMerchantRuleSuggestions,
 }: AiAutomationPanelProps) {
@@ -104,6 +106,9 @@ export default function AiAutomationPanel({
           suggestions={classificationSuggestions}
           onApply={applyClassifications}
           onClear={onClearClassifications}
+          onRemove={onRemoveClassifications}
+          categories={databaseTools.categories}
+          companies={databaseTools.companies}
         />
 
         <AiMerchantRuleReview

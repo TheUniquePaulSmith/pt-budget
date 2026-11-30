@@ -2338,6 +2338,24 @@ describe('DatabaseService trip helpers', () => {
     expect(query).toHaveBeenNthCalledWith(7, 'COMMIT');
   });
 
+  it('gives a refund an expense category when applying a classification', async () => {
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { id: 78, type: 'refund', category_id: null, company_id: 4, project_id: null, trip_id: null },
+      ])
+      .mockResolvedValueOnce([{ id: 2, name: 'Shopping', color: '#ff9800', type: 'expense' }])
+      .mockResolvedValue([]);
+    const service = new DatabaseService(createWorkerTransportStub({ query }));
+
+    await expect(
+      service.applyTransactionClassifications([{ transactionId: 78, categoryId: 2 }])
+    ).resolves.toEqual({ appliedCount: 1, transactionIds: [78] });
+    expect(query).toHaveBeenCalledWith(TRANSACTION_QUERIES.UPDATE_CLASSIFICATION, [2, 4, null, null, 78]);
+    expect(query).toHaveBeenLastCalledWith('COMMIT');
+  });
+
   it('rolls back transaction classifications when a referenced transaction is missing', async () => {
     const query = vi
       .fn()

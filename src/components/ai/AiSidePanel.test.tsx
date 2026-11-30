@@ -60,6 +60,7 @@ function panelValue(overrides: Record<string, unknown> = {}) {
     writeMode: 'review',
     setWriteMode: vi.fn(),
     clearClassificationSuggestions: vi.fn(),
+    removeClassificationSuggestions: vi.fn(),
     clearMerchantRuleSuggestions: vi.fn(),
     ...overrides,
   };

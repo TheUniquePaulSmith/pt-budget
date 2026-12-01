@@ -144,7 +144,7 @@ describe('AppContent shell', () => {
 
     expect(screen.getAllByTestId('notifications-runtime')).toHaveLength(1);
     expect(screen.getByTestId('notification-bell-button')).toHaveAccessibleName('Notifications');
-    expect(screen.getByTestId('ai-launcher-button')).toHaveAccessibleName('Local AI');
+    expect(screen.getByTestId('ai-launcher-button')).toHaveAccessibleName('AI Assistant');
     expect(screen.getByTestId('database-status-bar')).toBeInTheDocument();
     expect(screen.getByTestId('manage-data')).toBeInTheDocument();
     expect(screen.getByTestId('ai-side-panel')).toHaveAttribute('data-open', 'false');

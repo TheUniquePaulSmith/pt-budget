@@ -40,7 +40,7 @@
     "more": "{{count}}건 더… 종 아이콘을 클릭하면 모두 볼 수 있어요."
   },
   "aiLauncher": {
-    "label": "로컬 AI",
+    "label": "AI 어시스턴트",
     "title": "{{label}} (창 옵션은 마우스 오른쪽 클릭)",
     "openSidebar": "사이드바로 열기",
     "openMaximized": "최대화해서 열기",

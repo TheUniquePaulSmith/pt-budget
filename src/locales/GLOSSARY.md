@@ -36,4 +36,5 @@ Terms that must be translated consistently across every namespace. Translators: 
 | Sample data | Demo data loaded into a new database for exploring the app. |
 | SQL Query | The read-only page where users run SELECT statements. |
 | Developer Console | The in-app log viewer. |
-| Local AI | The on-device assistant running a GGUF model in the browser. |
+| AI Assistant | The AI side panel and its launcher, whichever provider answers (the in-browser model or a cloud profile). |
+| Local AI | The in-browser provider only: a GGUF model running on the device. Not the name of the panel. |

@@ -40,7 +40,7 @@
     "more": "ほか {{count}} 件… ベルをクリックするとすべて表示されます。"
   },
   "aiLauncher": {
-    "label": "ローカル AI",
+    "label": "AI アシスタント",
     "title": "{{label}}（右クリックでウィンドウの表示方法を選択）",
     "openSidebar": "サイドバーとして開く",
     "openMaximized": "最大化して開く",

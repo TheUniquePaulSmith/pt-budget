@@ -40,7 +40,7 @@
     "more": "还有{{count}}项…点击铃铛查看全部。"
   },
   "aiLauncher": {
-    "label": "本地 AI",
+    "label": "AI 助手",
     "title": "{{label}}（右键查看窗口选项）",
     "openSidebar": "以侧边栏打开",
     "openMaximized": "最大化打开",

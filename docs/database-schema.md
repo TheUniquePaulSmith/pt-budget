@@ -336,6 +336,49 @@ erDiagram
         datetime updated_at
     }
 
+    AI_CHANGE_SETS {
+        int id PK
+        string source
+        string tool_name
+        string tool_call_id
+        string message_id
+        string arguments_json
+        string summary_json
+        int entry_count
+        string status
+        string undo_result_json
+        datetime created_at
+        datetime undone_at
+    }
+
+    AI_CHANGE_ENTRIES {
+        int id PK
+        int change_set_id FK
+        string table_name
+        string op
+        int row_id
+        string undo_sql
+    }
+
+    TRANSACTION_DETAILS {
+        int id PK
+        string kind
+        string title
+        string document_name
+        float amount
+        string currency
+        string details_json
+        string source
+        datetime created_at
+        datetime updated_at
+    }
+
+    TRANSACTION_DETAIL_LINKS {
+        int detail_id PK
+        int transaction_id PK
+        string role
+    }
+
     USERS ||--o{ ACCOUNTS : owns
     ACCOUNTS ||--o{ ACCOUNT_CARDS : has
     USERS ||--o{ ACCOUNT_CARDS : carries
@@ -365,6 +408,9 @@ erDiagram
     ACCOUNTS ||--o{ CLASSIFICATION_RULES : scopes
     ACCOUNTS ||--o{ CLASSIFICATION_RULES : counterpart_of
     TRANSACTIONS ||--o| TRANSACTIONS : transfer_group_id
+    AI_CHANGE_SETS ||--o{ AI_CHANGE_ENTRIES : recorded
+    TRANSACTION_DETAILS ||--o{ TRANSACTION_DETAIL_LINKS : covers
+    TRANSACTIONS ||--o{ TRANSACTION_DETAIL_LINKS : described_by
 ```
 
 ## Key Features:
@@ -385,6 +431,8 @@ erDiagram
 14. **Transaction Classification** (v4): `transactions.type` (`income` / `expense` / `refund` / `transfer`) is the only thing analytics look at; `type_source` records how it was decided (`sign` default, `rule`, `pair`, `inferred`, `manual`) and `type_confidence` the detector's confidence. The two legs of a transfer share `transfer_group_id`. `classification_rules` holds the household's description patterns ("PYMT BY FUNDS TRANSFER" → transfer), optionally scoped to one account and naming the transfer's counterpart account. `type_locked = 1` / `type_source = 'manual'` marks a user decision that automatic classification never overrides. The classifier (`src/lib/transactionClassifier.ts`) runs on the staged rows of a CSV import, on demand from the Transactions page, and once per database on open
 15. **Statement Import** (v7): `import_profiles` remembers how to read one bank's file shape (`format` `delimited` / `ofx`, a `fingerprint` of the header signature or of the OFX institution + account type, the layout in `config_json`, and the account it was last imported into). `account_identifiers` stores what a statement file calls an account — a `number` (digits only, with `last_four`) or a text `label` — for any account type, so checking, savings and loan accounts can be recognised the way cards are through `account_cards`. `import_batches` records the profile, the `file_format` and an `issues_json` summary of what the import analysis found; `source = 'csv'` means "from a statement file" of any format
 16. **Account freshness** (v8): `account_data_checkpoints` records, for every account an import touched, how far its data is complete (`data_through`: the OFX statement end, the import day, or a date the user chose in the wizard) and the newest row the file had for it. A row is written even when the file brought nothing new (`import_batch_id` NULL), because that import is what confirms a payment is missing. An `overdue_payment` alert is confirmed only once the latest `data_through` of the series' account reaches the due date plus `notification_settings.grace_days` (default 3); before that it shows as "not confirmed" and fires no browser notification. Accounts never imported keep the device-date rule. An open account that was imported before and whose latest `data_through` is `notifications.staleAccountMonths` (app_metadata, default 6) months old raises a `stale_account` alert until a newer import
+17. **AI change log** (v11): every write an AI tool makes is recorded row by row as its inverse statement, so the user can undo a change set from the AI panel's Changes tab. A row that was changed again afterwards is left as it is, and an undo that would leave other records pointing at something missing is rolled back. The log is kept in real tables because the worker reopens the database on every export
+18. **Document details** (v11): what a receipt or an expense report says about transactions, as typed key / value fields. One item is linked to every transaction it covers (a ride's fare and its tip are two charges and one item), and the app compares the item's amount with the sum of those charges. The uploaded files themselves are never stored
 
 ## Relationships:
 
@@ -394,6 +442,8 @@ erDiagram
 - **Merchant Mapping**: `merchant_rules.merchant_name` is resolved to a `companies` row at match time (not a hard FK, so rules can seed before companies exist)
 - **Subscriptions**: A transaction belongs to at most one recurring series (`transaction_series_links.transaction_id` is UNIQUE)
 - **Transfers**: exactly two rows (in different accounts, opposite directions) share a `transfer_group_id`; deleting or re-typing one leg clears the group on the other
+- **Document details**: one item (`transaction_details`) covers one or more transactions and a transaction can be covered by several items (`transaction_detail_links`, many-to-many with a `role`); the links go with their transaction and an item left covering nothing is removed, by the service
+- **AI change log**: `ai_change_entries.row_id` is the rowid of a row in `table_name`, whatever that table is: not a foreign key
 
 ## Schema Versioning:
 
@@ -411,3 +461,4 @@ Schema changes are delivered by a `PRAGMA user_version`-gated migration runner i
 | 8 | account_data_checkpoints; `notification_settings.grace_days`. Additive, plus one idempotent backfill: every earlier batch gets a checkpoint per account it wrote to, complete through the day before the UTC day it ran (`imported_at` is UTC, so this never runs past the local import day; never before its newest row), `through_source = 'backfill'` |
 | 9 | Trip business expenses: `trips.expense_mode` (`personal` / `business` / `mixed`, `NOT NULL DEFAULT 'personal'`; existing `business` trips become `business`) and `trips.reimburser`; `trip_expense_allocations` (one row per trip expense: the business part as a positive amount in the account currency, capped at the charge in every query, and its status `pending` / `submitted` / `reimbursed` / `denied`, plus `reimbursement_id`, the receipt that marked it reimbursed, so deleting that receipt sets exactly those parts back to `submitted`; valid only while `transactions.trip_id` still equals its `trip_id`, pruned by the service otherwise); `trip_reimbursements` (money received back, in the default currency, optionally pointing at the deposit or paycheck it came in). Purely additive |
 | 10 | Income sources: `income_sources.employer_name`; `income_source_splits` (a salary's direct-deposit split in order: `fixed` amount, `percent` of the net pay, one `remainder`; `account_id` NULL = an account the app does not track); `income_source_match_rules` (normalized statement descriptions, `exact` / `prefix` / `contains`); `income_source_deposits` (one row per matched income transaction: the source, `pay_date` grouping the deposits of one paycheck, `kind` `regular` / `bonus` / `reimbursement` / `other`, `kind_source` and `match_source` `rule` / `manual` / `excluded`; pruned by the service when its row is gone or no longer income). The v2 `deposit_account_id` / `match_pattern` are copied once into a remainder split and a prefix rule and no longer read. Purely additive |
+| 11 | AI change log and document details: `ai_change_sets` (one per tool call or Automation apply that wrote something: `source` `tool` / `automation`, the tool, the provider's call id and the chat message, a per-table summary, `status` `open` while recording, then `applied`, `undone` or `partly_undone`) and `ai_change_entries` (one per row touched: `table_name`, `op` `insert` / `update` / `delete`, `row_id` and `undo_sql`, the complete statement that puts the row back, guarded by a fingerprint of the row as the change left it; written by TEMP triggers the worker installs on every open, see `public/database-change-journal.js`, and deleted when the set is undone or pruned after 14 days / 100 sets); `transaction_details` (an item read from a receipt or an expense report: `kind` `purchase_receipt` / `expense_report_line` / `other`, `title`, `document_name`, `amount` and `currency` as printed on the document, `details_json` = `{ version: 1, fields: [{ key, label?, value, type? }] }`, `source` `ai` / `manual`) and `transaction_detail_links` (`detail_id` + `transaction_id` primary key, `role`). No CHECK constraints: the services validate the values. Purely additive |

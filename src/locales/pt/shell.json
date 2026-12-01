@@ -40,7 +40,7 @@
     "more": "Mais {{count}}… clique no sino para ver todas."
   },
   "aiLauncher": {
-    "label": "IA local",
+    "label": "Assistente de IA",
     "title": "{{label}} (clique com o botão direito para opções de janela)",
     "openSidebar": "Abrir como barra lateral",
     "openMaximized": "Abrir maximizado",

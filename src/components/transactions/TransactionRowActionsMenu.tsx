@@ -27,6 +27,7 @@ import {
   FlightTakeoff as TripIcon,
   FlagOutlined as FlagOutlinedIcon,
   Link as LinkIcon,
+  ReceiptLong as DetailsIcon,
   Rule as RuleIcon,
   SwapHoriz as TransferIcon,
   TaskAlt as ConfirmIcon,
@@ -49,6 +50,7 @@ import CompanyPickerDialog from './CompanyPickerDialog';
 import TransactionCommentDialog from './TransactionCommentDialog';
 import SeriesPickerDialog from './SeriesPickerDialog';
 import TransferLinkDialog from './TransferLinkDialog';
+import TransactionDetailsDialog from './details/TransactionDetailsDialog';
 import { needsTypeReview } from './typeSourcePresentation';
 
 export interface TransactionRowActionsMenuProps {
@@ -79,7 +81,7 @@ export interface RowMenuContextAction {
   testId?: string;
 }
 
-type PickerKind = 'category' | 'company' | 'comment' | 'series' | 'transfer' | 'trip';
+type PickerKind = 'category' | 'company' | 'comment' | 'details' | 'series' | 'transfer' | 'trip';
 
 // Re-typing never changes the amount, so only types compatible with the row's
 // sign are offered: money out can be an expense or a transfer, money in can be
@@ -260,6 +262,13 @@ export default function TransactionRowActionsMenu({
           <ListItemIcon><CommentIcon fontSize="small" /></ListItemIcon>
           <ListItemText>{t('rowActions.editComment')}</ListItemText>
         </MenuItem>
+        {/* Only where something was saved: details come from documents, not from this menu. */}
+        {Number(transaction?.detail_count ?? 0) > 0 && (
+          <MenuItem onClick={() => openPicker('details')} data-testid="row-action-document-details">
+            <ListItemIcon><DetailsIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>{t('rowActions.documentDetails')}</ListItemText>
+          </MenuItem>
+        )}
         {showTrip && (
           <MenuItem onClick={() => openPicker('trip')} data-testid="row-action-set-trip">
             <ListItemIcon><TripIcon fontSize="small" /></ListItemIcon>
@@ -318,6 +327,11 @@ export default function TransactionRowActionsMenu({
         onSave={async (comment) => {
           if (picker?.kind === 'comment') await setTransactionComment(picker.transaction.id, comment);
         }}
+      />
+      <TransactionDetailsDialog
+        open={picker?.kind === 'details'}
+        transaction={picker?.kind === 'details' ? picker.transaction : null}
+        onClose={() => setPicker(null)}
       />
       <BulkSetTripDialog
         open={picker?.kind === 'trip'}

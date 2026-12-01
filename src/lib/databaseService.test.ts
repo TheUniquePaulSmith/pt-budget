@@ -24,6 +24,7 @@ import {
   PROJECT_QUERIES,
   SUBSCRIPTION_QUERIES,
   TRANSACTION_QUERIES,
+  TRANSACTION_DETAIL_QUERIES,
   TRIP_EXPENSE_QUERIES,
   TRIP_QUERIES,
   USER_QUERIES,
@@ -171,6 +172,7 @@ const expectedMappedTransaction: Transaction = {
   type_confidence: null,
   transfer_counterpart_id: null,
   transfer_counterpart_account_name: undefined,
+  detail_count: 0,
 };
 
 const categoryRow: Category = {
@@ -2639,6 +2641,9 @@ describe('DatabaseService transaction editing', () => {
       TRIP_EXPENSE_QUERIES.DELETE_ALLOCATION_FOR_TRANSACTION,
       TRIP_EXPENSE_QUERIES.UNLINK_RECEIPTS_FOR_TRANSACTION,
       INCOME_SOURCE_QUERIES.DELETE_FOR_TRANSACTION,
+      // Document details: an item that covered nothing else goes, then the row's links.
+      TRANSACTION_DETAIL_QUERIES.DELETE_DETAILS_ONLY_FOR_TRANSACTION,
+      TRANSACTION_DETAIL_QUERIES.DELETE_LINKS_FOR_TRANSACTION,
       TRANSACTION_QUERIES.DELETE,
       'COMMIT',
     ]);

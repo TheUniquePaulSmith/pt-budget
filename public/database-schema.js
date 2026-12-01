@@ -756,6 +756,98 @@ export const CREATE_TABLES = {
       FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE,
       FOREIGN KEY (import_batch_id) REFERENCES import_batches (id) ON DELETE CASCADE
     )
+  `,
+
+  // Version 11: what the AI assistant changed, so it can be undone. One change
+  // set per tool call that wrote something (or per "Apply" in the Automation
+  // tab); its entries are written by the TEMP triggers of
+  // database-change-journal.js while the worker has the set's id in scope.
+  //   source             'tool' a tool the model called, 'automation' a staged
+  //                      suggestion the user applied
+  //   tool_call_id       the provider's id of the call; ties the set to a
+  //   message_id         tool badge and to a message of the chat
+  //   summary_json       [{ table, inserted, updated, deleted }] (distinct rows)
+  //   status             'open' while it is being recorded, then 'applied';
+  //                      'undone' / 'partly_undone' after an undo (final)
+  //   undo_result_json   { reverted, skipped: [{ table, op, rowId }] }
+  // No CHECKs on the text columns: the service validates them, and a new
+  // value must never need a table rebuild. Sets are pruned by age and count.
+  AI_CHANGE_SETS: `
+    CREATE TABLE IF NOT EXISTS ai_change_sets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      source TEXT NOT NULL DEFAULT 'tool',
+      tool_name TEXT NOT NULL,
+      tool_call_id TEXT,
+      message_id TEXT,
+      arguments_json TEXT,
+      summary_json TEXT,
+      entry_count INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'open',
+      undo_result_json TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      undone_at DATETIME
+    )
+  `,
+
+  // Version 11: one row a change set touched, with the statement that puts it
+  // back. undo_sql is complete SQL written by the journal triggers: a DELETE
+  // (for an inserted row) or an UPDATE (for an updated row), each guarded by
+  // the row's fingerprint so it only applies while the row is still as the
+  // change left it, or an INSERT OR IGNORE (for a deleted row). Undo runs
+  // them newest first and then deletes them.
+  AI_CHANGE_ENTRIES: `
+    CREATE TABLE IF NOT EXISTS ai_change_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      change_set_id INTEGER NOT NULL,
+      table_name TEXT NOT NULL,
+      op TEXT NOT NULL,
+      row_id INTEGER NOT NULL,
+      undo_sql TEXT NOT NULL,
+      FOREIGN KEY (change_set_id) REFERENCES ai_change_sets (id) ON DELETE CASCADE
+    )
+  `,
+
+  // Version 11: what a document says about one or more transactions: a
+  // purchase receipt, a line of an expense report. One item can cover several
+  // charges (a ride's fare and its tip are one line of the report), and a
+  // charge can carry several items (its receipt and the report line), hence
+  // the link table below. The file itself is never stored, only its name.
+  //   kind          'purchase_receipt' | 'expense_report_line' | 'other'
+  //   amount        the document's total for the item, in `currency`; NULL
+  //                 when the document gives none. The app compares it with
+  //                 the sum of the linked charges.
+  //   details_json  { version: 1, fields: [{ key, label?, value, type? }] }
+  //   source        'ai' saved by the assistant, 'manual' typed by the user
+  // No CHECKs on kind and source: the service validates them.
+  TRANSACTION_DETAILS: `
+    CREATE TABLE IF NOT EXISTS transaction_details (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL DEFAULT 'other',
+      title TEXT NOT NULL,
+      document_name TEXT,
+      amount REAL,
+      currency TEXT,
+      details_json TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'ai',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `,
+
+  // Version 11: which transactions a document item covers. role says what
+  // part of the item the charge is ("Fare", "Tip"). The rows go with their
+  // transaction on delete and import undo, and an item left without any
+  // transaction is removed (by the app: reopened databases run with foreign
+  // keys off).
+  TRANSACTION_DETAIL_LINKS: `
+    CREATE TABLE IF NOT EXISTS transaction_detail_links (
+      detail_id INTEGER NOT NULL,
+      transaction_id INTEGER NOT NULL,
+      role TEXT,
+      PRIMARY KEY (detail_id, transaction_id),
+      FOREIGN KEY (detail_id) REFERENCES transaction_details (id) ON DELETE CASCADE,
+      FOREIGN KEY (transaction_id) REFERENCES transactions (id) ON DELETE CASCADE
+    )
   `
 };
 
@@ -832,6 +924,10 @@ export const CREATE_INDEXES = [
   `CREATE INDEX IF NOT EXISTS idx_income_source_splits_source ON income_source_splits(income_source_id, sort_order)`,
   `CREATE INDEX IF NOT EXISTS idx_income_source_match_rules_source ON income_source_match_rules(income_source_id)`,
   `CREATE INDEX IF NOT EXISTS idx_income_source_deposits_source ON income_source_deposits(income_source_id, pay_date)`,
+  // Version 11: a change set's entries are read newest first for undo; the
+  // details of a transaction are read through its links.
+  `CREATE INDEX IF NOT EXISTS idx_ai_change_entries_set ON ai_change_entries(change_set_id, id)`,
+  `CREATE INDEX IF NOT EXISTS idx_transaction_detail_links_transaction ON transaction_detail_links(transaction_id)`,
 ];
 
 // Schema versioning — applied by runMigrations() in database-worker.js.
@@ -854,7 +950,7 @@ export const CREATE_INDEXES = [
 //   - { op: 'rehashTransactions' }                     recomputes legacy hashes
 //   - an UPDATE ... WHERE string is allowed too when it is a no-op on rerun
 //   - an INSERT INTO ... SELECT ... WHERE NOT EXISTS string likewise
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 export const MIGRATIONS = [
   {
     version: 1,
@@ -1078,6 +1174,17 @@ export const MIGRATIONS = [
          FROM income_sources s
         WHERE NOT EXISTS (SELECT 1 FROM income_source_match_rules r WHERE r.income_source_id = s.id)
           AND s.match_pattern IS NOT NULL AND TRIM(s.match_pattern) != ''`,
+    ],
+  },
+  {
+    version: 11,
+    statements: [
+      // The AI assistant's change log (undo) and what documents say about
+      // transactions. Four new tables, nothing existing changes.
+      CREATE_TABLES.AI_CHANGE_SETS,
+      CREATE_TABLES.AI_CHANGE_ENTRIES,
+      CREATE_TABLES.TRANSACTION_DETAILS,
+      CREATE_TABLES.TRANSACTION_DETAIL_LINKS,
     ],
   },
 ];

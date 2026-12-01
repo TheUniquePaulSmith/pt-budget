@@ -1,5 +1,6 @@
 import type { DatabaseWorkerTransport } from './databaseService';
 import type { AppMetadataService } from './databaseServiceAppMetadata';
+import { normalizeAttachmentLimits, type AiAttachmentLimits } from './aiTools/attachmentLimits';
 import { normalizeToolCallLimit } from './aiTools/toolCallLimit';
 import { AI_TOOL_QUERIES } from './sqlQueriesAiTools';
 import type { AiToolPack, AiToolPackInput, AiToolSetting } from '../types/database';
@@ -16,6 +17,9 @@ export const AI_PROVIDER_CONFIG_KEY = 'ai.provider.config';
 
 /** `app_metadata` key holding the per-question tool-call round limit (a JSON number). */
 export const AI_TOOL_CALL_LIMIT_KEY = 'ai.tools.callLimit';
+
+/** `app_metadata` key holding the chat's file limits (files per message, per conversation, total megabytes). */
+export const AI_ATTACHMENT_LIMITS_KEY = 'ai.attachments.limits';
 
 /**
  * Persistence for the AI tool registry (schema v3): user-imported tool packs,
@@ -105,6 +109,17 @@ export class AiToolsService {
 
   async setToolCallLimit(limit: number): Promise<void> {
     await this.appMetadata.setJson(AI_TOOL_CALL_LIMIT_KEY, normalizeToolCallLimit(limit));
+  }
+
+  /** The chat's file limits, inside the fixed ceilings; the defaults until the user changes them. */
+  async getAttachmentLimits(): Promise<AiAttachmentLimits> {
+    return normalizeAttachmentLimits(await this.appMetadata.getJson<unknown>(AI_ATTACHMENT_LIMITS_KEY, null));
+  }
+
+  async setAttachmentLimits(limits: AiAttachmentLimits): Promise<AiAttachmentLimits> {
+    const normalized = normalizeAttachmentLimits(limits);
+    await this.appMetadata.setJson(AI_ATTACHMENT_LIMITS_KEY, normalized);
+    return normalized;
   }
 
   /** Provider profiles document; `null` until the user configures a provider. */

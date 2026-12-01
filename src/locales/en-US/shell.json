@@ -40,7 +40,7 @@
     "more": "{{count}} more… click the bell to see all."
   },
   "aiLauncher": {
-    "label": "Local AI",
+    "label": "AI Assistant",
     "title": "{{label}} (right-click for window options)",
     "openSidebar": "Open as sidebar",
     "openMaximized": "Open maximized",

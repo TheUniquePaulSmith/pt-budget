@@ -7,6 +7,8 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import type { AiConsentDecision, AiConsentRequest, AiToolCrud } from '@/types/aiTools';
 
+import AiConsentPreviewView from './AiConsentPreview';
+
 export const CRUD_COLORS: Record<AiToolCrud, 'default' | 'success' | 'info' | 'warning' | 'error'> = {
   read: 'success',
   create: 'info',
@@ -30,15 +32,22 @@ export interface AiConsentCardProps {
   request: AiConsentRequest;
   onDecision: (decision: AiConsentDecision) => void;
   disabled?: boolean;
+  /**
+   * Offer only "Allow once" and "Deny". Set while the conversation carries
+   * attached files: a document is text from outside and may try to steer the
+   * model, so no change is waved through for the session or for good.
+   */
+  onceOnly?: boolean;
 }
 
 /**
  * Inline card shown in the chat while the loop waits for the user to allow or
  * deny a tool call that requires consent.
  */
-export default function AiConsentCard({ request, onDecision, disabled = false }: AiConsentCardProps) {
+export default function AiConsentCard({ request, onDecision, disabled = false, onceOnly = false }: AiConsentCardProps) {
   const { t } = useTranslation('ai');
-  const [showArgs, setShowArgs] = useState(true);
+  // With a preview in words the raw arguments start folded away.
+  const [showArgs, setShowArgs] = useState(!request.preview);
   const args = useMemo(() => formatArguments(request.argumentsJson), [request.argumentsJson]);
   const isDelete = request.crud === 'delete';
 
@@ -69,9 +78,13 @@ export default function AiConsentCard({ request, onDecision, disabled = false }:
         {request.source === 'pack' && <Chip size="small" variant="outlined" label={t('consentCard.pack')} />}
       </Stack>
 
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        {request.description}
-      </Typography>
+      {request.preview ? (
+        <AiConsentPreviewView preview={request.preview} />
+      ) : (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          {request.description}
+        </Typography>
+      )}
 
       <Button
         size="small"
@@ -107,16 +120,25 @@ export default function AiConsentCard({ request, onDecision, disabled = false }:
         <Button size="small" variant="contained" disabled={disabled} onClick={() => onDecision('allow_once')}>
           {t('consentCard.allowOnce')}
         </Button>
-        <Button size="small" variant="outlined" disabled={disabled} onClick={() => onDecision('allow_session')}>
-          {t('consentCard.allowSession')}
-        </Button>
-        <Button size="small" variant="outlined" disabled={disabled} onClick={() => onDecision('allow_always')}>
-          {t('consentCard.allowAlways')}
-        </Button>
+        {!onceOnly && (
+          <>
+            <Button size="small" variant="outlined" disabled={disabled} onClick={() => onDecision('allow_session')}>
+              {t('consentCard.allowSession')}
+            </Button>
+            <Button size="small" variant="outlined" disabled={disabled} onClick={() => onDecision('allow_always')}>
+              {t('consentCard.allowAlways')}
+            </Button>
+          </>
+        )}
         <Button size="small" color="error" variant="text" disabled={disabled} onClick={() => onDecision('deny')}>
           {t('consentCard.deny')}
         </Button>
       </Stack>
+      {onceOnly && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }} data-testid="ai-consent-once-only">
+          {t('consentCard.onceOnly')}
+        </Typography>
+      )}
     </Box>
   );
 }

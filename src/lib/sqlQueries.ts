@@ -22,6 +22,8 @@ export { EXCHANGE_RATE_QUERIES } from './sqlQueriesPreferences';
 export { IMPORT_QUERIES } from './sqlQueriesImports';
 export { TRIP_EXPENSE_QUERIES } from './sqlQueriesTripExpenses';
 export { INCOME_SOURCE_QUERIES } from './sqlQueriesIncomeSources';
+export { AI_CHANGE_LOG_QUERIES } from './sqlQueriesAiChangeLog';
+export { TRANSACTION_DETAIL_QUERIES } from './sqlQueriesTransactionDetails';
 
 // Transaction Queries
 export const TRANSACTION_QUERIES = {

@@ -151,6 +151,134 @@ describe('AiProviderSetup', () => {
     expect(context.testProfile).toHaveBeenCalledTimes(1);
   });
 
+  describe('effort and what the model can read', () => {
+    const reported = {
+      ok: true,
+      message: 'Connected (claude-opus-5-5)',
+      models: ['claude-opus-5-5', 'claude-haiku-4-5', 'claude-legacy'],
+      modelLabels: {},
+      modelCapabilities: {
+        'claude-opus-5-5': { images: true, pdf: true, effortLevels: ['low', 'medium', 'high', 'xhigh', 'max'], maxOutputTokens: 128000 },
+        'claude-haiku-4-5': { images: true, pdf: false, effortLevels: [], maxOutputTokens: 64000 },
+      },
+    };
+    const anthropicProfile: AiProviderProfile = {
+      id: 'p-claude',
+      kind: 'anthropic',
+      label: 'Claude',
+      baseUrl: 'https://api.anthropic.com',
+      apiKey: 'sk-ant-secret',
+      model: 'claude-opus-5-5',
+      isActive: true,
+    };
+
+    const openClaudeForm = async (testProfile = vi.fn().mockResolvedValue(reported)) => {
+      const user = userEvent.setup();
+      const context = renderSetup({ profiles: [anthropicProfile], activeProfile: anthropicProfile, testProfile });
+      await user.click(screen.getByRole('button', { name: 'Edit Claude' }));
+      return { user, context };
+    };
+
+    it('shows what the provider reports as read-only switches and saves it with the chosen effort', async () => {
+      const { user, context } = await openClaudeForm();
+
+      // Nothing is known before the provider was asked: the switches can be set by hand.
+      expect(screen.getByTestId('ai-provider-capabilities')).toHaveAttribute('data-source', 'none');
+      expect(screen.getByTestId('ai-provider-reads-pdf')).not.toBeChecked();
+      expect(screen.getByText('The provider did not report this for the model. Set it yourself.')).toBeInTheDocument();
+
+      await user.click(screen.getByTestId('ai-provider-detect'));
+      await waitFor(() => expect(screen.getByTestId('ai-provider-capabilities')).toHaveAttribute('data-source', 'detected'));
+      expect(screen.getByTestId('ai-provider-reads-images')).toBeChecked();
+      expect(screen.getByTestId('ai-provider-reads-images')).toBeDisabled();
+      expect(screen.getByTestId('ai-provider-reads-pdf')).toBeChecked();
+      expect(screen.getByText('Reported by the provider.')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('combobox', { name: 'Effort' }));
+      expect(screen.getByRole('option', { name: 'Model default' })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'Max' })).toBeInTheDocument();
+      await user.click(screen.getByRole('option', { name: 'Extra high' }));
+
+      await user.click(screen.getByTestId('ai-provider-save'));
+      await waitFor(() => expect(context.saveProfile).toHaveBeenCalled());
+      expect(context.saveProfile.mock.calls[0][0]).toMatchObject({
+        model: 'claude-opus-5-5',
+        effort: 'xhigh',
+        capabilities: { model: 'claude-opus-5-5', source: 'detected', images: true, pdf: true, maxOutputTokens: 128000 },
+      });
+    });
+
+    it('follows the model: another model gets its own report, and an effort it does not offer is not saved', async () => {
+      const { user, context } = await openClaudeForm();
+      await user.click(screen.getByTestId('ai-provider-detect'));
+      await waitFor(() => expect(screen.getByTestId('ai-provider-capabilities')).toHaveAttribute('data-source', 'detected'));
+      await user.click(screen.getByRole('combobox', { name: 'Effort' }));
+      await user.click(screen.getByRole('option', { name: 'High' }));
+
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      await user.click(await screen.findByTestId('ai-provider-model-option-claude-haiku-4-5'));
+
+      // This model reads images but not PDF files, and has no effort setting.
+      expect(screen.getByTestId('ai-provider-reads-images')).toBeChecked();
+      expect(screen.getByTestId('ai-provider-reads-pdf')).not.toBeChecked();
+      expect(screen.getByTestId('ai-provider-effort-unavailable')).toBeInTheDocument();
+      expect(screen.queryByRole('combobox', { name: 'Effort' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByTestId('ai-provider-save'));
+      await waitFor(() => expect(context.saveProfile).toHaveBeenCalled());
+      const saved = context.saveProfile.mock.calls[0][0];
+      expect(saved.model).toBe('claude-haiku-4-5');
+      expect(saved.effort).toBeUndefined();
+      expect(saved.capabilities).toMatchObject({ model: 'claude-haiku-4-5', pdf: false });
+    });
+
+    it('lets the user set the switches for a model the provider reports nothing about', async () => {
+      const { user, context } = await openClaudeForm();
+      await user.click(screen.getByTestId('ai-provider-detect'));
+      await waitFor(() => expect(screen.getByTestId('ai-provider-capabilities')).toHaveAttribute('data-source', 'detected'));
+
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      await user.click(await screen.findByTestId('ai-provider-model-option-claude-legacy'));
+      expect(screen.getByTestId('ai-provider-capabilities')).toHaveAttribute('data-source', 'none');
+      expect(screen.getByTestId('ai-provider-reads-images')).toBeEnabled();
+
+      await user.click(screen.getByTestId('ai-provider-reads-images'));
+      expect(screen.getByTestId('ai-provider-capabilities')).toHaveAttribute('data-source', 'manual');
+
+      await user.click(screen.getByTestId('ai-provider-save'));
+      await waitFor(() => expect(context.saveProfile).toHaveBeenCalled());
+      expect(context.saveProfile.mock.calls[0][0].capabilities).toEqual({
+        model: 'claude-legacy', source: 'manual', images: true, pdf: false, effortLevels: [],
+      });
+    });
+
+    it('gives other providers the two switches to set by hand and the three common effort levels', async () => {
+      const user = userEvent.setup();
+      const context = renderSetup();
+      await user.click(screen.getByRole('button', { name: 'Edit Ollama at home' }));
+
+      expect(screen.queryByTestId('ai-provider-detect')).not.toBeInTheDocument();
+      expect(screen.getByText(/This provider does not say what a model can read/)).toBeInTheDocument();
+      await user.click(screen.getByTestId('ai-provider-reads-pdf'));
+
+      await user.click(screen.getByRole('combobox', { name: 'Effort' }));
+      expect(screen.queryByRole('option', { name: 'Max' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('option', { name: 'Medium' }));
+
+      await user.click(screen.getByTestId('ai-provider-save'));
+      await waitFor(() => expect(context.saveProfile).toHaveBeenCalled());
+      expect(context.saveProfile.mock.calls[0][0]).toMatchObject({
+        effort: 'medium',
+        capabilities: { model: 'llama3.1', source: 'manual', images: false, pdf: true },
+      });
+    });
+
+    it('lists the effort beside the model in the profile row', () => {
+      renderSetup({ profiles: [{ ...anthropicProfile, effort: 'high' }], activeProfile: anthropicProfile });
+      expect(within(screen.getByTestId('ai-provider-list')).getByText(/Anthropic · claude-opus-5-5 · effort: High/)).toBeInTheDocument();
+    });
+  });
+
   it('blocks saving an invalid profile and surfaces a failed test with its hint', async () => {
     const user = userEvent.setup();
     const context = renderSetup({

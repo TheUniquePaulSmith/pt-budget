@@ -14,6 +14,9 @@
     "errorPrefix": "Erreur : {{message}}",
     "requestFailed": "La requête IA a échoué",
     "stopped": "Arrêté.",
+    "thinking": "Réflexion…",
+    "stoppedAtLimit": "La réponse a été coupée, car le modèle a atteint sa limite de sortie. Demandez-lui de continuer ou posez une question plus précise.",
+    "declined": "Le modèle a refusé de répondre à cette demande.",
     "openSetup": "Ouvrir la configuration",
     "localNotReady": "Chargez un modèle local, ou choisissez un fournisseur cloud, dans Configuration pour commencer à discuter.",
     "providerNotReady": "Le fournisseur actif n'est pas prêt. Vérifiez la configuration.",
@@ -24,6 +27,25 @@
     "send": "Envoyer la question à l'IA",
     "clearTooltip": "Effacer la conversation dans toutes les fenêtres",
     "clearConversation": "Effacer la conversation"
+  },
+  "attachments": {
+    "attach": "Joindre des fichiers",
+    "attachTooltip": "Joindre des fichiers PDF ou des images",
+    "cannotAttach": "Le modèle actif ne peut pas lire de fichiers. Indiquez ce qu'il lit dans Configuration.",
+    "cannotAttachLocal": "Le modèle exécuté dans ce navigateur ne lit que du texte.",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "Les fichiers sont envoyés à {{provider}} avec ce message et avec chaque requête suivante de la conversation. Ils ne sont pas enregistrés dans la base de données.",
+    "rejected": {
+      "empty": "{{name}} : le fichier est vide.",
+      "unreadable": "{{name}} : le fichier n'a pas pu être lu.",
+      "unsupportedType": "{{name}} : seuls les fichiers PDF, JPEG, PNG, GIF et WebP peuvent être joints.",
+      "imagesNotSupported": "{{name}} : le modèle actif ne lit pas les images.",
+      "pdfNotSupported": "{{name}} : le modèle actif ne lit pas les fichiers PDF.",
+      "tooManyInMessage": "{{name}} : un message peut contenir {{perMessage}} fichiers. Modifiez la limite dans l'onglet Outils.",
+      "tooManyInConversation": "{{name}} : cette conversation peut contenir {{perConversation}} fichiers. Modifiez la limite dans l'onglet Outils.",
+      "totalTooLarge": "{{name}} : les fichiers de la conversation dépasseraient {{megabytes}} Mo. Modifiez la limite dans l'onglet Outils."
+    }
   },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
@@ -118,6 +140,26 @@
     "hideApiKey": "Masquer la clé API",
     "showApiKey": "Afficher la clé API",
     "model": "Modèle",
+    "effort": "Niveau d'effort",
+    "effortDefault": "Valeur par défaut du modèle",
+    "effortHelp": "Intensité de la réflexion du modèle avant de répondre. Les niveaux élevés prennent plus de temps et consomment plus de jetons.",
+    "effortUnavailable": "Ce modèle n'a pas de réglage d'effort.",
+    "effortLevel": {
+      "low": "Faible",
+      "medium": "Moyen",
+      "high": "Élevé",
+      "xhigh": "Très élevé",
+      "max": "Maximal"
+    },
+    "effortSummary": "effort : {{level}}",
+    "readsTitle": "Ce que ce modèle peut lire",
+    "readsImages": "Images",
+    "readsPdf": "Fichiers PDF",
+    "readsDetected": "Indiqué par le fournisseur.",
+    "readsNotReported": "Le fournisseur n'a pas indiqué cette information pour le modèle. Réglez-la vous-même.",
+    "readsManual": "Ce fournisseur n'indique pas ce qu'un modèle peut lire. N'activez ces options que si le modèle accepte ces fichiers : le chat les envoie alors tels quels.",
+    "readsNeedModel": "Saisissez d'abord un modèle.",
+    "detectAgain": "Détecter à nouveau",
     "testConnection": "Tester la connexion",
     "advanced": "Avancé",
     "advancedSubtitle": "Certificat client (PFX / mTLS)",
@@ -178,6 +220,13 @@
     "bypassOffHelp": "Les outils réglés sur Demander mettent le chat en pause jusqu'à ce que vous les autorisiez.",
     "toolCallLimit": "Limite d'appels d'outils",
     "toolCallLimitHelp": "Nombre de tours d'appels d'outils que l'assistant peut exécuter pour une question ({{min}}–{{max}}). Un tour peut appeler plusieurs outils à la fois. Après le dernier tour, il répond avec ce qu'il a trouvé.",
+    "attachmentLimits": {
+      "title": "Fichiers joints",
+      "maxFilesPerMessage": "Fichiers par message",
+      "maxFilesPerConversation": "Fichiers par conversation",
+      "maxTotalMegabytes": "Taille totale (Mo)",
+      "help": "Nombre de fichiers qu'une discussion peut contenir. Ils restent dans la mémoire de ce navigateur et sont renvoyés à chaque requête de la conversation ; les valeurs maximales sont donc {{perMessage}} par message, {{perConversation}} par conversation et {{megabytes}} Mo au total."
+    },
     "allowedThisSession": "Autorisé pour cette session",
     "toolPacks": "Packs d'outils",
     "toolPacksHelp": "Les packs JSON déclaratifs ajoutent des outils basés sur SQL. Le SQL de chaque outil est vérifié par rapport à sa classe lecture/écriture déclarée avant de pouvoir être utilisé.",
@@ -227,7 +276,13 @@
     "allowOnce": "Autoriser une fois",
     "allowSession": "Autoriser pour cette session",
     "allowAlways": "Toujours autoriser",
-    "deny": "Refuser"
+    "deny": "Refuser",
+    "onceOnly": "Cette conversation contient des fichiers joints : chaque modification est donc demandée une par une.",
+    "previewSave_one": "Ceci enregistre {{count}} élément de document sur les transactions qu'il couvre :",
+    "previewSave_other": "Ceci enregistre {{count}} éléments de document sur les transactions qu'ils couvrent :",
+    "previewUpdates": "Remplace ce qui avait été enregistré pour cet élément.",
+    "previewComment_one": "Renseigne aussi le commentaire de {{count}} transaction qui n'en a pas : « {{comment}} »",
+    "previewComment_other": "Renseigne aussi le commentaire de {{count}} transactions qui n'en ont pas : « {{comment}} »"
   },
   "panelContent": {
     "localCaption": "Entrée {{input}} · Sortie {{output}} jetons",
@@ -242,6 +297,7 @@
     "close": "Fermer le panneau IA",
     "tabChat": "Chat",
     "tabAutomation": "Automatisation",
+    "tabChanges": "Modifications",
     "tabTools": "Outils",
     "tabSetup": "Configuration"
   },
@@ -258,6 +314,65 @@
     "subtitle": "Vérifiez les appels d'outils et approuvez les modifications de la base de données.",
     "autoApply": "Appliquer automatiquement les écritures de classification",
     "empty": "Les suggestions de classification et de règles de commerçant à vérifier apparaîtront ici lorsque le modèle en proposera. Les appels d'outils effectués par le modèle s'affichent dans l'onglet Chat."
+  },
+  "changes": {
+    "title": "Modifications",
+    "subtitle": "Ce que l'assistant a modifié dans vos données. Annuler remet une modification dans son état précédent, sauf les lignes modifiées à nouveau depuis.",
+    "scopeHelp": "Une modification peut aussi inclure ce que l'application a écrit elle-même pendant l'exécution de l'outil, par exemple une notification. Les modifications sont conservées {{days}} jours.",
+    "empty": "L'assistant n'a encore rien modifié.",
+    "loadFailed": "Impossible de charger les modifications",
+    "undo": "Annuler",
+    "undoAria": "Annuler {{tool}}",
+    "undoAllInChat_one": "Annuler la modification de cette discussion ({{count}})",
+    "undoAllInChat_other": "Annuler les {{count}} modifications de cette discussion",
+    "thisChat": "Cette discussion",
+    "source": {
+      "automation": "Appliqué dans Automatisation"
+    },
+    "status": {
+      "undone": "Annulée",
+      "partly_undone": "Annulée en partie"
+    },
+    "op": {
+      "inserted": "{{n}} ajoutées",
+      "updated": "{{n}} modifiées",
+      "deleted": "{{n}} supprimées"
+    },
+    "tableSummary": "{{table}} : {{parts}}",
+    "table": {
+      "transactions": "Transactions",
+      "categories": "Catégories",
+      "companies": "Commerçants",
+      "notifications": "Notifications",
+      "merchant_rules": "Règles de commerçant",
+      "recurring_series": "Séries récurrentes",
+      "transaction_series_links": "Liens de séries",
+      "trip_expense_allocations": "Parts professionnelles des voyages",
+      "transaction_details": "Détails des documents",
+      "transaction_detail_links": "Liens des documents",
+      "income_source_deposits": "Versements de revenus",
+      "loan_payments": "Paiements de prêts",
+      "account_balance_snapshots": "Soldes des comptes"
+    },
+    "dialog": {
+      "titleOne": "Annuler cette modification ?",
+      "titleMany_one": "Annuler {{count}} modification ?",
+      "titleMany_other": "Annuler {{count}} modifications ?",
+      "body": "Chaque ligne est remise telle qu'elle était avant que l'assistant la modifie. Une ligne modifiée à nouveau depuis est laissée telle quelle.",
+      "confirm": "Annuler la modification"
+    },
+    "result": {
+      "undone": "Annulée.",
+      "partlyUndone": "Annulée en partie : {{reverted}} rétablies, {{skipped}} laissées telles quelles car modifiées à nouveau depuis.",
+      "unchanged": "Rien n'a été annulé : toutes les lignes ont été modifiées à nouveau depuis.",
+      "blocked": "Non annulée, car d'autres enregistrements en dépendent encore : {{details}}.",
+      "dependents": "{{n}} dans {{table}} renvoient à {{parent}}",
+      "failed": "L'annulation a échoué : {{message}}"
+    },
+    "note": {
+      "undone": "L'utilisateur a annulé la modification effectuée par {{tool}} ({{summary}}). Ces données sont de nouveau comme avant.",
+      "partlyUndone": "L'utilisateur a annulé en partie la modification effectuée par {{tool}} ({{summary}}) : {{skipped}} lignes avaient été modifiées à nouveau et ont été laissées telles quelles."
+    }
   },
   "classificationReview": {
     "category": "Catégorie : {{name}}",
@@ -309,7 +424,10 @@
     "used": "{{name}} utilisé",
     "input": "Entrée",
     "output": "Sortie",
-    "unknownError": "Erreur inconnue"
+    "unknownError": "Erreur inconnue",
+    "undo": "Annuler",
+    "undone": "Annulée",
+    "partlyUndone": "Annulée en partie"
   },
   "popout": {
     "title": "Assistant IA – {{appName}}"

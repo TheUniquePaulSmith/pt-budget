@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ChatCompletionChunk, ChatCompletionParams } from '@wllama/wllama/esm';
+import type { ChatCompletionChunk } from '@wllama/wllama/esm';
 
-import { buildOpenAiChatBody, createOpenAiCompatibleProvider, parseModelIds } from './openAiCompatibleProvider';
+import { buildOpenAiChatBody, createOpenAiCompatibleProvider, parseModelIds, toOpenAiMessages } from './openAiCompatibleProvider';
 import { parseSseBlock, readSseEvents } from './sse';
-import type { AiProviderProfile } from './types';
+import type { AiProviderChatParams, AiProviderMessage, AiProviderProfile } from './types';
 
 const profile: AiProviderProfile = {
   id: 'p1',
@@ -15,7 +15,7 @@ const profile: AiProviderProfile = {
   isActive: true,
 };
 
-const params: ChatCompletionParams = {
+const params: AiProviderChatParams = {
   messages: [
     { role: 'system', content: 'sys' },
     { role: 'user', content: 'hi' },
@@ -64,6 +64,81 @@ describe('buildOpenAiChatBody', () => {
     const body = buildOpenAiChatBody({ messages: [] }, 'm', false);
     expect(body).not.toHaveProperty('tools');
     expect(body).not.toHaveProperty('stream_options');
+  });
+
+  it('sends no output cap unless the caller gives one', () => {
+    const body = buildOpenAiChatBody({ messages: [{ role: 'user', content: 'hi' }] }, 'm', true);
+    expect(body).not.toHaveProperty('max_tokens');
+    expect(body).not.toHaveProperty('reasoning_effort');
+  });
+
+  it('sends the effort as reasoning_effort, with the levels above high as high', () => {
+    const request: AiProviderChatParams = { messages: [{ role: 'user', content: 'hi' }] };
+    expect(buildOpenAiChatBody(request, 'm', true, { effort: 'low' }).reasoning_effort).toBe('low');
+    expect(buildOpenAiChatBody(request, 'm', true, { effort: 'medium' }).reasoning_effort).toBe('medium');
+    expect(buildOpenAiChatBody(request, 'm', true, { effort: 'xhigh' }).reasoning_effort).toBe('high');
+  });
+
+  it('maps attached files to image_url and file parts and drops another provider\'s copy of a turn', () => {
+    const messages: AiProviderMessage[] = [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Check these.' },
+          { type: 'attachment', kind: 'image', mediaType: 'image/jpeg', name: 'receipt.jpg', data: 'SlBH' },
+          { type: 'attachment', kind: 'pdf', mediaType: 'application/pdf', name: 'report.pdf', data: 'UERG' },
+        ],
+      },
+      {
+        role: 'assistant',
+        content: null,
+        tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'list_accounts', arguments: '{}' } }],
+        providerState: { provider: 'anthropic', blocks: [{ type: 'thinking', thinking: '' }] },
+      },
+      { role: 'tool', tool_call_id: 'call_1', content: '{}' },
+      { role: 'user', content: [{ type: 'text', text: 'Thanks.' }] },
+    ];
+
+    expect(toOpenAiMessages(messages)).toEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'File: receipt.jpg' },
+          { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,SlBH' } },
+          { type: 'text', text: 'File: report.pdf' },
+          { type: 'file', file: { filename: 'report.pdf', file_data: 'data:application/pdf;base64,UERG' } },
+          { type: 'text', text: 'Check these.' },
+        ],
+      },
+      {
+        role: 'assistant',
+        content: null,
+        tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'list_accounts', arguments: '{}' } }],
+      },
+      { role: 'tool', tool_call_id: 'call_1', content: '{}' },
+      { role: 'user', content: 'Thanks.' },
+    ]);
+  });
+});
+
+describe('profile settings', () => {
+  it('sends the profile\'s effort with every request', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ id: 'r', object: 'chat.completion', created: 1, model: 'm', choices: [] }), { status: 200 }));
+    const provider = createOpenAiCompatibleProvider({ ...profile, kind: 'openai', effort: 'medium' }, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    await provider.createChatCompletion({ messages: [{ role: 'user', content: 'hi' }] });
+    expect(JSON.parse((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body as string).reasoning_effort).toBe('medium');
+  });
+
+  it('points at the file switches when a request with attachments is rejected', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ error: { message: 'unknown content part type' } }), { status: 400 }));
+    const provider = createOpenAiCompatibleProvider(profile, { fetchImpl: fetchImpl as unknown as typeof fetch });
+
+    await expect(provider.createChatCompletion({
+      messages: [{ role: 'user', content: [{ type: 'attachment', kind: 'pdf', mediaType: 'application/pdf', name: 'a.pdf', data: 'UERG' }] }],
+    })).rejects.toThrow(/unknown content part type.*turn off "Images" or "PDF files"/);
+
+    // A plain-text request that fails says nothing about files.
+    await expect(provider.createChatCompletion({ messages: [{ role: 'user', content: 'hi' }] })).rejects.not.toThrow(/PDF files/);
   });
 });
 

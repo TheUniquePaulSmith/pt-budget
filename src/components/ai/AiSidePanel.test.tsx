@@ -17,6 +17,17 @@ vi.mock('./AiToolsTab', () => ({
   default: () => <div data-testid="ai-tools-stub" />,
 }));
 
+vi.mock('./AiChangesTab', () => ({
+  default: () => <div data-testid="ai-changes-stub" />,
+}));
+
+const mockChanges = vi.fn(() => ({ undoableInChat: [] as Array<{ id: number }> }));
+
+vi.mock('./AiChangesContext', () => ({
+  AiChangesProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useAiChanges: () => mockChanges(),
+}));
+
 vi.mock('./AiProviderSetup', () => ({
   default: () => <div data-testid="ai-provider-setup-stub" />,
 }));
@@ -100,6 +111,35 @@ const renderPanel = () => render(
     <AiSidePanel open onClose={vi.fn()} />
   </ThemeProvider>
 );
+
+describe('AiSidePanel tabs', () => {
+  it('has a Changes tab between Automation and Tools, with a badge for the chat\'s changes that can be undone', () => {
+    mockProviderContext.mockReturnValue(localProvider(true));
+    mockUseAiChatRuntimeSlice.mockReturnValue({ loadedModel: null, contextSizeTokens: 4096, maxOutputTokens: 800 });
+    mockChanges.mockReturnValue({ undoableInChat: [{ id: 4 }, { id: 5 }] });
+
+    renderPanel();
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('data-testid'))).toEqual([
+      'ai-tab-chat',
+      'ai-tab-automation',
+      'ai-tab-changes',
+      'ai-tab-tools',
+      'ai-tab-setup',
+    ]);
+    expect(screen.getByTestId('ai-tab-changes')).toHaveTextContent('Changes2');
+    expect(screen.getByTestId('ai-changes-stub')).toBeInTheDocument();
+  });
+
+  it('shows no badge when nothing can be undone', () => {
+    mockProviderContext.mockReturnValue(localProvider(true));
+    mockUseAiChatRuntimeSlice.mockReturnValue({ loadedModel: null, contextSizeTokens: 4096, maxOutputTokens: 800 });
+    mockChanges.mockReturnValue({ undoableInChat: [] });
+
+    renderPanel();
+    expect(screen.getByTestId('ai-tab-changes')).toHaveTextContent(/^Changes$/);
+  });
+});
 
 describe('AiSidePanel header', () => {
   it('shows "No model loaded" for the local provider when nothing is loaded and defaults to Setup', () => {

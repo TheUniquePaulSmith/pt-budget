@@ -17,6 +17,7 @@ import {
   useDatabaseNotifications,
   useDatabaseStatus,
   useDatabaseSubscriptions,
+  useDatabaseTransactionDetails,
   useDatabaseTransactions,
 } from './DatabaseContext';
 
@@ -38,6 +39,8 @@ export function useAiToolsSlice() {
       deleteToolSetting: aiTools.deleteToolSetting,
       getToolCallLimit: aiTools.getToolCallLimit,
       setToolCallLimit: aiTools.setToolCallLimit,
+      getAttachmentLimits: aiTools.getAttachmentLimits,
+      setAttachmentLimits: aiTools.setAttachmentLimits,
     }),
     [aiTools, status.isDatabaseLoaded]
   );
@@ -59,6 +62,22 @@ export function useAiProviderSlice() {
   );
 }
 
+/** The AI change log (schema v11): what the assistant changed, and the undo. */
+export function useAiChangeLogSlice() {
+  const aiTools = useDatabaseAiTools();
+  const status = useDatabaseStatus();
+
+  return useMemo(
+    () => ({
+      isDatabaseLoaded: status.isDatabaseLoaded,
+      runInAiChangeSet: aiTools.runInAiChangeSet,
+      listAiChangeSets: aiTools.listAiChangeSets,
+      undoAiChangeSet: aiTools.undoAiChangeSet,
+    }),
+    [aiTools, status.isDatabaseLoaded]
+  );
+}
+
 /**
  * Everything the chat loop's tools can touch: the six original tool
  * capabilities plus the slice methods behind the extended built-in tools and
@@ -74,6 +93,7 @@ export function useAiToolExecutionSlice(writeMode: AiWriteMode): AiDatabaseToolC
   const budget = useDatabaseBudget();
   const notifications = useDatabaseNotifications();
   const aiTools = useDatabaseAiTools();
+  const transactionDetails = useDatabaseTransactionDetails();
 
   return useMemo<AiDatabaseToolContext>(
     () => ({
@@ -94,9 +114,14 @@ export function useAiToolExecutionSlice(writeMode: AiWriteMode): AiDatabaseToolC
       setTransactionCategory: transactions.setTransactionCategory,
       createNotification: notifications.createNotification,
       executeToolPackSql: aiTools.executeToolPackSql,
+      runInChangeSet: aiTools.runInAiChangeSet,
+      getTransactionDetails: transactionDetails.getTransactionDetails,
+      previewDocumentDetails: transactionDetails.previewTransactionDetails,
+      saveDocumentDetails: transactionDetails.saveTransactionDetails,
     }),
     [
       aiTools.executeToolPackSql,
+      aiTools.runInAiChangeSet,
       budget.getBudgetStatus,
       categories.addCategory,
       collections.accounts,
@@ -107,6 +132,9 @@ export function useAiToolExecutionSlice(writeMode: AiWriteMode): AiDatabaseToolC
       diagnostics.executeCustomQuery,
       notifications.createNotification,
       subscriptions.getUnmatchedRecurringClusters,
+      transactionDetails.getTransactionDetails,
+      transactionDetails.previewTransactionDetails,
+      transactionDetails.saveTransactionDetails,
       transactions.addTransaction,
       transactions.applyTransactionClassifications,
       transactions.deleteTransaction,

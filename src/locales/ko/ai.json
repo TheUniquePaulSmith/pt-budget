@@ -14,6 +14,9 @@
     "errorPrefix": "오류: {{message}}",
     "requestFailed": "AI 요청에 실패했어요",
     "stopped": "중지됨.",
+    "thinking": "생각 중…",
+    "stoppedAtLimit": "모델이 출력 한도에 도달해 답변이 중간에 끊겼어요. 계속하도록 요청하거나 범위를 좁혀 질문하세요.",
+    "declined": "모델이 이 요청에 대한 답변을 거부했어요.",
     "openSetup": "설정 열기",
     "localNotReady": "대화를 시작하려면 설정에서 로컬 모델을 로드하거나 클라우드 제공자를 선택하세요.",
     "providerNotReady": "활성 제공자가 준비되지 않았어요. 설정을 확인하세요.",
@@ -24,6 +27,25 @@
     "send": "AI 프롬프트 보내기",
     "clearTooltip": "모든 창의 대화 지우기",
     "clearConversation": "대화 지우기"
+  },
+  "attachments": {
+    "attach": "파일 첨부",
+    "attachTooltip": "PDF 파일 또는 이미지 첨부",
+    "cannotAttach": "현재 모델은 파일을 읽을 수 없어요. 설정에서 모델이 읽을 수 있는 것을 지정하세요.",
+    "cannotAttachLocal": "이 브라우저에서 실행되는 모델은 텍스트만 읽어요.",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "파일은 이 메시지와 이 대화의 이후 모든 요청과 함께 {{provider}}에 전송돼요. 데이터베이스에는 저장되지 않아요.",
+    "rejected": {
+      "empty": "{{name}}: 파일이 비어 있어요.",
+      "unreadable": "{{name}}: 파일을 읽을 수 없어요.",
+      "unsupportedType": "{{name}}: PDF, JPEG, PNG, GIF, WebP 파일만 첨부할 수 있어요.",
+      "imagesNotSupported": "{{name}}: 현재 모델은 이미지를 읽지 못해요.",
+      "pdfNotSupported": "{{name}}: 현재 모델은 PDF 파일을 읽지 못해요.",
+      "tooManyInMessage": "{{name}}: 메시지 하나에 파일을 {{perMessage}}개까지 넣을 수 있어요. 한도는 도구 탭에서 바꿀 수 있어요.",
+      "tooManyInConversation": "{{name}}: 이 대화에는 파일을 {{perConversation}}개까지 담을 수 있어요. 한도는 도구 탭에서 바꿀 수 있어요.",
+      "totalTooLarge": "{{name}}: 대화의 파일이 {{megabytes}} MB를 넘게 돼요. 한도는 도구 탭에서 바꿀 수 있어요."
+    }
   },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
@@ -116,6 +138,26 @@
     "hideApiKey": "API 키 숨기기",
     "showApiKey": "API 키 표시",
     "model": "모델",
+    "effort": "추론 강도",
+    "effortDefault": "모델 기본값",
+    "effortHelp": "모델이 답하기 전에 얼마나 깊이 생각하는지예요. 수준이 높을수록 시간이 더 걸리고 토큰을 더 많이 사용해요.",
+    "effortUnavailable": "이 모델에는 추론 강도 설정이 없어요.",
+    "effortLevel": {
+      "low": "낮음",
+      "medium": "보통",
+      "high": "높음",
+      "xhigh": "매우 높음",
+      "max": "최대"
+    },
+    "effortSummary": "추론 강도: {{level}}",
+    "readsTitle": "이 모델이 읽을 수 있는 것",
+    "readsImages": "이미지",
+    "readsPdf": "PDF 파일",
+    "readsDetected": "제공자가 알려 준 정보예요.",
+    "readsNotReported": "제공자가 이 모델에 대해 이 정보를 알려 주지 않았어요. 직접 설정하세요.",
+    "readsManual": "이 제공자는 모델이 무엇을 읽을 수 있는지 알려 주지 않아요. 모델이 해당 파일을 받을 수 있을 때만 켜세요. 채팅은 파일을 그대로 보내요.",
+    "readsNeedModel": "먼저 모델을 입력하세요.",
+    "detectAgain": "다시 감지",
     "testConnection": "연결 테스트",
     "advanced": "고급",
     "advancedSubtitle": "클라이언트 인증서 (PFX / mTLS)",
@@ -176,6 +218,13 @@
     "bypassOffHelp": "확인 요청으로 설정된 도구는 허용할 때까지 채팅을 멈춰요.",
     "toolCallLimit": "도구 호출 한도",
     "toolCallLimitHelp": "질문 하나에 어시스턴트가 실행할 수 있는 도구 호출 라운드 수예요({{min}}–{{max}}). 한 라운드에 여러 도구를 한꺼번에 호출할 수 있어요. 마지막 라운드 후에는 찾은 내용으로 답해요.",
+    "attachmentLimits": {
+      "title": "첨부 파일",
+      "maxFilesPerMessage": "메시지당 파일 수",
+      "maxFilesPerConversation": "대화당 파일 수",
+      "maxTotalMegabytes": "전체 크기(MB)",
+      "help": "채팅 하나에 담을 수 있는 파일 수예요. 파일은 이 브라우저의 메모리에 보관되고 대화의 요청마다 다시 전송되므로, 최댓값은 메시지당 {{perMessage}}개, 대화당 {{perConversation}}개, 전체 {{megabytes}} MB예요."
+    },
     "allowedThisSession": "이 세션에서 허용됨",
     "toolPacks": "도구 팩",
     "toolPacksHelp": "선언형 JSON 팩으로 SQL 기반 도구를 추가해요. 각 도구의 SQL은 사용 전에 선언된 읽기/쓰기 등급과 대조돼요.",
@@ -224,7 +273,11 @@
     "allowOnce": "한 번 허용",
     "allowSession": "이 세션 동안 허용",
     "allowAlways": "항상 허용",
-    "deny": "거부"
+    "deny": "거부",
+    "onceOnly": "이 대화에는 첨부 파일이 있어서 변경할 때마다 하나씩 확인해요.",
+    "previewSave_other": "문서 항목 {{count}}개를 해당 거래에 저장해요:",
+    "previewUpdates": "이 항목에 대해 이전에 저장한 내용을 대체해요.",
+    "previewComment_other": "코멘트가 없는 거래 {{count}}건에 코멘트도 입력해요: “{{comment}}”"
   },
   "panelContent": {
     "localCaption": "입력 {{input}} · 출력 {{output}} 토큰",
@@ -239,6 +292,7 @@
     "close": "AI 패널 닫기",
     "tabChat": "채팅",
     "tabAutomation": "자동화",
+    "tabChanges": "변경 내역",
     "tabTools": "도구",
     "tabSetup": "설정"
   },
@@ -253,6 +307,63 @@
     "subtitle": "도구 호출을 검토하고 데이터베이스 변경을 승인하세요.",
     "autoApply": "분류 쓰기 자동 적용",
     "empty": "모델이 제안하면 검토할 수 있는 분류와 가맹점 규칙 제안이 여기에 표시돼요. 모델의 도구 호출은 채팅 탭에 바로 표시돼요."
+  },
+  "changes": {
+    "title": "변경 내역",
+    "subtitle": "어시스턴트가 데이터에서 변경한 내용이에요. 실행 취소하면 변경 전 상태로 돌아가지만, 그 뒤에 다시 변경된 행은 그대로 둬요.",
+    "scopeHelp": "변경에는 도구가 실행되는 동안 앱이 직접 기록한 내용(예: 알림)이 포함될 수도 있어요. 변경 내역은 {{days}}일 동안 보관돼요.",
+    "empty": "어시스턴트가 아직 아무것도 변경하지 않았어요.",
+    "loadFailed": "변경 내역을 불러오지 못했어요",
+    "undo": "실행 취소",
+    "undoAria": "{{tool}} 실행 취소",
+    "undoAllInChat_other": "이 채팅의 변경 {{count}}건 모두 실행 취소",
+    "thisChat": "이 채팅",
+    "source": {
+      "automation": "자동화에서 적용됨"
+    },
+    "status": {
+      "undone": "실행 취소됨",
+      "partly_undone": "일부 실행 취소됨"
+    },
+    "op": {
+      "inserted": "{{n}}건 추가",
+      "updated": "{{n}}건 변경",
+      "deleted": "{{n}}건 삭제"
+    },
+    "tableSummary": "{{table}}: {{parts}}",
+    "table": {
+      "transactions": "거래",
+      "categories": "카테고리",
+      "companies": "가맹점",
+      "notifications": "알림",
+      "merchant_rules": "가맹점 규칙",
+      "recurring_series": "반복 시리즈",
+      "transaction_series_links": "시리즈 연결",
+      "trip_expense_allocations": "여행 업무 부분",
+      "transaction_details": "문서 세부 정보",
+      "transaction_detail_links": "문서 연결",
+      "income_source_deposits": "수입 입금",
+      "loan_payments": "대출 상환",
+      "account_balance_snapshots": "계좌 잔액"
+    },
+    "dialog": {
+      "titleOne": "이 변경을 실행 취소할까요?",
+      "titleMany_other": "변경 {{count}}건을 실행 취소할까요?",
+      "body": "모든 행이 어시스턴트가 변경하기 전 상태로 돌아가요. 그 뒤에 다시 변경된 행은 그대로 둬요.",
+      "confirm": "실행 취소"
+    },
+    "result": {
+      "undone": "실행 취소했어요.",
+      "partlyUndone": "일부만 실행 취소했어요: {{reverted}}행을 되돌렸고, {{skipped}}행은 그 뒤에 다시 변경되어 그대로 뒀어요.",
+      "unchanged": "실행 취소한 내용이 없어요: 모든 행이 그 뒤에 다시 변경됐어요.",
+      "blocked": "다른 기록이 아직 이 변경에 의존하고 있어 실행 취소하지 않았어요: {{details}}.",
+      "dependents": "{{table}}의 {{n}}건이 {{parent}}을(를) 참조해요",
+      "failed": "실행 취소에 실패했어요: {{message}}"
+    },
+    "note": {
+      "undone": "사용자가 {{tool}}의 변경({{summary}})을 실행 취소했어요. 해당 데이터는 이전 상태로 돌아갔어요.",
+      "partlyUndone": "사용자가 {{tool}}의 변경({{summary}})을 일부만 실행 취소했어요: {{skipped}}행은 그 뒤에 다시 변경되어 그대로 뒀어요."
+    }
   },
   "classificationReview": {
     "category": "카테고리: {{name}}",
@@ -301,7 +412,10 @@
     "used": "{{name}} 사용됨",
     "input": "입력",
     "output": "출력",
-    "unknownError": "알 수 없는 오류"
+    "unknownError": "알 수 없는 오류",
+    "undo": "실행 취소",
+    "undone": "실행 취소됨",
+    "partlyUndone": "일부 실행 취소됨"
   },
   "popout": {
     "title": "AI 어시스턴트 – {{appName}}"

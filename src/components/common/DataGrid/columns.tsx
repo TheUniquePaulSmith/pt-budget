@@ -4,7 +4,7 @@ import React from 'react';
 import type { ReactNode } from 'react';
 
 import { Box, Chip, Tooltip, Typography } from '@mui/material';
-import { CalendarMonth, CreditCard, Flag, Savings, SwapHoriz, Undo, VisibilityOff, Work } from '@mui/icons-material';
+import { CalendarMonth, CreditCard, Flag, ReceiptLong, Savings, SwapHoriz, Undo, VisibilityOff, Work } from '@mui/icons-material';
 import type { GridColDef, GridValidRowModel } from '@mui/x-data-grid';
 
 import AccountLabel from '@/components/accounts/AccountLabel';
@@ -186,11 +186,21 @@ export interface IndicatorLabels {
   project?: string;
   series?: string;
   card?: string;
+  /** Document details saved for the row (from receipts and expense reports). */
+  details?: string;
+  /** Tooltip of that chip: how many document items cover the row. */
+  detailsTooltip?: (count: number) => string;
+}
+
+export interface IndicatorActions {
+  /** Makes the document-details chip a button that opens the row's details. */
+  onDetailsClick?: (row: Transaction) => void;
 }
 
 export function indicatorsColumn(
   budgetedCategoryIds: Set<number>,
-  labels: IndicatorLabels = {}
+  labels: IndicatorLabels = {},
+  actions: IndicatorActions = {}
 ): GridColDef<Transaction> {
   const text = {
     headerName: 'Indicators',
@@ -205,6 +215,7 @@ export function indicatorsColumn(
     project: 'Project',
     series: 'Series',
     card: 'Card',
+    details: 'Details',
     ...labels,
   };
   return {
@@ -218,6 +229,30 @@ export function indicatorsColumn(
       // Review and reporting state first: these change what the totals mean.
       if (params.row.is_flagged) chips.push(<Chip key="flagged" size="small" color="warning" icon={<Flag />} label={text.flagged} />);
       if (params.row.is_excluded) chips.push(<Chip key="excluded" size="small" icon={<VisibilityOff />} label={text.excluded} />);
+      // What a receipt or a report says about the row is one click away.
+      const detailCount = Number(params.row.detail_count ?? 0);
+      if (detailCount > 0) {
+        const onDetailsClick = actions.onDetailsClick;
+        chips.push(
+          <Tooltip key="details" title={text.detailsTooltip ? text.detailsTooltip(detailCount) : ''}>
+            <Chip
+              size="small"
+              color="primary"
+              variant="outlined"
+              icon={<ReceiptLong />}
+              label={text.details}
+              data-testid="indicator-details"
+              onClick={onDetailsClick
+                ? (event) => {
+                  // The chip's click is its own: the row's double-click and selection stay out of it.
+                  event.stopPropagation();
+                  onDetailsClick(params.row);
+                }
+                : undefined}
+            />
+          </Tooltip>
+        );
+      }
       // Refund / transfer chips say how the type was decided; an automatic,
       // unconfirmed type is dashed so the user knows it can still be reviewed.
       const unconfirmed = needsTypeReview(params.row);

@@ -14,6 +14,9 @@
     "errorPrefix": "Fehler: {{message}}",
     "requestFailed": "KI-Anfrage fehlgeschlagen",
     "stopped": "Gestoppt.",
+    "thinking": "Denkt nach…",
+    "stoppedAtLimit": "Die Antwort wurde abgeschnitten, weil das Modell sein Ausgabelimit erreicht hat. Bitten Sie es fortzufahren oder stellen Sie eine engere Frage.",
+    "declined": "Das Modell hat die Antwort auf diese Anfrage abgelehnt.",
     "openSetup": "Einrichtung öffnen",
     "localNotReady": "Laden Sie ein lokales Modell oder wählen Sie unter „Einrichtung“ einen Cloud-Anbieter, um zu chatten.",
     "providerNotReady": "Der aktive Anbieter ist nicht bereit. Prüfen Sie die Einrichtung.",
@@ -24,6 +27,25 @@
     "send": "KI-Anfrage senden",
     "clearTooltip": "Unterhaltung in allen Fenstern löschen",
     "clearConversation": "Unterhaltung löschen"
+  },
+  "attachments": {
+    "attach": "Dateien anhängen",
+    "attachTooltip": "PDF-Dateien oder Bilder anhängen",
+    "cannotAttach": "Das aktive Modell kann keine Dateien lesen. Legen Sie unter „Einrichtung“ fest, was es liest.",
+    "cannotAttachLocal": "Das Modell, das in diesem Browser läuft, liest nur Text.",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "Dateien werden mit dieser Nachricht und mit jeder weiteren Anfrage der Unterhaltung an {{provider}} gesendet. Sie werden nicht in der Datenbank gespeichert.",
+    "rejected": {
+      "empty": "{{name}}: Die Datei ist leer.",
+      "unreadable": "{{name}}: Die Datei konnte nicht gelesen werden.",
+      "unsupportedType": "{{name}}: Es können nur PDF-, JPEG-, PNG-, GIF- und WebP-Dateien angehängt werden.",
+      "imagesNotSupported": "{{name}}: Das aktive Modell liest keine Bilder.",
+      "pdfNotSupported": "{{name}}: Das aktive Modell liest keine PDF-Dateien.",
+      "tooManyInMessage": "{{name}}: Eine Nachricht kann {{perMessage}} Dateien enthalten. Ändern Sie das Limit im Tab „Werkzeuge“.",
+      "tooManyInConversation": "{{name}}: Diese Unterhaltung kann {{perConversation}} Dateien enthalten. Ändern Sie das Limit im Tab „Werkzeuge“.",
+      "totalTooLarge": "{{name}}: Die Dateien der Unterhaltung wären größer als {{megabytes}} MB. Ändern Sie das Limit im Tab „Werkzeuge“."
+    }
   },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
@@ -118,6 +140,26 @@
     "hideApiKey": "API-Schlüssel ausblenden",
     "showApiKey": "API-Schlüssel anzeigen",
     "model": "Modell",
+    "effort": "Aufwand",
+    "effortDefault": "Standard des Modells",
+    "effortHelp": "Wie gründlich das Modell nachdenkt, bevor es antwortet. Höhere Stufen dauern länger und verbrauchen mehr Tokens.",
+    "effortUnavailable": "Dieses Modell hat keine Aufwandseinstellung.",
+    "effortLevel": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch",
+      "xhigh": "Sehr hoch",
+      "max": "Maximal"
+    },
+    "effortSummary": "Aufwand: {{level}}",
+    "readsTitle": "Was dieses Modell lesen kann",
+    "readsImages": "Bilder",
+    "readsPdf": "PDF-Dateien",
+    "readsDetected": "Vom Anbieter gemeldet.",
+    "readsNotReported": "Der Anbieter hat dies für das Modell nicht gemeldet. Stellen Sie es selbst ein.",
+    "readsManual": "Dieser Anbieter gibt nicht an, was ein Modell lesen kann. Aktivieren Sie diese Optionen nur, wenn das Modell solche Dateien annimmt: Der Chat sendet sie dann unverändert.",
+    "readsNeedModel": "Geben Sie zuerst ein Modell ein.",
+    "detectAgain": "Erneut erkennen",
     "testConnection": "Verbindung testen",
     "advanced": "Erweitert",
     "advancedSubtitle": "Client-Zertifikat (PFX / mTLS)",
@@ -178,6 +220,13 @@
     "bypassOffHelp": "Auf „Nachfragen“ gesetzte Werkzeuge halten den Chat an, bis Sie sie erlauben.",
     "toolCallLimit": "Limit für Werkzeugaufrufe",
     "toolCallLimitHelp": "Runden von Werkzeugaufrufen, die der Assistent für eine Frage ausführen darf ({{min}}–{{max}}). Eine Runde kann mehrere Werkzeuge gleichzeitig aufrufen. Nach der letzten Runde antwortet er mit dem, was er gefunden hat.",
+    "attachmentLimits": {
+      "title": "Angehängte Dateien",
+      "maxFilesPerMessage": "Dateien pro Nachricht",
+      "maxFilesPerConversation": "Dateien pro Unterhaltung",
+      "maxTotalMegabytes": "Gesamtgröße (MB)",
+      "help": "Wie viele Dateien ein Chat enthalten darf. Sie bleiben im Speicher dieses Browsers und werden mit jeder Anfrage der Unterhaltung erneut gesendet; die Höchstwerte sind daher {{perMessage}} pro Nachricht, {{perConversation}} pro Unterhaltung und insgesamt {{megabytes}} MB."
+    },
     "allowedThisSession": "Für diese Sitzung erlaubt",
     "toolPacks": "Werkzeugpakete",
     "toolPacksHelp": "Deklarative JSON-Pakete fügen SQL-basierte Werkzeuge hinzu. Das SQL jedes Werkzeugs wird vor der Verwendung gegen seine deklarierte Lese-/Schreibklasse geprüft.",
@@ -227,7 +276,13 @@
     "allowOnce": "Einmal erlauben",
     "allowSession": "Für diese Sitzung erlauben",
     "allowAlways": "Immer erlauben",
-    "deny": "Verweigern"
+    "deny": "Verweigern",
+    "onceOnly": "Diese Unterhaltung enthält angehängte Dateien, daher wird jede Änderung einzeln abgefragt.",
+    "previewSave_one": "Damit wird {{count}} Dokumenteintrag bei den zugehörigen Transaktionen gespeichert:",
+    "previewSave_other": "Damit werden {{count}} Dokumenteinträge bei den zugehörigen Transaktionen gespeichert:",
+    "previewUpdates": "Ersetzt, was für diesen Eintrag zuvor gespeichert wurde.",
+    "previewComment_one": "Setzt außerdem den Kommentar von {{count}} Transaktion ohne Kommentar: „{{comment}}“",
+    "previewComment_other": "Setzt außerdem den Kommentar von {{count}} Transaktionen ohne Kommentar: „{{comment}}“"
   },
   "panelContent": {
     "localCaption": "Eingabe {{input}} · Ausgabe {{output}} Tokens",
@@ -242,6 +297,7 @@
     "close": "KI-Panel schließen",
     "tabChat": "Chat",
     "tabAutomation": "Automatisierung",
+    "tabChanges": "Änderungen",
     "tabTools": "Werkzeuge",
     "tabSetup": "Einrichtung"
   },
@@ -258,6 +314,65 @@
     "subtitle": "Werkzeugaufrufe prüfen und Datenbankänderungen freigeben.",
     "autoApply": "Klassifizierungsänderungen automatisch anwenden",
     "empty": "Prüfbare Vorschläge für Klassifizierungen und Händlerregeln erscheinen hier, wenn das Modell sie vorschlägt. Werkzeugaufrufe des Modells werden im Chat-Tab inline angezeigt."
+  },
+  "changes": {
+    "title": "Änderungen",
+    "subtitle": "Was der Assistent an Ihren Daten geändert hat. „Rückgängig“ stellt eine Änderung wieder her, außer bei Zeilen, die danach erneut geändert wurden.",
+    "scopeHelp": "Eine Änderung kann auch enthalten, was die App selbst geschrieben hat, während das Werkzeug lief, etwa eine Benachrichtigung. Änderungen werden {{days}} Tage aufbewahrt.",
+    "empty": "Der Assistent hat noch nichts geändert.",
+    "loadFailed": "Die Änderungen konnten nicht geladen werden",
+    "undo": "Rückgängig",
+    "undoAria": "{{tool}} rückgängig machen",
+    "undoAllInChat_one": "Die {{count}} Änderung dieses Chats rückgängig machen",
+    "undoAllInChat_other": "Alle {{count}} Änderungen dieses Chats rückgängig machen",
+    "thisChat": "Dieser Chat",
+    "source": {
+      "automation": "In „Automatisierung“ angewendet"
+    },
+    "status": {
+      "undone": "Rückgängig gemacht",
+      "partly_undone": "Teilweise rückgängig"
+    },
+    "op": {
+      "inserted": "{{n}} hinzugefügt",
+      "updated": "{{n}} geändert",
+      "deleted": "{{n}} entfernt"
+    },
+    "tableSummary": "{{table}}: {{parts}}",
+    "table": {
+      "transactions": "Transaktionen",
+      "categories": "Kategorien",
+      "companies": "Händler",
+      "notifications": "Benachrichtigungen",
+      "merchant_rules": "Händlerregeln",
+      "recurring_series": "Wiederkehrende Serien",
+      "transaction_series_links": "Serienverknüpfungen",
+      "trip_expense_allocations": "Geschäftliche Reiseanteile",
+      "transaction_details": "Dokumentdetails",
+      "transaction_detail_links": "Dokumentverknüpfungen",
+      "income_source_deposits": "Einkommenseingänge",
+      "loan_payments": "Darlehenszahlungen",
+      "account_balance_snapshots": "Kontostände"
+    },
+    "dialog": {
+      "titleOne": "Diese Änderung rückgängig machen?",
+      "titleMany_one": "{{count}} Änderung rückgängig machen?",
+      "titleMany_other": "{{count}} Änderungen rückgängig machen?",
+      "body": "Jede Zeile wird wieder so hergestellt, wie sie war, bevor der Assistent sie geändert hat. Eine Zeile, die danach erneut geändert wurde, bleibt, wie sie ist.",
+      "confirm": "Rückgängig machen"
+    },
+    "result": {
+      "undone": "Rückgängig gemacht.",
+      "partlyUndone": "Teilweise rückgängig: {{reverted}} wiederhergestellt, {{skipped}} unverändert gelassen, weil sie danach erneut geändert wurden.",
+      "unchanged": "Nichts wurde rückgängig gemacht: Alle Zeilen wurden danach erneut geändert.",
+      "blocked": "Nicht rückgängig gemacht, weil andere Einträge noch davon abhängen: {{details}}.",
+      "dependents": "{{n}} in {{table}} verweisen auf {{parent}}",
+      "failed": "Rückgängigmachen fehlgeschlagen: {{message}}"
+    },
+    "note": {
+      "undone": "Der Benutzer hat die Änderung von {{tool}} rückgängig gemacht ({{summary}}). Diese Daten sind wieder wie zuvor.",
+      "partlyUndone": "Der Benutzer hat die Änderung von {{tool}} teilweise rückgängig gemacht ({{summary}}): {{skipped}} Zeilen waren erneut geändert worden und blieben, wie sie sind."
+    }
   },
   "classificationReview": {
     "category": "Kategorie: {{name}}",
@@ -309,7 +424,10 @@
     "used": "{{name}} verwendet",
     "input": "Eingabe",
     "output": "Ausgabe",
-    "unknownError": "Unbekannter Fehler"
+    "unknownError": "Unbekannter Fehler",
+    "undo": "Rückgängig",
+    "undone": "Rückgängig gemacht",
+    "partlyUndone": "Teilweise rückgängig"
   },
   "popout": {
     "title": "KI-Assistent – {{appName}}"

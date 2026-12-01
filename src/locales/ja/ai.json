@@ -14,6 +14,9 @@
     "errorPrefix": "エラー：{{message}}",
     "requestFailed": "AI リクエストに失敗しました",
     "stopped": "停止しました。",
+    "thinking": "考え中…",
+    "stoppedAtLimit": "モデルが出力の上限に達したため、回答が途中で切れました。続きを依頼するか、範囲を絞って質問してください。",
+    "declined": "モデルはこのリクエストへの回答を拒否しました。",
     "openSetup": "セットアップを開く",
     "localNotReady": "チャットを始めるには、セットアップでローカルモデルを読み込むか、クラウドプロバイダーを選択してください。",
     "providerNotReady": "現在のプロバイダーの準備ができていません。セットアップを確認してください。",
@@ -24,6 +27,25 @@
     "send": "AI プロンプトを送信",
     "clearTooltip": "すべてのウィンドウの会話をクリア",
     "clearConversation": "会話をクリア"
+  },
+  "attachments": {
+    "attach": "ファイルを添付",
+    "attachTooltip": "PDF ファイルまたは画像を添付",
+    "cannotAttach": "現在のモデルはファイルを読み取れません。セットアップで読み取れる内容を設定してください。",
+    "cannotAttachLocal": "このブラウザーで動作するモデルはテキストのみ読み取ります。",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "ファイルはこのメッセージと、この会話の以降のすべてのリクエストとともに {{provider}} に送信されます。データベースには保存されません。",
+    "rejected": {
+      "empty": "{{name}}：ファイルが空です。",
+      "unreadable": "{{name}}：ファイルを読み取れませんでした。",
+      "unsupportedType": "{{name}}：添付できるのは PDF、JPEG、PNG、GIF、WebP ファイルのみです。",
+      "imagesNotSupported": "{{name}}：現在のモデルは画像を読み取れません。",
+      "pdfNotSupported": "{{name}}：現在のモデルは PDF ファイルを読み取れません。",
+      "tooManyInMessage": "{{name}}：1 件のメッセージに添付できるファイルは {{perMessage}} 個までです。上限は「ツール」タブで変更できます。",
+      "tooManyInConversation": "{{name}}：この会話に含められるファイルは {{perConversation}} 個までです。上限は「ツール」タブで変更できます。",
+      "totalTooLarge": "{{name}}：会話のファイルの合計が {{megabytes}} MB を超えます。上限は「ツール」タブで変更できます。"
+    }
   },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
@@ -116,6 +138,26 @@
     "hideApiKey": "API キーを隠す",
     "showApiKey": "API キーを表示",
     "model": "モデル",
+    "effort": "推論の強さ",
+    "effortDefault": "モデルの既定値",
+    "effortHelp": "モデルが回答前にどれだけ深く考えるかを決めます。レベルが高いほど時間がかかり、トークンを多く使います。",
+    "effortUnavailable": "このモデルには推論の強さの設定がありません。",
+    "effortLevel": {
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "xhigh": "特高",
+      "max": "最大"
+    },
+    "effortSummary": "推論の強さ：{{level}}",
+    "readsTitle": "このモデルが読み取れるもの",
+    "readsImages": "画像",
+    "readsPdf": "PDF ファイル",
+    "readsDetected": "プロバイダーからの情報です。",
+    "readsNotReported": "プロバイダーはこのモデルについてこの情報を返しませんでした。ご自身で設定してください。",
+    "readsManual": "このプロバイダーは、モデルが何を読み取れるかを示しません。モデルがこうしたファイルを受け付ける場合にのみオンにしてください。チャットはファイルをそのまま送信します。",
+    "readsNeedModel": "先にモデルを入力してください。",
+    "detectAgain": "再検出",
     "testConnection": "接続をテスト",
     "advanced": "詳細設定",
     "advancedSubtitle": "クライアント証明書（PFX / mTLS）",
@@ -176,6 +218,13 @@
     "bypassOffHelp": "「確認する」に設定したツールは、許可するまでチャットを一時停止します。",
     "toolCallLimit": "ツール呼び出しの上限",
     "toolCallLimitHelp": "1 つの質問に対してアシスタントが実行できるツール呼び出しのラウンド数（{{min}}～{{max}}）。1 ラウンドで複数のツールを同時に呼び出せます。最後のラウンドの後は、見つけた情報をもとに回答します。",
+    "attachmentLimits": {
+      "title": "添付ファイル",
+      "maxFilesPerMessage": "メッセージあたりのファイル数",
+      "maxFilesPerConversation": "会話あたりのファイル数",
+      "maxTotalMegabytes": "合計サイズ（MB）",
+      "help": "1 つのチャットで扱えるファイルの数です。ファイルはこのブラウザーのメモリに保持され、会話のリクエストのたびに再送信されるため、上限はメッセージあたり {{perMessage}} 個、会話あたり {{perConversation}} 個、合計 {{megabytes}} MB です。"
+    },
     "allowedThisSession": "このセッションで許可済み",
     "toolPacks": "ツールパック",
     "toolPacksHelp": "宣言的な JSON パックで SQL ベースのツールを追加します。各ツールの SQL は、使用前に宣言された読み取り / 書き込みの区分と照合されます。",
@@ -224,7 +273,11 @@
     "allowOnce": "1 回だけ許可",
     "allowSession": "このセッションで許可",
     "allowAlways": "常に許可",
-    "deny": "拒否"
+    "deny": "拒否",
+    "onceOnly": "この会話にはファイルが添付されているため、変更は 1 件ずつ確認します。",
+    "previewSave_other": "書類の項目 {{count}} 件を、対象の取引に保存します：",
+    "previewUpdates": "この項目について以前保存した内容を置き換えます。",
+    "previewComment_other": "あわせて、コメントのない取引 {{count}} 件にコメントを設定します：「{{comment}}」"
   },
   "panelContent": {
     "localCaption": "入力 {{input}} · 出力 {{output}} トークン",
@@ -239,6 +292,7 @@
     "close": "AI パネルを閉じる",
     "tabChat": "チャット",
     "tabAutomation": "自動化",
+    "tabChanges": "変更",
     "tabTools": "ツール",
     "tabSetup": "セットアップ"
   },
@@ -253,6 +307,63 @@
     "subtitle": "ツール呼び出しを確認し、データベースの変更を承認します。",
     "autoApply": "分類の書き込みを自動適用",
     "empty": "モデルが分類や取引先ルールを提案すると、確認用の候補がここに表示されます。モデルが行うツール呼び出しはチャットタブにインラインで表示されます。"
+  },
+  "changes": {
+    "title": "変更",
+    "subtitle": "アシスタントがデータに加えた変更です。元に戻すと変更前の状態に戻りますが、その後さらに変更された行はそのままです。",
+    "scopeHelp": "変更には、ツールの実行中にアプリ自身が書き込んだ内容（通知など）が含まれることもあります。変更は {{days}} 日間保持されます。",
+    "empty": "アシスタントはまだ何も変更していません。",
+    "loadFailed": "変更を読み込めませんでした",
+    "undo": "元に戻す",
+    "undoAria": "{{tool}} を元に戻す",
+    "undoAllInChat_other": "このチャットの変更 {{count}} 件をすべて元に戻す",
+    "thisChat": "このチャット",
+    "source": {
+      "automation": "「自動化」で適用"
+    },
+    "status": {
+      "undone": "元に戻しました",
+      "partly_undone": "一部を元に戻しました"
+    },
+    "op": {
+      "inserted": "{{n}} 件追加",
+      "updated": "{{n}} 件変更",
+      "deleted": "{{n}} 件削除"
+    },
+    "tableSummary": "{{table}}：{{parts}}",
+    "table": {
+      "transactions": "取引",
+      "categories": "カテゴリ",
+      "companies": "取引先",
+      "notifications": "通知",
+      "merchant_rules": "取引先ルール",
+      "recurring_series": "定期的な系列",
+      "transaction_series_links": "系列のリンク",
+      "trip_expense_allocations": "旅行の業務分",
+      "transaction_details": "書類の詳細",
+      "transaction_detail_links": "書類のリンク",
+      "income_source_deposits": "収入の入金",
+      "loan_payments": "ローンの支払い",
+      "account_balance_snapshots": "口座残高"
+    },
+    "dialog": {
+      "titleOne": "この変更を元に戻しますか？",
+      "titleMany_other": "{{count}} 件の変更を元に戻しますか？",
+      "body": "各行は、アシスタントが変更する前の状態に戻ります。その後さらに変更された行はそのままになります。",
+      "confirm": "元に戻す"
+    },
+    "result": {
+      "undone": "元に戻しました。",
+      "partlyUndone": "一部を元に戻しました：{{reverted}} 行を復元し、{{skipped}} 行はその後さらに変更されていたためそのままにしました。",
+      "unchanged": "何も元に戻しませんでした：すべての行がその後さらに変更されていました。",
+      "blocked": "ほかのレコードがまだ依存しているため、元に戻しませんでした：{{details}}。",
+      "dependents": "{{table}} の {{n}} 件が {{parent}} を参照しています",
+      "failed": "元に戻せませんでした：{{message}}"
+    },
+    "note": {
+      "undone": "ユーザーが {{tool}} による変更（{{summary}}）を元に戻しました。そのデータは以前の状態に戻っています。",
+      "partlyUndone": "ユーザーが {{tool}} による変更（{{summary}}）の一部を元に戻しました。{{skipped}} 行はその後さらに変更されていたため、そのままです。"
+    }
   },
   "classificationReview": {
     "category": "カテゴリ：{{name}}",
@@ -301,7 +412,10 @@
     "used": "{{name}} を使用",
     "input": "入力",
     "output": "出力",
-    "unknownError": "不明なエラー"
+    "unknownError": "不明なエラー",
+    "undo": "元に戻す",
+    "undone": "元に戻しました",
+    "partlyUndone": "一部を元に戻しました"
   },
   "popout": {
     "title": "AI アシスタント – {{appName}}"

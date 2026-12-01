@@ -370,6 +370,8 @@
     "company": "取引先：{{name}}",
     "project": "プロジェクト #{{id}}",
     "trip": "旅行 #{{id}}",
+    "projectNamed": "プロジェクト：{{name}}",
+    "tripNamed": "旅行：{{name}}",
     "applyFailed": "分類の適用に失敗しました",
     "title": "分類の確認",
     "staged": "{{count}} 件保留中",

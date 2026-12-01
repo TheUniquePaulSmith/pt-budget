@@ -379,6 +379,8 @@
     "company": "Estabelecimento: {{name}}",
     "project": "Projeto nº {{id}}",
     "trip": "Viagem nº {{id}}",
+    "projectNamed": "Projeto: {{name}}",
+    "tripNamed": "Viagem: {{name}}",
     "applyFailed": "Falha ao aplicar classificações",
     "title": "Revisão de classificação",
     "staged": "{{count}} em espera",

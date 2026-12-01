@@ -370,6 +370,8 @@
     "company": "가맹점: {{name}}",
     "project": "프로젝트 #{{id}}",
     "trip": "여행 #{{id}}",
+    "projectNamed": "프로젝트: {{name}}",
+    "tripNamed": "여행: {{name}}",
     "applyFailed": "분류를 적용하지 못했어요",
     "title": "분류 검토",
     "staged": "{{count}}건 대기 중",

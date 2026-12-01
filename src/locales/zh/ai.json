@@ -370,6 +370,8 @@
     "company": "商家：{{name}}",
     "project": "项目 #{{id}}",
     "trip": "旅行 #{{id}}",
+    "projectNamed": "项目：{{name}}",
+    "tripNamed": "旅行：{{name}}",
     "applyFailed": "应用分类失败",
     "title": "分类审核",
     "staged": "{{count}}项待处理",

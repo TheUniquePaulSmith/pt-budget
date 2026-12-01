@@ -40,6 +40,12 @@ const log = logger.child({ component: 'AiPanelProvider' });
 export type AiPanelMode = 'sidebar' | 'maximized' | 'popout';
 
 export const AI_BROADCAST_CHANNEL = 'ptbudget-ai';
+/**
+ * How often a changing transcript is sent to the other windows at most. A
+ * reply streams many tokens a second and every post copies the whole
+ * conversation; the last state is always sent.
+ */
+export const TRANSCRIPT_POST_INTERVAL_MS = 80;
 export const AI_POPOUT_PATH = '/ai/';
 export const AI_POPOUT_WINDOW_NAME = 'ptbudget-ai';
 export const AI_POPOUT_WINDOW_FEATURES = 'popup,width=520,height=800';
@@ -141,7 +147,11 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
   const windowIdRef = useRef<string>(createWindowId());
   const channelRef = useRef<BroadcastChannel | null>(null);
   const popoutRef = useRef<Window | null>(null);
-  const skipBroadcastRef = useRef(false);
+  // Transcripts taken over from another window. State that is one of these
+  // arrays came from outside and is never posted back: an echo would arrive
+  // after this window's sender has moved on and overwrite its newer text.
+  const receivedTranscriptsRef = useRef(new WeakSet<AiChatMessage[]>());
+  const transcriptPostTimerRef = useRef<number | null>(null);
   const hasBroadcastRef = useRef(false);
   const messagesRef = useRef<AiChatMessage[]>([]);
   messagesRef.current = messages;
@@ -195,7 +205,7 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
         return;
       }
       if (data.type === 'transcript' && Array.isArray(data.messages)) {
-        skipBroadcastRef.current = true;
+        receivedTranscriptsRef.current.add(data.messages);
         setMessagesState(data.messages);
         return;
       }
@@ -213,6 +223,10 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
     post({ type: 'request-transcript' });
 
     return () => {
+      if (transcriptPostTimerRef.current !== null) {
+        window.clearTimeout(transcriptPostTimerRef.current);
+        transcriptPostTimerRef.current = null;
+      }
       channel.close();
       channelRef.current = null;
     };
@@ -231,11 +245,17 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
       hasBroadcastRef.current = true;
       return;
     }
-    if (skipBroadcastRef.current) {
-      skipBroadcastRef.current = false;
+    if (receivedTranscriptsRef.current.has(messages) || transcriptPostTimerRef.current !== null) {
+      // Came from another window, or a post is already on its way and will carry the latest state.
       return;
     }
-    post({ type: 'transcript', messages });
+    transcriptPostTimerRef.current = window.setTimeout(() => {
+      transcriptPostTimerRef.current = null;
+      const latest = messagesRef.current;
+      if (!receivedTranscriptsRef.current.has(latest)) {
+        post({ type: 'transcript', messages: latest });
+      }
+    }, TRANSCRIPT_POST_INTERVAL_MS);
   }, [messages, post]);
 
   // Watch the pop-out window; when it closes, come back to the sidebar.

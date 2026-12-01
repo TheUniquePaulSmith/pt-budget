@@ -379,6 +379,8 @@
     "company": "Händler: {{name}}",
     "project": "Projekt Nr. {{id}}",
     "trip": "Reise Nr. {{id}}",
+    "projectNamed": "Projekt: {{name}}",
+    "tripNamed": "Reise: {{name}}",
     "applyFailed": "Klassifizierungen konnten nicht angewendet werden",
     "title": "Klassifizierungsprüfung",
     "staged": "{{count}} vorgemerkt",

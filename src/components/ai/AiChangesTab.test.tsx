@@ -139,7 +139,8 @@ describe('AiChangesTab', () => {
     expect(within(old).queryByRole('button', { name: /Undo/ })).not.toBeInTheDocument();
     expect(within(old).getByTestId('ai-change-summary')).toHaveTextContent('custom_pack_table: 4 removed');
 
-    expect(screen.getByTestId('ai-changes-undo-chat')).toHaveTextContent('Undo the 1 change of this chat');
+    // One change of this chat can be undone: its own Undo is enough, there is no "undo all".
+    expect(screen.queryByTestId('ai-changes-undo-chat')).not.toBeInTheDocument();
   });
 
   it('undoes one change after a confirmation, reports it and leaves a note in the chat', async () => {

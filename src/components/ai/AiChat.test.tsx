@@ -252,6 +252,24 @@ describe('AiChat output limit', () => {
     expect(await screen.findByText('Here it is.')).toBeInTheDocument();
     expect(screen.queryByTestId('ai-chat-thinking')).not.toBeInTheDocument();
   });
+
+  it('stops saying the model is thinking once it has moved on to a tool call', async () => {
+    let finish: (() => void) | null = null;
+    mockedRunAiChatCompletion.mockImplementation(async (options) => {
+      options.onAssistantThinking?.();
+      await new Promise<void>((resolve) => { finish = resolve; });
+      // The turn ended in a tool call that now waits for the user: no words arrived.
+      options.onToolCallUpdate?.({ id: 'call-1', name: 'save_document_details', argumentsJson: '{}', status: 'awaiting-consent' });
+      await new Promise<void>((resolve) => { finish = resolve; });
+      return { ...finished, assistantMessage: 'Saved.' };
+    });
+    await ask();
+    expect(await screen.findByTestId('ai-chat-thinking')).toBeInTheDocument();
+    finish!();
+    await waitFor(() => expect(screen.queryByTestId('ai-chat-thinking')).not.toBeInTheDocument());
+    finish!();
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  });
 });
 
 describe('AiChat attached files', () => {

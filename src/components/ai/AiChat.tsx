@@ -384,6 +384,9 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
         attachmentSupport: capabilities ? { images: capabilities.images, pdf: capabilities.pdf } : null,
         messageId: pendingAssistantMessage.id,
         onToolCallUpdate: (record: AiToolCallRecord) => {
+          // The model has moved on from thinking to a tool: while a call runs
+          // or waits for consent, the bubble must not say it is still thinking.
+          setThinking(false);
           if (record.changeSetId !== undefined) {
             // The call wrote something: the Changes tab (here and in the other window) reads the log again.
             notifyChangesUpdated();

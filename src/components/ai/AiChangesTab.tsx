@@ -138,7 +138,8 @@ export default function AiChangesTab() {
 
         {error && <Alert severity="error">{error}</Alert>}
 
-        {undoableInChat.length > 0 && (
+        {/* With one change the entry's own Undo is the same thing. */}
+        {undoableInChat.length > 1 && (
           <Button
             variant="outlined"
             color="warning"

@@ -292,8 +292,19 @@ describe('AiChat output limit', () => {
       'I will look up the charges.\n\nThe match found nine lines.'
     ));
     finish!();
-    // The finished reply is the model's answer; what it said on the way is not kept.
-    await waitFor(() => expect(panelState.messages[panelState.messages.length - 1].content).toBe('The match found nine lines.'));
+    // The finished reply keeps what the model said before its tool call: nothing that was shown disappears.
+    await waitFor(() => expect(panelState.messages[panelState.messages.length - 1].toolCalls).toBeDefined());
+    expect(panelState.messages[panelState.messages.length - 1].content).toBe('I will look up the charges.\n\nThe match found nine lines.');
+  });
+
+  it('takes the final text when it is not what streamed', async () => {
+    mockedRunAiChatCompletion.mockImplementation(async (options) => {
+      options.onAssistantDelta?.('I will look up the charges.');
+      return { ...finished, assistantMessage: 'The model did not return a response.' };
+    });
+    await ask();
+
+    await waitFor(() => expect(panelState.messages[panelState.messages.length - 1].content).toBe('The model did not return a response.'));
   });
 
   it('stops saying the model is thinking once it has moved on to a tool call', async () => {

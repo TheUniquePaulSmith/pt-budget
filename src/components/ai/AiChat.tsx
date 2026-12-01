@@ -451,10 +451,13 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
         if (message.id === pendingAssistantMessage.id) {
           // A reply that ended early with nothing written gets no "Done": the notice below it says why.
           const fallback = result.stopReason ? '' : t('chat.done');
-          const streamed = streamedText;
+          // The result holds only the last round's text; what streamed also has what the
+          // model wrote before its tool calls, and ends with that last round when it streamed.
+          const finalText = result.assistantMessage.trim();
+          const keepStreamed = streamedText.trim() !== '' && (!finalText || streamedText.trimEnd().endsWith(finalText));
           return {
             ...message,
-            content: result.assistantMessage || streamed || fallback,
+            content: keepStreamed ? streamedText : result.assistantMessage || streamedText || fallback,
             toolCalls: result.toolCalls,
             providerLabel,
             ...(result.stopReason ? { stopReason: result.stopReason } : {}),

@@ -141,6 +141,24 @@ describe('AiReferencesProvider', () => {
     expect(screen.getByText('The coffee is #12.')).toBeInTheDocument();
   });
 
+  it('waits until an id is written out before looking it up', async () => {
+    const value = slice();
+    mockSlice.mockReturnValue(value);
+    const stream = (content: string) => [message('assistant', content, 'a1')];
+    const view = renderChat(stream('The coffee is #1'));
+    for (const content of ['The coffee is #12', 'The coffee is #123', 'The coffee is #12.']) {
+      view.rerender(
+        <AiReferencesProvider messages={stream(content)}>
+          <AiMarkdownMessage content={content} />
+        </AiReferencesProvider>
+      );
+    }
+
+    await screen.findByRole('button', { name: 'Open transaction #12' });
+    expect(value.getTransactionsByIds).toHaveBeenCalledTimes(1);
+    expect(value.getTransactionsByIds).toHaveBeenCalledWith([12]);
+  });
+
   it('does not look anything up again while a reply grows without naming a new transaction', async () => {
     const value = slice();
     mockSlice.mockReturnValue(value);

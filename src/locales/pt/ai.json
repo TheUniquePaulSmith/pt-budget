@@ -291,7 +291,9 @@
     "previewTripSplit_one": "Isto define a parte profissional de {{count}} despesa de viagem:",
     "previewTripSplit_other": "Isto define a parte profissional de {{count}} despesas de viagem:",
     "previewTripBusiness": "Profissional: {{amount}}",
-    "previewTripBusinessWas": "Profissional: {{amount}} (antes {{previous}})"
+    "previewTripBusinessWas": "Profissional: {{amount}} (antes {{previous}})",
+    "previewTripLeavesProject": "sai do projeto “{{project}}”",
+    "previewTripDenied": "A parte profissional foi negada: continua contando como pessoal."
   },
   "panelContent": {
     "localCaption": "Entrada {{input}} · Saída {{output}} tokens",

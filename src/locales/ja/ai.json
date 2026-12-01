@@ -283,7 +283,9 @@
     "previewTripMoves": "現在は「{{trip}}」",
     "previewTripSplit_other": "{{count}} 件の旅行の支出について出張経費の金額を設定します:",
     "previewTripBusiness": "出張経費: {{amount}}",
-    "previewTripBusinessWas": "出張経費: {{amount}}(変更前 {{previous}})"
+    "previewTripBusinessWas": "出張経費: {{amount}}(変更前 {{previous}})",
+    "previewTripLeavesProject": "プロジェクト「{{project}}」から外れます",
+    "previewTripDenied": "出張経費の部分は却下されています: 引き続き個人として計上されます。"
   },
   "panelContent": {
     "localCaption": "入力 {{input}} · 出力 {{output}} トークン",

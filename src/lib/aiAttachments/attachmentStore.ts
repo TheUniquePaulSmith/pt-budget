@@ -35,6 +35,16 @@ export async function readBlobBytes(blob: Blob): Promise<Uint8Array> {
   });
 }
 
+/**
+ * A copy of a picked file that lives in memory. A `File` from a picker or a
+ * drop only points at the file on disk: once that file is moved, changed or
+ * deleted it can no longer be read, and the conversation sends its files
+ * again with every request.
+ */
+export async function toMemoryBlob(file: Blob, mediaType: string): Promise<Blob> {
+  return new Blob([(await readBlobBytes(file)) as BlobPart], { type: mediaType });
+}
+
 /** Base64 of a blob's bytes, without a `data:` prefix. */
 export async function blobToBase64(blob: Blob): Promise<string> {
   const bytes = await readBlobBytes(blob);
@@ -96,7 +106,7 @@ export class AiAttachmentStore {
     return Array.from(ids).filter((id) => !this.items.has(id));
   }
 
-  /** The file's bytes as base64, or `null` when the file is not held. */
+  /** The file's bytes as base64, or `null` when the file is not held or can no longer be read. */
   async base64(id: string): Promise<string | null> {
     const item = this.items.get(id);
     if (!item) {
@@ -107,7 +117,16 @@ export class AiAttachmentStore {
       encoded = blobToBase64(item.blob);
       this.encoded.set(id, encoded);
     }
-    return encoded;
+    try {
+      return await encoded;
+    } catch {
+      // A failed read is not kept: the next request tries again, and this one
+      // says the file is not available instead of failing the whole message.
+      if (this.encoded.get(id) === encoded) {
+        this.encoded.delete(id);
+      }
+      return null;
+    }
   }
 
   /** Drops every file that is not in `keep`; returns the ids that were dropped. */

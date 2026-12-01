@@ -33,7 +33,7 @@ import {
   type AttachmentCandidate,
   type RejectedAttachment,
 } from '@/lib/aiAttachments/attachmentRules';
-import { createAttachmentId, readBlobBytes, toAttachmentRef, type StoredAttachment } from '@/lib/aiAttachments/attachmentStore';
+import { createAttachmentId, readBlobBytes, toAttachmentRef, toMemoryBlob, type StoredAttachment } from '@/lib/aiAttachments/attachmentStore';
 import { isCloudKind } from '@/lib/aiProviderConfig';
 import { acceptsAttachments } from '@/lib/aiProviders/capabilities';
 import { useOptionalLocale } from '@/contexts/LocaleContext';
@@ -305,18 +305,26 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
       conversationCount: held.length,
       conversationBytes: held.reduce((total, attachment) => total + attachment.size, 0),
     });
-    setDraftAttachments((current) => [
-      ...current,
-      ...decision.accepted.map((accepted) => ({
-        id: createAttachmentId(),
-        name: accepted.name,
-        kind: accepted.kind,
-        mediaType: accepted.mediaType,
-        size: accepted.size,
-        blob: files[accepted.index],
-      })),
-    ]);
-    setRejectedAttachments(decision.rejected);
+    // The bytes are copied into memory now: the picked file itself may be moved or changed later.
+    const taken: StoredAttachment[] = [];
+    const unreadable: RejectedAttachment[] = [];
+    for (const accepted of decision.accepted) {
+      try {
+        taken.push({
+          id: createAttachmentId(),
+          name: accepted.name,
+          kind: accepted.kind,
+          mediaType: accepted.mediaType,
+          size: accepted.size,
+          blob: await toMemoryBlob(files[accepted.index], accepted.mediaType),
+        });
+      } catch (err) {
+        log.warn('Could not read an offered file', { operation: 'offerFiles', error: err });
+        unreadable.push({ index: accepted.index, name: accepted.name, reason: 'unreadable' });
+      }
+    }
+    setDraftAttachments((current) => [...current, ...taken]);
+    setRejectedAttachments([...decision.rejected, ...unreadable].sort((left, right) => left.index - right.index));
   };
 
   const resolveAttachment: AiAttachmentResolver = async (attachment) => {

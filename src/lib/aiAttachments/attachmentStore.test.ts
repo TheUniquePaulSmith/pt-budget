@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { AiAttachmentStore, blobToBase64, toAttachmentRef, type StoredAttachment } from './attachmentStore';
+import { AiAttachmentStore, blobToBase64, toAttachmentRef, toMemoryBlob, type StoredAttachment } from './attachmentStore';
 
 function attachment(id: string, text: string): StoredAttachment {
   const blob = new Blob([text], { type: 'application/pdf' });
@@ -70,6 +70,41 @@ describe('AiAttachmentStore', () => {
     store.clear();
     expect(store.size).toBe(0);
     expect(store.totalBytes()).toBe(0);
+  });
+
+  it('says a file is not available when it can no longer be read, and tries again the next time', async () => {
+    // A picked file points at the disk: once it is moved or changed, reading it fails.
+    let readable = false;
+    const blob = new Blob(['receipt'], { type: 'application/pdf' });
+    const arrayBuffer = blob.arrayBuffer.bind(blob);
+    blob.arrayBuffer = async () => {
+      if (!readable) {
+        throw new DOMException('The requested file could not be read', 'NotReadableError');
+      }
+      return arrayBuffer();
+    };
+    const store = new AiAttachmentStore();
+    store.add({ id: 'a', name: 'a.pdf', kind: 'pdf', mediaType: 'application/pdf', size: blob.size, blob });
+
+    await expect(store.base64('a')).resolves.toBeNull();
+    // The failure was not kept: the same file reads fine once it can be read.
+    readable = true;
+    await expect(store.base64('a')).resolves.toBe(btoa('receipt'));
+  });
+
+  it('copies a picked file into memory, so the file on disk is not needed again', async () => {
+    const picked = new Blob(['%PDF-1.4 receipt'], { type: '' });
+    const held = await toMemoryBlob(picked, 'application/pdf');
+
+    expect(held).not.toBe(picked);
+    expect(held.type).toBe('application/pdf');
+    expect(await blobToBase64(held)).toBe(btoa('%PDF-1.4 receipt'));
+
+    const gone = new Blob(['x']);
+    gone.arrayBuffer = async () => {
+      throw new DOMException('The requested file could not be read', 'NotReadableError');
+    };
+    await expect(toMemoryBlob(gone, 'application/pdf')).rejects.toThrow('could not be read');
   });
 
   it('gives a message a reference without the bytes', () => {

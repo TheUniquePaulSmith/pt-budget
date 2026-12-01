@@ -191,7 +191,7 @@ export class TransactionDetailsService {
       }
       for (const row of rows) {
         const links = linksByDetail.get(Number(row.id)) ?? [];
-        // An item whose transactions are all gone is an orphan the next save sweeps; it is not shown.
+        // An item whose transactions are all gone is an orphan (swept when an item is removed); it is not shown.
         if (links.length > 0) {
           details.push(mapToTransactionDetail(row, links));
         }
@@ -268,7 +268,6 @@ export class TransactionDetailsService {
     const { records, transactions } = await this.resolve(inputs);
 
     const results = await this.inTransaction(async () => {
-      await this.sweepOrphans();
       const saved: TransactionDetailSaveResult[] = [];
       for (const record of records) {
         const existingId = await this.findSameItem(record);
@@ -328,11 +327,18 @@ export class TransactionDetailsService {
     return results;
   }
 
-  /** Removes one item and its links. The transactions and their comments stay. */
+  /**
+   * Removes one item and its links. The transactions and their comments stay.
+   * Leftovers of rows that went away without the cleanup helpers are swept
+   * here, on the user's own action: a save by the assistant is recorded in the
+   * AI change log, and a sweep inside it would count as the assistant's change
+   * and come back with its undo.
+   */
   async remove(detailId: number): Promise<void> {
     await this.inTransaction(async () => {
       await this.worker.query(TRANSACTION_DETAIL_QUERIES.DELETE_LINKS_FOR_DETAIL, [detailId]);
       await this.worker.query(TRANSACTION_DETAIL_QUERIES.DELETE, [detailId]);
+      await this.sweepOrphans();
     });
   }
 

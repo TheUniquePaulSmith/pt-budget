@@ -313,7 +313,7 @@ describe.skipIf(!sqlite).each([{ foreignKeys: false }, { foreignKeys: true }])(
       expect(count(db, 'SELECT COUNT(*) AS n FROM transaction_detail_links')).toBe(2);
     });
 
-    it('does not show what a path without cleanup left behind, and sweeps it with the next save', async () => {
+    it('does not show what a path without cleanup left behind, and sweeps it when an item is removed', async () => {
       const { db, details } = setup({ foreignKeys });
       const [receipt] = await details.saveMany([rideReceipt({ comment: null })]);
       const [dinner] = await details.saveMany([{ kind: 'other', title: 'Dinner', fields: [], transactions: [{ transactionId: 3 }] }]);
@@ -324,7 +324,11 @@ describe.skipIf(!sqlite).each([{ foreignKeys: false }, { foreignKeys: true }])(
       expect(await details.listForTransactions([1, 2])).toEqual([]);
       expect(count(db, 'SELECT COUNT(*) AS n FROM transaction_details')).toBe(2);
 
-      await details.saveMany([{ kind: 'other', title: 'Bistro', fields: [], transactions: [{ transactionId: 4 }] }]);
+      // A save leaves them alone: recorded as the assistant's change, a sweep would come back with its undo.
+      const [bistro] = await details.saveMany([{ kind: 'other', title: 'Bistro', fields: [], transactions: [{ transactionId: 4 }] }]);
+      expect(count(db, `SELECT COUNT(*) AS n FROM transaction_details WHERE id = ${receipt.id}`)).toBe(1);
+
+      await details.remove(bistro.id);
 
       expect(count(db, `SELECT COUNT(*) AS n FROM transaction_details WHERE id = ${receipt.id}`)).toBe(0);
       expect(count(db, 'SELECT COUNT(*) AS n FROM transaction_detail_links WHERE transaction_id IN (1, 2)')).toBe(0);

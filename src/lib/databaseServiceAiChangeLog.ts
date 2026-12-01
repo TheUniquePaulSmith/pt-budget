@@ -116,8 +116,24 @@ function violationKey(violation: ForeignKeyViolation): string {
 export class AiChangeLogService {
   /** The change set this page is recording into right now. */
   private activeId: number | null = null;
+  /** Recordings and undos of this page, one after the other (see `exclusive`). */
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly worker: AiChangeLogTransport) {}
+
+  /**
+   * Runs `task` once everything queued before it has finished. A recording and
+   * an undo must never overlap: both send several statements over the one
+   * connection, and an undo's transaction that a tool's statements land in is
+   * neither the undo nor the tool's change any more. So an undo asked for
+   * while a tool writes waits for it, and a tool that starts during an undo
+   * waits for the undo.
+   */
+  private exclusive<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(task, task);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
 
   get isRecording(): boolean {
     return this.activeId !== null;
@@ -168,8 +184,16 @@ export class AiChangeLogService {
     return changeSet;
   }
 
-  /** Runs `action` with its writes recorded. The set is closed whether the action succeeds or throws. */
-  async run<T>(meta: AiChangeSetMeta, action: () => Promise<T>): Promise<AiChangeSetRun<T>> {
+  /**
+   * Runs `action` with its writes recorded. The set is closed whether the
+   * action succeeds or throws. Waits for a recording or an undo that is still
+   * running; `action` must not record or undo itself.
+   */
+  run<T>(meta: AiChangeSetMeta, action: () => Promise<T>): Promise<AiChangeSetRun<T>> {
+    return this.exclusive(() => this.record(meta, action));
+  }
+
+  private async record<T>(meta: AiChangeSetMeta, action: () => Promise<T>): Promise<AiChangeSetRun<T>> {
     const id = await this.begin(meta);
     if (id === null) {
       return { value: await action(), changeSet: null };
@@ -198,7 +222,12 @@ export class AiChangeLogService {
     return rows.map(mapToAiChangeSet);
   }
 
-  async undo(id: number): Promise<AiChangeUndoResult> {
+  /** Undoes a change set. Waits for a recording that is still running. */
+  undo(id: number): Promise<AiChangeUndoResult> {
+    return this.exclusive(() => this.revert(id));
+  }
+
+  private async revert(id: number): Promise<AiChangeUndoResult> {
     if (this.activeId !== null) {
       throw new AiChangeLogError('BUSY', 'A change is being recorded; undo it once the assistant has finished');
     }

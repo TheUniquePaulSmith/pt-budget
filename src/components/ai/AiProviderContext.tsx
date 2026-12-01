@@ -86,6 +86,11 @@ export function AiProviderContextProvider({ children }: { children: React.ReactN
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const loadRunRef = useRef(0);
+  // The config as it is now, for work that saves after waiting on the network.
+  const configRef = useRef(config);
+  useEffect(() => {
+    configRef.current = config;
+  }, [config]);
 
   const reload = useCallback(async () => {
     if (!isDatabaseLoaded) {
@@ -204,13 +209,18 @@ export function AiProviderContextProvider({ children }: { children: React.ReactN
     try {
       const result = await testProfile(activeProfile);
       const detected = result.modelCapabilities?.[model];
-      if (detected) {
-        await persist(upsertProfile(config, { ...activeProfile, capabilities: toDetectedCapabilities(model, detected) }));
+      // The answer took a while: save into the config as it is now, and only
+      // if the profile is still there with the same model. A profile added or
+      // edited meanwhile must not be written over with the older copy.
+      const latest = configRef.current;
+      const current = latest.profiles.find((candidate) => candidate.id === activeProfile.id);
+      if (detected && current && current.model.trim() === model && !resolveModelCapabilities(current)) {
+        await persist(upsertProfile(latest, { ...current, capabilities: toDetectedCapabilities(model, detected) }));
       }
     } catch (err) {
       log.warn('Capability lookup failed', { operation: 'ensureCapabilities', error: err });
     }
-  }, [activeProfile, config, persist, testProfile]);
+  }, [activeProfile, persist, testProfile]);
 
   const value = useMemo<AiProviderContextValue>(
     () => ({

@@ -294,6 +294,54 @@ describe.skipIf(!sqlite).each([{ foreignKeys: false }, { foreignKeys: true }])(
       expect(dump(db)).toEqual(before);
     });
 
+    it('keeps an undo and a recording apart: each waits for the other to finish', async () => {
+      const { db, service } = setup({ foreignKeys });
+      const { changeSet: first } = await service.aiChangeLog.run(meta('first'), () => service.setTransactionComment(1, 'a'));
+      const order: string[] = [];
+
+      // A tool is still writing when the user asks to undo the earlier change.
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => { release = resolve; });
+      const recording = service.aiChangeLog.run(meta('second'), async () => {
+        order.push('tool starts');
+        await service.setTransactionComment(2, 'b');
+        await held;
+        await service.setTransactionComment(3, 'c');
+        order.push('tool ends');
+      });
+      const undoing = service.aiChangeLog.undo(first!.id).then((result) => {
+        order.push('undo ends');
+        return result;
+      });
+      // A second tool call queued behind the undo.
+      const later = service.aiChangeLog.run(meta('third'), async () => {
+        order.push('next tool starts');
+        await service.setTransactionComment(1, 'again');
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(order).toEqual(['tool starts']);
+      release();
+
+      const [recorded, undone, third] = await Promise.all([recording, undoing, later]);
+      expect(order).toEqual(['tool starts', 'tool ends', 'undo ends', 'next tool starts']);
+      expect(undone).toMatchObject({ status: 'undone', reverted: 1 });
+      // Each change set holds its own rows and nothing of the other's.
+      expect(recorded.changeSet?.summary).toEqual([{ table: 'transactions', inserted: 0, updated: 2, deleted: 0 }]);
+      expect(third.changeSet?.summary).toEqual([{ table: 'transactions', inserted: 0, updated: 1, deleted: 0 }]);
+      expect(db.prepare('SELECT comment FROM transactions WHERE id = 1').get()).toEqual({ comment: 'again' });
+    });
+
+    it('goes on with the next recording after one that failed', async () => {
+      const { service } = setup({ foreignKeys });
+      await expect(service.aiChangeLog.run(meta('fails'), async () => {
+        throw new Error('tool failed');
+      })).rejects.toThrow('tool failed');
+
+      const { changeSet } = await service.aiChangeLog.run(meta('works'), () => service.setTransactionComment(1, 'a'));
+      expect(changeSet).toMatchObject({ toolName: 'works', status: 'applied' });
+    });
+
     it('lists closed sets newest first and never the one being recorded', async () => {
       const { service } = setup({ foreignKeys });
       await service.aiChangeLog.run(meta('first'), () => service.setTransactionComment(1, 'a'));

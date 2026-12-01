@@ -282,7 +282,16 @@
     "previewSave_other": "Isto salva {{count}} itens de documento nas transações que eles cobrem:",
     "previewUpdates": "Substitui o que foi salvo antes para este item.",
     "previewComment_one": "Também define o comentário de {{count}} transação que não tem nenhum: “{{comment}}”",
-    "previewComment_other": "Também define o comentário de {{count}} transações que não têm nenhum: “{{comment}}”"
+    "previewComment_other": "Também define o comentário de {{count}} transações que não têm nenhum: “{{comment}}”",
+    "previewTripAssign_one": "Isto adiciona {{count}} transação à viagem “{{trip}}”:",
+    "previewTripAssign_other": "Isto adiciona {{count}} transações à viagem “{{trip}}”:",
+    "previewTripUnassign_one": "Isto remove {{count}} transação da viagem dela:",
+    "previewTripUnassign_other": "Isto remove {{count}} transações das viagens delas:",
+    "previewTripMoves": "agora em “{{trip}}”",
+    "previewTripSplit_one": "Isto define a parte profissional de {{count}} despesa de viagem:",
+    "previewTripSplit_other": "Isto define a parte profissional de {{count}} despesas de viagem:",
+    "previewTripBusiness": "Profissional: {{amount}}",
+    "previewTripBusinessWas": "Profissional: {{amount}} (antes {{previous}})"
   },
   "panelContent": {
     "localCaption": "Entrada {{input}} · Saída {{output}} tokens",
@@ -379,6 +388,8 @@
     "company": "Estabelecimento: {{name}}",
     "project": "Projeto nº {{id}}",
     "trip": "Viagem nº {{id}}",
+    "projectNamed": "Projeto: {{name}}",
+    "tripNamed": "Viagem: {{name}}",
     "applyFailed": "Falha ao aplicar classificações",
     "title": "Revisão de classificação",
     "staged": "{{count}} em espera",
@@ -431,5 +442,9 @@
   },
   "popout": {
     "title": "Assistente de IA – {{appName}}"
+  },
+  "reference": {
+    "openTransaction": "Abrir a transação n.º {{id}}",
+    "openTrip": "Abrir a viagem {{name}}"
   }
 }

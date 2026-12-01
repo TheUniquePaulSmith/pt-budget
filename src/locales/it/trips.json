@@ -232,5 +232,11 @@
     "TRIP_REIMBURSEMENT_AMOUNT_INVALID": "Inserisci l'importo ricevuto (maggiore di 0).",
     "TRIP_REIMBURSEMENT_NOT_FOUND": "Questo rimborso non esiste più.",
     "TRIP_DEPOSIT_INVALID": "Scegli un accredito (denaro in entrata) per questo rimborso."
+  },
+  "summary": {
+    "title": "Viaggio",
+    "loadFailed": "Impossibile caricare questo viaggio.",
+    "notFound": "Questo viaggio non esiste più.",
+    "businessPart": "lavoro {{amount}}"
   }
 }

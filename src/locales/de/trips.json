@@ -232,5 +232,11 @@
     "TRIP_REIMBURSEMENT_AMOUNT_INVALID": "Geben Sie den erhaltenen Betrag ein (mehr als 0).",
     "TRIP_REIMBURSEMENT_NOT_FOUND": "Diese Erstattung existiert nicht mehr.",
     "TRIP_DEPOSIT_INVALID": "Wählen Sie für diese Erstattung einen Zahlungseingang."
+  },
+  "summary": {
+    "title": "Reise",
+    "loadFailed": "Diese Reise konnte nicht geladen werden.",
+    "notFound": "Diese Reise gibt es nicht mehr.",
+    "businessPart": "geschäftlich {{amount}}"
   }
 }

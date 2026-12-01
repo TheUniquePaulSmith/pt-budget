@@ -14,6 +14,7 @@ import { consentDefaultForCrud, enabledDefaultForCrud } from './consentDefaults'
 import { DETAIL_TOOL_DEFINITIONS, DETAIL_TOOL_EXECUTORS, DETAIL_TOOL_PREVIEWERS } from './detailTools';
 import { DOCUMENT_TOOL_DEFINITIONS, DOCUMENT_TOOL_EXECUTORS } from './documentTools';
 import { MATH_TOOL_DEFINITIONS, MATH_TOOL_EXECUTORS } from './mathTools';
+import { TRIP_TOOL_DEFINITIONS, TRIP_TOOL_EXECUTORS, TRIP_TOOL_PREVIEWERS } from './tripTools';
 import { validateToolArguments } from './toolSchema';
 
 const TRANSACTION_TYPES: readonly TransactionType[] = ['income', 'expense', 'refund', 'transfer'];
@@ -399,6 +400,7 @@ export const BUILTIN_TOOL_DEFINITIONS: AiToolDefinition[] = [
   ...MATH_TOOL_DEFINITIONS,
   ...DOCUMENT_TOOL_DEFINITIONS,
   ...DETAIL_TOOL_DEFINITIONS,
+  ...TRIP_TOOL_DEFINITIONS,
 ];
 
 export const BUILTIN_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
@@ -407,6 +409,7 @@ export const BUILTIN_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
   ...MATH_TOOL_EXECUTORS,
   ...DOCUMENT_TOOL_EXECUTORS,
   ...DETAIL_TOOL_EXECUTORS,
+  ...TRIP_TOOL_EXECUTORS,
 };
 
 export function getBuiltinToolExecutor(name: string): AiToolExecutor | undefined {
@@ -416,6 +419,7 @@ export function getBuiltinToolExecutor(name: string): AiToolExecutor | undefined
 /** Tools that can show the user what a call would do before it is allowed. */
 export const BUILTIN_TOOL_PREVIEWERS: Record<string, AiToolPreviewer> = {
   ...DETAIL_TOOL_PREVIEWERS,
+  ...TRIP_TOOL_PREVIEWERS,
 };
 
 export function getBuiltinToolPreviewer(name: string): AiToolPreviewer | undefined {

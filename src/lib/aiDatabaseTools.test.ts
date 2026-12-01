@@ -75,6 +75,92 @@ describe('executeAiDatabaseToolCall', () => {
     expect(context.applyTransactionClassifications).not.toHaveBeenCalled();
   });
 
+  it('stages a classification with the transaction it is about, so the review list can show it', async () => {
+    const executeCustomQuery = vi.fn().mockResolvedValue([
+      { id: 3296, date: '2026-11-24', amount: -51.98, description: 'UBER *TRIP HELP.UBER.COM', type: 'expense', account_currency: 'USD', category_name: 'Travel', company_name: null, project_name: null, trip_name: null },
+      { id: 4627, date: '2026-11-28', amount: -15, description: 'UBER *TRIP HELP.UBER.COM', type: 'expense', account_currency: 'USD' },
+    ]);
+    const context = createContext({ writeMode: 'review', executeCustomQuery });
+
+    const result = await executeAiDatabaseToolCall(
+      createToolCall('apply_transaction_classifications', {
+        classifications: [
+          { transactionId: 3296, tripId: 1, confidence: 0.95, reason: 'Ride home from the airport' },
+          { transactionId: 4627, tripId: 1, confidence: 0.95, reason: 'Tip for that ride' },
+        ],
+      }),
+      context
+    );
+
+    expect(result.toolCall.status).toBe('completed');
+    const sql = String(executeCustomQuery.mock.calls[0][0]);
+    expect(sql).toContain('WHERE t.id IN (3296, 4627)');
+    expect(result.classificationSuggestions).toEqual([
+      expect.objectContaining({
+        transactionId: 3296,
+        tripId: 1,
+        reason: 'Ride home from the airport',
+        source: 'model',
+        categoryType: 'expense',
+        merchantKey: expect.stringContaining('UBER'),
+        transaction: expect.objectContaining({ id: 3296, date: '2026-11-24', amount: -51.98, description: 'UBER *TRIP HELP.UBER.COM', account_currency: 'USD', category_name: 'Travel' }),
+      }),
+      expect.objectContaining({
+        transactionId: 4627,
+        transaction: expect.objectContaining({ date: '2026-11-28', amount: -15 }),
+      }),
+    ]);
+    // The model gets its own classifications back, without the rows.
+    const sent = JSON.parse(result.content) as { classifications: Array<Record<string, unknown>>; requiresReview: boolean };
+    expect(sent.requiresReview).toBe(true);
+    expect(sent.classifications).toEqual([
+      { transactionId: 3296, tripId: 1, confidence: 0.95, reason: 'Ride home from the airport' },
+      { transactionId: 4627, tripId: 1, confidence: 0.95, reason: 'Tip for that ride' },
+    ]);
+    expect(context.applyTransactionClassifications).not.toHaveBeenCalled();
+  });
+
+  it('leaves out a transaction id that does not exist and tells the model which', async () => {
+    const context = createContext({
+      writeMode: 'review',
+      executeCustomQuery: vi.fn().mockResolvedValue([{ id: 7, date: '2026-11-24', amount: -12, description: 'COFFEE', type: 'expense' }]),
+    });
+
+    const result = await executeAiDatabaseToolCall(
+      createToolCall('apply_transaction_classifications', {
+        classifications: [{ transactionId: 7, tripId: 1 }, { transactionId: 999, tripId: 1 }],
+      }),
+      context
+    );
+
+    expect(result.classificationSuggestions.map((suggestion) => suggestion.transactionId)).toEqual([7]);
+    expect(JSON.parse(result.content)).toMatchObject({
+      requiresReview: true,
+      unknownTransactionIds: [999],
+      classifications: [{ transactionId: 7, tripId: 1 }],
+    });
+
+    // When none of the ids exist, nothing is staged and the call fails with the reason.
+    const none = await executeAiDatabaseToolCall(
+      createToolCall('apply_transaction_classifications', { classifications: [{ transactionId: 998, tripId: 1 }] }),
+      createContext({ writeMode: 'review', executeCustomQuery: vi.fn().mockResolvedValue([]) })
+    );
+    expect(none.toolCall).toMatchObject({ status: 'failed', error: expect.stringContaining('No transaction with id 998') });
+    expect(none.classificationSuggestions).toEqual([]);
+  });
+
+  it('still stages the classifications when their rows cannot be read', async () => {
+    const context = createContext({ writeMode: 'review', executeCustomQuery: vi.fn().mockRejectedValue(new Error('query timed out')) });
+
+    const result = await executeAiDatabaseToolCall(
+      createToolCall('apply_transaction_classifications', { classifications: [{ transactionId: 5, categoryName: 'Groceries' }] }),
+      context
+    );
+
+    expect(result.toolCall.status).toBe('completed');
+    expect(result.classificationSuggestions).toEqual([expect.objectContaining({ transactionId: 5, categoryName: 'Groceries' })]);
+  });
+
   it('applies classification writes in auto-apply mode', async () => {
     const context = createContext({ writeMode: 'autoApply' });
 

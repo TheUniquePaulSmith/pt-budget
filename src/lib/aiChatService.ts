@@ -44,7 +44,11 @@ To categorize transactions, call suggest_transaction_classifications. The app st
 
 Results of suggest_transaction_classifications and propose_merchant_rules are staged in the app's Automation tab for the user to review and apply — do not repeat the list, a table or confidence numbers in your reply. In one or two sentences say how many transactions are ready to apply, how many groups still need the user's choice, and point them to the Automation tab.
 
-Never add, subtract, multiply or compare amounts yourself: call sum_amounts or calculate and quote their result. When you name a transaction, give its id as #id so it can be found again.`;
+Never add, subtract, multiply or compare amounts yourself: call sum_amounts or calculate and quote their result.
+
+When you name a transaction, write its id as #id, for example #3296: the app turns it into a link that opens the transaction, where the user can categorize it, put it on a trip, comment on it and more. Name a trip as a markdown link to trip:ID with the trip's name as the text, for example [Chicago conference](trip:3). Use only ids that a tool returned, and never write # in front of any other number (a project, category or account id, a line of a document): the app would take it for a transaction.
+
+For trips use the trip tools rather than a query. list_trips has the trips, their totals and currentTripId: "the trip" or "my trip" without a name is that trip, and the trip tools use it when you leave tripId out. get_trip_transactions reads what is on a trip and how each expense is split between business and personal. get_unmatched_trip_transactions finds charges around a trip that are on no trip yet. assign_transactions_to_trip puts transactions on a trip or takes them off (use it, not apply_transaction_classifications, when the user asks to add a charge to a trip), and set_trip_expense_split marks trip expenses as business, personal or partly business. query_transactions is the catch-all for a question no other tool answers.`;
 
 /**
  * Added to the system prompt while the conversation carries attached files.
@@ -59,7 +63,7 @@ To check a document against the transactions:
 2. Call match_document_lines with all of those lines, rollups included, and the scope (the trip, or the date range). It finds the card charge for each item, including an item that was paid as several charges, and it verifies the rollups against the sums. Do not match amounts by eye and do not query for candidate charges yourself.
 3. Report by line: matched (with the transaction ids), ambiguous (say what the user has to decide), unmatched, and the charges no line used. A rollup line is a check of the arithmetic, not an expense: never match it to a charge and never count it twice.
 4. One document line can be several card charges, and one charge can appear on several documents (a receipt and the report). Say so explicitly instead of calling it a mismatch.
-5. After reporting, offer to save what the documents say onto the matched transactions, and call save_document_details only once the user agrees: one record per receipt or report line (never a rollup line), linked to every charge it covers, with the facts as fields (for a ride: pickup, dropoff, times, distance, fare, tip). Lines that are ambiguous or unmatched are not saved until the user has decided. The user sees a preview and can still decline; the app checks each saved amount against its charges and returns the result, which you report as it is.`;
+5. After reporting, offer to save what the documents say onto the matched transactions, and call save_document_details only once the user agrees: one record per receipt or report line (never a rollup line), linked to every charge it covers, with the facts as fields (for a ride: pickup, dropoff, times, distance, fare, tip). Lines that are ambiguous or unmatched are not saved until the user has decided. The user sees a preview and can still decline; the app checks each saved amount against its charges and returns the result, which you report as it is. Also when the user only asks for the transactions' comments to be filled from the documents, use save_document_details with its comment field, in one call: do not call update_transaction once per transaction, because every such call is a separate question to the user.`;
 
 const TOOL_LIMIT_MESSAGE =
   'I reached the tool-call limit before producing a final answer. Try a narrower question, or raise the limit in the Tools tab.';
@@ -289,6 +293,9 @@ export const REPLAYED_TOOL_NAMES: ReadonlySet<string> = new Set([
   'match_document_lines',
   'save_document_details',
   'get_transaction_details',
+  // "Link those" and "mark them as business" come one message after the list they are about.
+  'get_trip_transactions',
+  'get_unmatched_trip_transactions',
 ]);
 /** A result larger than this is not replayed; the model can call the tool again. */
 export const MAX_REPLAYED_RESULT_CHARS = 20000;

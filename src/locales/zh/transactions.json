@@ -392,5 +392,12 @@
     "removeBody": "“{{title}}”将从它涵盖的所有交易中移除。交易及其评论保持不变。",
     "removeFailed": "无法移除详情",
     "indicator_other": "{{count}} 条文档信息"
+  },
+  "summary": {
+    "title": "交易",
+    "loadFailed": "无法加载此交易。",
+    "notFound": "此交易已不存在。",
+    "openTrip": "打开旅行“{{name}}”",
+    "subscription": "订阅"
   }
 }

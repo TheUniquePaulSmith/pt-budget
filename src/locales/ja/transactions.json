@@ -392,5 +392,12 @@
     "removeBody": "「{{title}}」は、対象のすべての取引から除去されます。取引とそのコメントは残ります。",
     "removeFailed": "詳細を除去できませんでした",
     "indicator_other": "書類の項目 {{count}} 件"
+  },
+  "summary": {
+    "title": "取引",
+    "loadFailed": "この取引を読み込めませんでした。",
+    "notFound": "この取引はもう存在しません。",
+    "openTrip": "旅行「{{name}}」を開く",
+    "subscription": "サブスクリプション"
   }
 }

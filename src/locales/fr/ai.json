@@ -282,7 +282,16 @@
     "previewSave_other": "Ceci enregistre {{count}} éléments de document sur les transactions qu'ils couvrent :",
     "previewUpdates": "Remplace ce qui avait été enregistré pour cet élément.",
     "previewComment_one": "Renseigne aussi le commentaire de {{count}} transaction qui n'en a pas : « {{comment}} »",
-    "previewComment_other": "Renseigne aussi le commentaire de {{count}} transactions qui n'en ont pas : « {{comment}} »"
+    "previewComment_other": "Renseigne aussi le commentaire de {{count}} transactions qui n'en ont pas : « {{comment}} »",
+    "previewTripAssign_one": "Ceci ajoute {{count}} transaction au voyage « {{trip}} » :",
+    "previewTripAssign_other": "Ceci ajoute {{count}} transactions au voyage « {{trip}} » :",
+    "previewTripUnassign_one": "Ceci retire {{count}} transaction de son voyage :",
+    "previewTripUnassign_other": "Ceci retire {{count}} transactions de leur voyage :",
+    "previewTripMoves": "actuellement sur « {{trip}} »",
+    "previewTripSplit_one": "Ceci définit la part professionnelle de {{count}} dépense de voyage :",
+    "previewTripSplit_other": "Ceci définit la part professionnelle de {{count}} dépenses de voyage :",
+    "previewTripBusiness": "Professionnel : {{amount}}",
+    "previewTripBusinessWas": "Professionnel : {{amount}} (auparavant {{previous}})"
   },
   "panelContent": {
     "localCaption": "Entrée {{input}} · Sortie {{output}} jetons",
@@ -379,6 +388,8 @@
     "company": "Commerçant : {{name}}",
     "project": "Projet n° {{id}}",
     "trip": "Voyage n° {{id}}",
+    "projectNamed": "Projet : {{name}}",
+    "tripNamed": "Voyage : {{name}}",
     "applyFailed": "Échec de l'application des classifications",
     "title": "Vérification des classifications",
     "staged": "{{count}} en attente",
@@ -431,5 +442,9 @@
   },
   "popout": {
     "title": "Assistant IA – {{appName}}"
+  },
+  "reference": {
+    "openTransaction": "Ouvrir la transaction n° {{id}}",
+    "openTrip": "Ouvrir le voyage {{name}}"
   }
 }

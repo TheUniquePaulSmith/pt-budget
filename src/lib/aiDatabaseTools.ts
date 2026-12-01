@@ -30,15 +30,23 @@ import type {
 import type { AiChangeSetMeta, AiChangeSetRun } from '@/types/aiChangeLog';
 import type { AiConsentPreview, AiToolPackResultMode } from '@/types/aiTools';
 import type { TransactionDetail, TransactionDetailPreview, TransactionDetailSaveResult } from '@/types/transactionDetails';
+import type {
+  TripAllocationInput,
+  TripCandidateTransaction,
+  TripExpenseSummary,
+  TripInsightRow,
+} from '@/types/tripExpenses';
 import { logger } from '@/lib/logging';
 import {
   buildClassificationSuggestions,
   buildModelSuggestions,
+  categoryTypeFor,
   describeUnmatchedForModel,
   hasProposedValues,
   normalizeModelProposals,
   type ClassificationCandidateRow,
 } from '@/lib/aiClassificationSuggestions';
+import { normalizeDescription } from '@/lib/merchantMatchingService';
 
 const log = logger.child({ component: 'AiDatabaseTools' });
 
@@ -84,6 +92,17 @@ export interface AiDatabaseToolContext {
   /** What a save would do, worked out without writing; throws what the save would throw. */
   previewDocumentDetails?: (records: unknown) => Promise<TransactionDetailPreview[]>;
   saveDocumentDetails?: (records: unknown) => Promise<TransactionDetailSaveResult[]>;
+  // Trips (src/lib/aiTools/tripTools.ts): a trip's transactions with their
+  // business / personal split, charges near a trip that are on no trip yet,
+  // and the two writes (link, split).
+  getTripExpenseDetail?: (tripId: number) => Promise<{ rows: TripInsightRow[]; summary: TripExpenseSummary }>;
+  getTripExpenseSummaries?: () => Promise<Record<number, TripExpenseSummary>>;
+  /** Expenses and refunds between two dates (inclusive) that are on no trip. */
+  findTripCandidates?: (startDate: string, endDate: string) => Promise<TripCandidateTransaction[]>;
+  /** Puts rows on a trip; `null` takes them off theirs. */
+  assignTransactionsToTrip?: (transactionIds: number[], tripId: number | null) => Promise<void>;
+  /** Sets the business part of trip expenses (0 = all personal). */
+  setTripAllocations?: (items: TripAllocationInput[]) => Promise<void>;
 }
 
 /** Output of one tool executor before it is wrapped into a tool-call record. */
@@ -120,7 +139,7 @@ export const AI_DATABASE_TOOLS: ChatCompletionTool[] = [
     type: 'function',
     function: {
       name: 'query_transactions',
-      description: 'Run a bounded read-only SELECT query against the local budget database.',
+      description: 'Run a bounded read-only SELECT query against the local budget database. This is the catch-all for a question no other tool answers. When a tool exists for the question, use that tool instead: it applies the app\'s rules, which a query of the raw tables does not. For a trip that is list_trips (trips and their totals), get_trip_transactions (what is on a trip and how each expense is split between business and personal) and get_unmatched_trip_transactions (charges around a trip that are on no trip yet).',
       parameters: {
         type: 'object',
         additionalProperties: false,
@@ -275,7 +294,7 @@ export const AI_DATABASE_TOOLS: ChatCompletionTool[] = [
     type: 'function',
     function: {
       name: 'apply_transaction_classifications',
-      description: 'Apply or stage transaction category/company/project/trip classifications. Review mode stages suggestions for the user.',
+      description: 'Apply or stage transaction category/company/project/trip classifications. Review mode stages suggestions for the user. When the user only wants transactions put on a trip or taken off one, call assign_transactions_to_trip instead: it shows the user the transactions and writes once they allow it, without the review step.',
       parameters: {
         type: 'object',
         additionalProperties: false,
@@ -656,6 +675,134 @@ function proposeMerchantRules(args: Record<string, unknown>) {
   };
 }
 
+const TRANSACTION_ROWS_TIMEOUT_MS = 10000;
+/** Ids looked up by one statement. */
+const TRANSACTION_ROWS_CHUNK = 400;
+
+/** Every id put into the text is a positive integer. */
+function transactionRowsQuery(transactionIds: number[]): string {
+  return `
+    SELECT t.id, t.date, t.amount, t.description, t.type, t.trip_id,
+           a.currency AS account_currency, c.name AS category_name, comp.name AS company_name,
+           p.name AS project_name, tr.name AS trip_name, tea.business_amount AS business_amount
+    FROM transactions t
+    LEFT JOIN accounts a ON a.id = t.account_id
+    LEFT JOIN categories c ON c.id = t.category_id
+    LEFT JOIN companies comp ON comp.id = t.company_id
+    LEFT JOIN projects p ON p.id = t.project_id
+    LEFT JOIN trips tr ON tr.id = t.trip_id
+    LEFT JOIN trip_expense_allocations tea ON tea.transaction_id = t.id
+    WHERE t.id IN (${transactionIds.join(', ')})
+  `;
+}
+
+const nameOrUndefined = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
+
+/** A transaction as a tool shows it to the user before a write (consent previews, the review list). */
+export interface AiTransactionRow {
+  id: number;
+  date: string;
+  /** Signed, in the account's currency: negative is money out. */
+  amount: number;
+  description: string;
+  type: TransactionType | undefined;
+  accountCurrency?: string;
+  categoryName?: string;
+  companyName?: string;
+  projectName?: string;
+  /** The trip the row is on now. */
+  tripId: number | null;
+  tripName?: string;
+  /** Its business part on that trip, in the account's currency; null when none is set. */
+  businessAmount: number | null;
+}
+
+/**
+ * Reads transactions by id for a tool: what a consent preview or a staged
+ * suggestion shows. Ids that are not positive integers are ignored, and an id
+ * that matches no row is simply absent from the result.
+ */
+export async function loadTransactionRows(
+  transactionIds: readonly number[],
+  context: Pick<AiDatabaseToolContext, 'executeCustomQuery'>
+): Promise<Map<number, AiTransactionRow>> {
+  const ids = [...new Set(transactionIds)].filter((id) => Number.isInteger(id) && id > 0);
+  const found = new Map<number, AiTransactionRow>();
+  for (let offset = 0; offset < ids.length; offset += TRANSACTION_ROWS_CHUNK) {
+    const rows = await context.executeCustomQuery(
+      transactionRowsQuery(ids.slice(offset, offset + TRANSACTION_ROWS_CHUNK)),
+      TRANSACTION_ROWS_TIMEOUT_MS
+    );
+    for (const row of rows) {
+      const id = Number(row.id);
+      found.set(id, {
+        id,
+        date: String(row.date ?? ''),
+        amount: Number(row.amount ?? 0),
+        description: String(row.description ?? ''),
+        type: TRANSACTION_TYPES.includes(row.type) ? (row.type as TransactionType) : undefined,
+        accountCurrency: nameOrUndefined(row.account_currency),
+        categoryName: nameOrUndefined(row.category_name),
+        companyName: nameOrUndefined(row.company_name),
+        projectName: nameOrUndefined(row.project_name),
+        tripId: row.trip_id === null || row.trip_id === undefined ? null : Number(row.trip_id),
+        tripName: nameOrUndefined(row.trip_name),
+        businessAmount: row.business_amount === null || row.business_amount === undefined ? null : Number(row.business_amount),
+      });
+    }
+  }
+  return found;
+}
+
+/**
+ * What the review list shows for classifications the model sent by id alone:
+ * each one with the transaction it is about (date, description, amount), so
+ * the user sees what they approve. Ids that match no transaction are left out
+ * and reported. When the rows cannot be read the classifications are staged
+ * as they came.
+ */
+async function describeStagedClassifications(
+  suggestions: TransactionClassificationSuggestion[],
+  context: AiDatabaseToolContext
+): Promise<{ staged: TransactionClassificationSuggestion[]; unknownTransactionIds: number[] }> {
+  let rowsById: Map<number, AiTransactionRow>;
+  try {
+    rowsById = await loadTransactionRows(suggestions.map((suggestion) => suggestion.transactionId), context);
+  } catch (error) {
+    log.warn('Could not read the transactions of staged classifications', { operation: 'describeStagedClassifications', error });
+    return { staged: suggestions, unknownTransactionIds: [] };
+  }
+
+  const staged: TransactionClassificationSuggestion[] = [];
+  const unknownTransactionIds: number[] = [];
+  for (const suggestion of suggestions) {
+    const row = rowsById.get(suggestion.transactionId);
+    if (!row) {
+      unknownTransactionIds.push(suggestion.transactionId);
+      continue;
+    }
+    staged.push({
+      ...suggestion,
+      categoryType: suggestion.categoryType ?? categoryTypeFor(row.type),
+      source: suggestion.source ?? 'model',
+      merchantKey: suggestion.merchantKey ?? normalizeDescription(row.description),
+      transaction: {
+        id: row.id,
+        date: row.date,
+        amount: row.amount,
+        description: row.description,
+        type: row.type,
+        account_currency: row.accountCurrency,
+        category_name: row.categoryName,
+        company_name: row.companyName,
+        project_name: row.projectName,
+        trip_name: row.tripName,
+      },
+    });
+  }
+  return { staged, unknownTransactionIds };
+}
+
 async function applyTransactionClassifications(
   args: Record<string, unknown>,
   context: AiDatabaseToolContext
@@ -663,18 +810,34 @@ async function applyTransactionClassifications(
   const suggestions = normalizeClassifications(args.classifications);
 
   if (context.writeMode === 'review') {
+    const { staged, unknownTransactionIds } = await describeStagedClassifications(suggestions, context);
+    if (staged.length === 0 && unknownTransactionIds.length > 0) {
+      throw new Error(
+        `No transaction with id ${unknownTransactionIds.join(', ')}. Use transaction ids that query_transactions returned.`
+      );
+    }
+    const unknown = new Set(unknownTransactionIds);
     return {
-      requiresReview: true as const,
-      classifications: suggestions,
-      message: 'Classifications are staged for user review and were not written to the database.',
+      result: {
+        requiresReview: true as const,
+        classifications: suggestions.filter((suggestion) => !unknown.has(suggestion.transactionId)),
+        ...(unknownTransactionIds.length > 0 ? { unknownTransactionIds } : {}),
+        message: unknownTransactionIds.length > 0
+          ? 'Classifications are staged for user review and were not written to the database. The transaction ids in unknownTransactionIds do not exist and were left out.'
+          : 'Classifications are staged for user review and were not written to the database.',
+      },
+      staged,
     };
   }
 
   const result = await context.applyTransactionClassifications(suggestions);
 
   return {
-    requiresReview: false as const,
-    ...result,
+    result: {
+      requiresReview: false as const,
+      ...result,
+    },
+    staged: [] as TransactionClassificationSuggestion[],
   };
 }
 
@@ -689,11 +852,9 @@ export const AI_DATABASE_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
     return { result: proposeResult, merchantRuleSuggestions: proposeResult.rules };
   },
   apply_transaction_classifications: async (args, context) => {
-    const applyResult = await applyTransactionClassifications(args, context);
-    return {
-      result: applyResult,
-      classificationSuggestions: applyResult.requiresReview ? applyResult.classifications : [],
-    };
+    const { result, staged } = await applyTransactionClassifications(args, context);
+    // The model gets the plain classifications back; the review list gets them with their rows.
+    return { result, classificationSuggestions: staged };
   },
 };
 

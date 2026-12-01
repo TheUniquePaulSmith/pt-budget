@@ -5,6 +5,7 @@ import type { AiProviderChatParams, AiProviderChunk, AiProviderResponse } from '
 import {
   DOCUMENTS_PROMPT_SECTION,
   MAX_REPLAYED_RESULT_CHARS,
+  REPLAYED_TOOL_NAMES,
   conversationHasAttachments,
   runAiChatCompletion,
 } from './aiChatService';
@@ -101,6 +102,28 @@ describe('runAiChatCompletion', () => {
     expect(systemMessage.content).toContain('Current SQLite database schema');
     expect(systemMessage.content).toContain('transactions: id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL');
     expect(systemMessage.content).toContain('Foreign keys: account_id -> accounts.id');
+  });
+
+  it('tells the model how to name transactions and trips so the chat can link them, and to use the trip tools', async () => {
+    const createChatCompletion = vi.fn(async (_params: AiProviderChatParams) => createChatResponse('Done'));
+
+    await runAiChatCompletion({
+      messages: [{ id: 'user-1', role: 'user', content: 'What is on my trip?', createdAt: '2026-07-13T00:00:00.000Z' }],
+      createChatCompletion,
+      databaseToolContext: createDatabaseToolContext(),
+    });
+
+    const prompt = String(createChatCompletion.mock.calls[0][0].messages[0].content);
+    expect(prompt).toContain('write its id as #id');
+    expect(prompt).toContain('[Chicago conference](trip:3)');
+    expect(prompt).toContain('never write # in front of any other number');
+    for (const tool of ['list_trips', 'get_trip_transactions', 'get_unmatched_trip_transactions', 'assign_transactions_to_trip', 'set_trip_expense_split']) {
+      expect(prompt).toContain(tool);
+    }
+    expect(prompt).toContain('query_transactions is the catch-all');
+    // A later "link those" needs the ids of the list it follows.
+    expect(REPLAYED_TOOL_NAMES.has('get_unmatched_trip_transactions')).toBe(true);
+    expect(REPLAYED_TOOL_NAMES.has('get_trip_transactions')).toBe(true);
   });
 
   it('keeps the chat usable when schema introspection fails', async () => {

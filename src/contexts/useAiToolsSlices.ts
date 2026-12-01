@@ -19,6 +19,7 @@ import {
   useDatabaseSubscriptions,
   useDatabaseTransactionDetails,
   useDatabaseTransactions,
+  useDatabaseTripExpenses,
 } from './DatabaseContext';
 
 /** Tools tab: packs and per-tool enable/consent settings. */
@@ -94,6 +95,7 @@ export function useAiToolExecutionSlice(writeMode: AiWriteMode): AiDatabaseToolC
   const notifications = useDatabaseNotifications();
   const aiTools = useDatabaseAiTools();
   const transactionDetails = useDatabaseTransactionDetails();
+  const tripExpenses = useDatabaseTripExpenses();
 
   return useMemo<AiDatabaseToolContext>(
     () => ({
@@ -118,6 +120,11 @@ export function useAiToolExecutionSlice(writeMode: AiWriteMode): AiDatabaseToolC
       getTransactionDetails: transactionDetails.getTransactionDetails,
       previewDocumentDetails: transactionDetails.previewTransactionDetails,
       saveDocumentDetails: transactionDetails.saveTransactionDetails,
+      getTripExpenseDetail: tripExpenses.getTripExpenseDetail,
+      getTripExpenseSummaries: tripExpenses.getTripExpenseSummaries,
+      findTripCandidates: tripExpenses.findTripCandidates,
+      assignTransactionsToTrip: tripExpenses.assignTransactionsToTrip,
+      setTripAllocations: tripExpenses.setTripAllocations,
     }),
     [
       aiTools.executeToolPackSql,
@@ -140,6 +147,11 @@ export function useAiToolExecutionSlice(writeMode: AiWriteMode): AiDatabaseToolC
       transactions.deleteTransaction,
       transactions.setTransactionCategory,
       transactions.updateTransaction,
+      tripExpenses.assignTransactionsToTrip,
+      tripExpenses.findTripCandidates,
+      tripExpenses.getTripExpenseDetail,
+      tripExpenses.getTripExpenseSummaries,
+      tripExpenses.setTripAllocations,
       writeMode,
     ]
   );

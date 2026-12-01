@@ -99,11 +99,48 @@ export type AiConsentVerdict = 'allow' | 'deny' | 'ask';
  * What a call would do, worked out by the app before the user is asked, so the
  * consent card can show it in words instead of raw arguments alone.
  */
-export type AiConsentPreview = {
-  /** Document details about to be saved: the items, their charges and the app's check of the sums. */
-  type: 'documentDetails';
-  records: TransactionDetailPreview[];
-};
+export type AiConsentPreview =
+  | {
+      /** Document details about to be saved: the items, their charges and the app's check of the sums. */
+      type: 'documentDetails';
+      records: TransactionDetailPreview[];
+    }
+  | {
+      /** Transactions about to be put on a trip, or (`trip` null) taken off the trip they are on. */
+      type: 'tripAssignment';
+      trip: AiPreviewTrip | null;
+      transactions: AiPreviewTransaction[];
+    }
+  | {
+      /** The business part about to be set on trip expenses; the rest of each charge is personal. */
+      type: 'tripSplit';
+      items: AiPreviewTripSplit[];
+    };
+
+export interface AiPreviewTrip {
+  id: number;
+  name: string;
+}
+
+/** A transaction as a consent preview lists it. */
+export interface AiPreviewTransaction {
+  transactionId: number;
+  date: string | null;
+  description: string | null;
+  /** Signed, in `currency`: negative is money out. */
+  amount: number | null;
+  /** The account's currency. */
+  currency: string | null;
+  /** The trip the transaction is on before the call. */
+  currentTripName?: string | null;
+}
+
+export interface AiPreviewTripSplit extends AiPreviewTransaction {
+  /** The business part after the call, in the account's currency; 0 = all personal. */
+  businessAmount: number;
+  /** The business part before the call; null when none was set. */
+  previousBusinessAmount: number | null;
+}
 
 /** What the chat loop hands the UI while it waits for the user. */
 export interface AiConsentRequest {

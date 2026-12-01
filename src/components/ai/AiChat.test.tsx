@@ -253,6 +253,49 @@ describe('AiChat output limit', () => {
     expect(screen.queryByTestId('ai-chat-thinking')).not.toBeInTheDocument();
   });
 
+  it('keeps every streamed word when the shared transcript is replaced by an older copy mid-reply', async () => {
+    let finish: (() => void) | null = null;
+    mockedRunAiChatCompletion.mockImplementation(async (options) => {
+      options.onAssistantDelta?.('The match found nine ');
+      options.onAssistantDelta?.('of ten lines. ');
+      // Another window sends back the conversation as it was two tokens ago.
+      panelState.messages = panelState.messages.map((message) => (
+        message.role === 'assistant' ? { ...message, content: 'The match found nine ' } : message
+      ));
+      options.onAssistantDelta?.('The one missing is the ride home.');
+      await new Promise<void>((resolve) => { finish = resolve; });
+      return { ...finished, assistantMessage: '' };
+    });
+    await ask();
+
+    expect(await screen.findByText('The match found nine of ten lines. The one missing is the ride home.')).toBeInTheDocument();
+    finish!();
+    // With no final text from the provider, what streamed is what stays.
+    await waitFor(() => expect(panelState.messages[panelState.messages.length - 1].content).toBe(
+      'The match found nine of ten lines. The one missing is the ride home.'
+    ));
+  });
+
+  it('starts a new paragraph for what the model says after a tool call', async () => {
+    let finish: (() => void) | null = null;
+    mockedRunAiChatCompletion.mockImplementation(async (options) => {
+      options.onAssistantDelta?.('I will look up the charges.');
+      options.onToolCallUpdate?.({ id: 'call-1', name: 'query_transactions', argumentsJson: '{}', status: 'completed', result: { rows: [] } });
+      options.onAssistantDelta?.('The match ');
+      options.onAssistantDelta?.('found nine lines.');
+      await new Promise<void>((resolve) => { finish = resolve; });
+      return { ...finished, assistantMessage: 'The match found nine lines.' };
+    });
+    await ask();
+
+    await waitFor(() => expect(panelState.messages[panelState.messages.length - 1].content).toBe(
+      'I will look up the charges.\n\nThe match found nine lines.'
+    ));
+    finish!();
+    // The finished reply is the model's answer; what it said on the way is not kept.
+    await waitFor(() => expect(panelState.messages[panelState.messages.length - 1].content).toBe('The match found nine lines.'));
+  });
+
   it('stops saying the model is thinking once it has moved on to a tool call', async () => {
     let finish: (() => void) | null = null;
     mockedRunAiChatCompletion.mockImplementation(async (options) => {

@@ -27,6 +27,7 @@ import AiChat from './AiChat';
 import { useAiPanel } from './AiPanelProvider';
 import { useAiProviderContext } from './AiProviderContext';
 import AiProviderSetup from './AiProviderSetup';
+import { AiReferencesProvider } from './AiReferences';
 import AiToolsTab from './AiToolsTab';
 
 export type AiPanelTab = 'chat' | 'automation' | 'changes' | 'tools' | 'setup';
@@ -222,7 +223,9 @@ function AiPanelBody({ onClose }: AiPanelContentProps) {
       </Tabs>
 
       <Box sx={{ display: activeTab === 'chat' ? 'flex' : 'none', flex: 1, minHeight: 0 }}>
-        <AiChat onReviewableAutomation={() => setActiveTab('automation')} onOpenSetup={() => setActiveTab('setup')} />
+        <AiReferencesProvider messages={panel.messages}>
+          <AiChat onReviewableAutomation={() => setActiveTab('automation')} onOpenSetup={() => setActiveTab('setup')} />
+        </AiReferencesProvider>
       </Box>
 
       <Box sx={{ display: activeTab === 'automation' ? 'flex' : 'none', flex: 1, minHeight: 0 }}>

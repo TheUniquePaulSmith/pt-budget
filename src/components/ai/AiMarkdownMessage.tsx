@@ -12,9 +12,25 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import ReactMarkdown, { type Components } from 'react-markdown';
+import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
+
+import { linkReferencesInTree, parseReferenceHref, type MarkdownNode } from '@/lib/aiReferences';
+
+import { AiReferenceLink } from './AiReferenceLink';
+
+/** Turns every `#123` in a reply's text into a link to that transaction (`trip #4`: to the trip). */
+function remarkItemReferences() {
+  return (tree: unknown) => linkReferencesInTree(tree as MarkdownNode);
+}
+
+/** Keeps the app's own link targets (`transaction:12`, `trip:3`); the default drops every protocol it does not know. */
+function keepReferenceUrls(url: string): string {
+  return parseReferenceHref(url) ? url : defaultUrlTransform(url);
+}
+
+const remarkPlugins = [remarkGfm, remarkBreaks, remarkItemReferences];
 
 const markdownComponents: Components = {
   p: ({ children }) => (
@@ -40,11 +56,18 @@ const markdownComponents: Components = {
       {children}
     </Typography>
   ),
-  a: ({ children, href }) => (
-    <Link href={href} target="_blank" rel="noopener noreferrer">
-      {children}
-    </Link>
-  ),
+  a: ({ children, href }) => {
+    // One of the user's own items: a link that opens it, or plain text when there is no such item.
+    const reference = parseReferenceHref(href);
+    if (reference) {
+      return <AiReferenceLink reference={reference}>{children}</AiReferenceLink>;
+    }
+    return (
+      <Link href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </Link>
+    );
+  },
   blockquote: ({ children }) => (
     <Box
       sx={{
@@ -140,7 +163,7 @@ interface AiMarkdownMessageProps {
 export default function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
   return (
     <Box sx={{ minWidth: 0, '& > *:first-of-type': { mt: 0 }, '& > *:last-child': { mb: 0 } }}>
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={markdownComponents}>
+      <ReactMarkdown remarkPlugins={remarkPlugins} components={markdownComponents} urlTransform={keepReferenceUrls}>
         {content}
       </ReactMarkdown>
     </Box>

@@ -405,5 +405,12 @@
     "removeFailed": "No se pudieron quitar los detalles",
     "indicator_one": "{{count}} elemento de documento",
     "indicator_other": "{{count}} elementos de documento"
+  },
+  "summary": {
+    "title": "Transacción",
+    "loadFailed": "No se pudo cargar esta transacción.",
+    "notFound": "Esta transacción ya no existe.",
+    "openTrip": "Abrir el viaje {{name}}",
+    "subscription": "Suscripción"
   }
 }

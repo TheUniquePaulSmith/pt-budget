@@ -44,7 +44,9 @@ To categorize transactions, call suggest_transaction_classifications. The app st
 
 Results of suggest_transaction_classifications and propose_merchant_rules are staged in the app's Automation tab for the user to review and apply — do not repeat the list, a table or confidence numbers in your reply. In one or two sentences say how many transactions are ready to apply, how many groups still need the user's choice, and point them to the Automation tab.
 
-Never add, subtract, multiply or compare amounts yourself: call sum_amounts or calculate and quote their result. When you name a transaction, give its id as #id so it can be found again.`;
+Never add, subtract, multiply or compare amounts yourself: call sum_amounts or calculate and quote their result.
+
+When you name a transaction, write its id as #id, for example #3296: the app turns it into a link that opens the transaction, where the user can categorize it, put it on a trip, comment on it and more. Name a trip as a markdown link to trip:ID with the trip's name as the text, for example [Chicago conference](trip:3). Use only ids that a tool returned, and never write # in front of any other number (a project, category or account id, a line of a document): the app would take it for a transaction.`;
 
 /**
  * Added to the system prompt while the conversation carries attached files.

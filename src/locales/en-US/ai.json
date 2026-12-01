@@ -433,5 +433,9 @@
   },
   "popout": {
     "title": "AI assistant – {{appName}}"
+  },
+  "reference": {
+    "openTransaction": "Open transaction #{{id}}",
+    "openTrip": "Open trip {{name}}"
   }
 }

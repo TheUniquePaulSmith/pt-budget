@@ -405,5 +405,12 @@
     "removeFailed": "The details could not be removed",
     "indicator_one": "{{count}} document item",
     "indicator_other": "{{count}} document items"
+  },
+  "summary": {
+    "title": "Transaction",
+    "loadFailed": "Could not load this transaction.",
+    "notFound": "This transaction no longer exists.",
+    "openTrip": "Open trip {{name}}",
+    "subscription": "Subscription"
   }
 }

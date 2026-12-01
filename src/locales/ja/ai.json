@@ -421,5 +421,9 @@
   },
   "popout": {
     "title": "AI アシスタント – {{appName}}"
+  },
+  "reference": {
+    "openTransaction": "取引 #{{id}} を開く",
+    "openTrip": "旅行「{{name}}」を開く"
   }
 }

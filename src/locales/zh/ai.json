@@ -421,5 +421,9 @@
   },
   "popout": {
     "title": "AI 助手 – {{appName}}"
+  },
+  "reference": {
+    "openTransaction": "打开交易 #{{id}}",
+    "openTrip": "打开旅行“{{name}}”"
   }
 }

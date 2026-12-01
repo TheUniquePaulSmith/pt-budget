@@ -232,5 +232,11 @@
     "TRIP_REIMBURSEMENT_AMOUNT_INVALID": "Enter the amount received (more than 0).",
     "TRIP_REIMBURSEMENT_NOT_FOUND": "This reimbursement no longer exists.",
     "TRIP_DEPOSIT_INVALID": "Pick a deposit (money in) for this reimbursement."
+  },
+  "summary": {
+    "title": "Trip",
+    "loadFailed": "Could not load this trip.",
+    "notFound": "This trip no longer exists.",
+    "businessPart": "business {{amount}}"
   }
 }

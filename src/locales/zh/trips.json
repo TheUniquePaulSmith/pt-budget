@@ -226,5 +226,11 @@
     "TRIP_REIMBURSEMENT_AMOUNT_INVALID": "请输入收到的金额（大于 0）。",
     "TRIP_REIMBURSEMENT_NOT_FOUND": "这笔报销已不存在。",
     "TRIP_DEPOSIT_INVALID": "请为这笔报销选择一笔存款（进账）。"
+  },
+  "summary": {
+    "title": "旅行",
+    "loadFailed": "无法加载此旅行。",
+    "notFound": "此旅行已不存在。",
+    "businessPart": "公务 {{amount}}"
   }
 }

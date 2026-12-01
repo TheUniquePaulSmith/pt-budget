@@ -421,5 +421,9 @@
   },
   "popout": {
     "title": "AI 어시스턴트 – {{appName}}"
+  },
+  "reference": {
+    "openTransaction": "거래 #{{id}} 열기",
+    "openTrip": "여행 “{{name}}” 열기"
   }
 }

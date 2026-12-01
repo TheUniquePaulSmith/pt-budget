@@ -433,5 +433,9 @@
   },
   "popout": {
     "title": "KI-Assistent – {{appName}}"
+  },
+  "reference": {
+    "openTransaction": "Transaktion Nr. {{id}} öffnen",
+    "openTrip": "Reise {{name}} öffnen"
   }
 }

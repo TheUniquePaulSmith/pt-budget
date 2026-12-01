@@ -232,5 +232,11 @@
     "TRIP_REIMBURSEMENT_AMOUNT_INVALID": "Informe o valor recebido (maior que 0).",
     "TRIP_REIMBURSEMENT_NOT_FOUND": "Este reembolso não existe mais.",
     "TRIP_DEPOSIT_INVALID": "Escolha um depósito (entrada de dinheiro) para este reembolso."
+  },
+  "summary": {
+    "title": "Viagem",
+    "loadFailed": "Não foi possível carregar esta viagem.",
+    "notFound": "Esta viagem não existe mais.",
+    "businessPart": "profissional {{amount}}"
   }
 }

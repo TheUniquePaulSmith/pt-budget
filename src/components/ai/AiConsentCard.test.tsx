@@ -137,4 +137,90 @@ describe('AiConsentCard', () => {
     await user.click(screen.getByRole('button', { name: 'Arguments' }));
     expect(screen.getByText(/"records"/)).toBeInTheDocument();
   });
+
+  it('lists the transactions a call puts on a trip, and says which one leaves another trip', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <AiConsentCard
+          request={{
+            ...request,
+            toolName: 'assign_transactions_to_trip',
+            crud: 'update',
+            argumentsJson: '{"tripId":3,"transactionIds":[1,2]}',
+            preview: {
+              type: 'tripAssignment',
+              trip: { id: 3, name: 'Chicago conference' },
+              transactions: [
+                { transactionId: 1, date: '2026-03-09', description: 'CITYRIDE TRIP', amount: -28.12, currency: 'USD', currentTripName: null },
+                { transactionId: 2, date: '2026-03-10', description: 'CITYRIDE TIP', amount: -6, currency: 'USD', currentTripName: 'Denver' },
+              ],
+            },
+          }}
+          onDecision={vi.fn()}
+        />
+      </ThemeProvider>
+    );
+
+    const preview = screen.getByTestId('ai-consent-preview');
+    expect(preview).toHaveTextContent('This puts 2 transactions on the trip “Chicago conference”:');
+    expect(screen.getByTestId('ai-consent-preview-transaction-1')).toHaveTextContent('CITYRIDE TRIP');
+    expect(screen.getByTestId('ai-consent-preview-transaction-1')).toHaveTextContent('28.12');
+    expect(screen.getByTestId('ai-consent-preview-transaction-1')).not.toHaveTextContent('now on');
+    expect(screen.getByTestId('ai-consent-preview-transaction-2')).toHaveTextContent('now on “Denver”');
+    expect(screen.queryByText(/"transactionIds"/)).not.toBeInTheDocument();
+  });
+
+  it('says where each transaction is when a call takes them off their trip', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <AiConsentCard
+          request={{
+            ...request,
+            toolName: 'assign_transactions_to_trip',
+            crud: 'update',
+            argumentsJson: '{"tripId":null,"transactionIds":[2]}',
+            preview: {
+              type: 'tripAssignment',
+              trip: null,
+              transactions: [
+                { transactionId: 2, date: '2026-03-10', description: 'CITYRIDE TIP', amount: -6, currency: 'USD', currentTripName: 'Denver' },
+              ],
+            },
+          }}
+          onDecision={vi.fn()}
+        />
+      </ThemeProvider>
+    );
+
+    expect(screen.getByTestId('ai-consent-preview')).toHaveTextContent('This takes 1 transaction off its trip:');
+    expect(screen.getByTestId('ai-consent-preview-transaction-2')).toHaveTextContent('now on “Denver”');
+  });
+
+  it('shows the business part each trip expense gets, with what it was before', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <AiConsentCard
+          request={{
+            ...request,
+            toolName: 'set_trip_expense_split',
+            crud: 'update',
+            argumentsJson: '{"items":[{"transactionId":1,"share":"business"}]}',
+            preview: {
+              type: 'tripSplit',
+              items: [
+                { transactionId: 1, date: '2026-03-09', description: 'LAKESHORE HOTEL', amount: -300, currency: 'USD', businessAmount: 300, previousBusinessAmount: null },
+                { transactionId: 2, date: '2026-03-10', description: 'DINNER', amount: -80, currency: 'USD', businessAmount: 40, previousBusinessAmount: 80 },
+              ],
+            },
+          }}
+          onDecision={vi.fn()}
+        />
+      </ThemeProvider>
+    );
+
+    expect(screen.getByTestId('ai-consent-preview')).toHaveTextContent('This sets how much of 2 trip expenses is business:');
+    expect(screen.getByTestId('ai-consent-preview-transaction-1')).toHaveTextContent('Business: $300.00');
+    expect(screen.getByTestId('ai-consent-preview-transaction-1')).not.toHaveTextContent('was');
+    expect(screen.getByTestId('ai-consent-preview-transaction-2')).toHaveTextContent('Business: $40.00 (was $80.00)');
+  });
 });

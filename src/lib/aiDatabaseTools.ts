@@ -30,6 +30,12 @@ import type {
 import type { AiChangeSetMeta, AiChangeSetRun } from '@/types/aiChangeLog';
 import type { AiConsentPreview, AiToolPackResultMode } from '@/types/aiTools';
 import type { TransactionDetail, TransactionDetailPreview, TransactionDetailSaveResult } from '@/types/transactionDetails';
+import type {
+  TripAllocationInput,
+  TripCandidateTransaction,
+  TripExpenseSummary,
+  TripInsightRow,
+} from '@/types/tripExpenses';
 import { logger } from '@/lib/logging';
 import {
   buildClassificationSuggestions,
@@ -86,6 +92,17 @@ export interface AiDatabaseToolContext {
   /** What a save would do, worked out without writing; throws what the save would throw. */
   previewDocumentDetails?: (records: unknown) => Promise<TransactionDetailPreview[]>;
   saveDocumentDetails?: (records: unknown) => Promise<TransactionDetailSaveResult[]>;
+  // Trips (src/lib/aiTools/tripTools.ts): a trip's transactions with their
+  // business / personal split, charges near a trip that are on no trip yet,
+  // and the two writes (link, split).
+  getTripExpenseDetail?: (tripId: number) => Promise<{ rows: TripInsightRow[]; summary: TripExpenseSummary }>;
+  getTripExpenseSummaries?: () => Promise<Record<number, TripExpenseSummary>>;
+  /** Expenses and refunds between two dates (inclusive) that are on no trip. */
+  findTripCandidates?: (startDate: string, endDate: string) => Promise<TripCandidateTransaction[]>;
+  /** Puts rows on a trip; `null` takes them off theirs. */
+  assignTransactionsToTrip?: (transactionIds: number[], tripId: number | null) => Promise<void>;
+  /** Sets the business part of trip expenses (0 = all personal). */
+  setTripAllocations?: (items: TripAllocationInput[]) => Promise<void>;
 }
 
 /** Output of one tool executor before it is wrapped into a tool-call record. */
@@ -122,7 +139,7 @@ export const AI_DATABASE_TOOLS: ChatCompletionTool[] = [
     type: 'function',
     function: {
       name: 'query_transactions',
-      description: 'Run a bounded read-only SELECT query against the local budget database.',
+      description: 'Run a bounded read-only SELECT query against the local budget database. This is the catch-all for a question no other tool answers. When a tool exists for the question, use that tool instead: it applies the app\'s rules, which a query of the raw tables does not. For a trip that is list_trips (trips and their totals), get_trip_transactions (what is on a trip and how each expense is split between business and personal) and get_unmatched_trip_transactions (charges around a trip that are on no trip yet).',
       parameters: {
         type: 'object',
         additionalProperties: false,
@@ -277,7 +294,7 @@ export const AI_DATABASE_TOOLS: ChatCompletionTool[] = [
     type: 'function',
     function: {
       name: 'apply_transaction_classifications',
-      description: 'Apply or stage transaction category/company/project/trip classifications. Review mode stages suggestions for the user.',
+      description: 'Apply or stage transaction category/company/project/trip classifications. Review mode stages suggestions for the user. When the user only wants transactions put on a trip or taken off one, call assign_transactions_to_trip instead: it shows the user the transactions and writes once they allow it, without the review step.',
       parameters: {
         type: 'object',
         additionalProperties: false,

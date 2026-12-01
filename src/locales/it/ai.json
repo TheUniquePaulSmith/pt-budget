@@ -282,7 +282,16 @@
     "previewSave_other": "Questo salva {{count}} elementi di documento sulle transazioni che coprono:",
     "previewUpdates": "Sostituisce ciò che era stato salvato in precedenza per questo elemento.",
     "previewComment_one": "Imposta anche il commento di {{count}} transazione che non ne ha: «{{comment}}»",
-    "previewComment_other": "Imposta anche il commento di {{count}} transazioni che non ne hanno: «{{comment}}»"
+    "previewComment_other": "Imposta anche il commento di {{count}} transazioni che non ne hanno: «{{comment}}»",
+    "previewTripAssign_one": "Questo aggiunge {{count}} transazione al viaggio «{{trip}}»:",
+    "previewTripAssign_other": "Questo aggiunge {{count}} transazioni al viaggio «{{trip}}»:",
+    "previewTripUnassign_one": "Questo toglie {{count}} transazione dal suo viaggio:",
+    "previewTripUnassign_other": "Questo toglie {{count}} transazioni dai loro viaggi:",
+    "previewTripMoves": "ora in «{{trip}}»",
+    "previewTripSplit_one": "Questo imposta la parte di lavoro di {{count}} spesa di viaggio:",
+    "previewTripSplit_other": "Questo imposta la parte di lavoro di {{count}} spese di viaggio:",
+    "previewTripBusiness": "Lavoro: {{amount}}",
+    "previewTripBusinessWas": "Lavoro: {{amount}} (prima {{previous}})"
   },
   "panelContent": {
     "localCaption": "Input {{input}} · Output {{output}} token",

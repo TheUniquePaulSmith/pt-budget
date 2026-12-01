@@ -46,7 +46,9 @@ Results of suggest_transaction_classifications and propose_merchant_rules are st
 
 Never add, subtract, multiply or compare amounts yourself: call sum_amounts or calculate and quote their result.
 
-When you name a transaction, write its id as #id, for example #3296: the app turns it into a link that opens the transaction, where the user can categorize it, put it on a trip, comment on it and more. Name a trip as a markdown link to trip:ID with the trip's name as the text, for example [Chicago conference](trip:3). Use only ids that a tool returned, and never write # in front of any other number (a project, category or account id, a line of a document): the app would take it for a transaction.`;
+When you name a transaction, write its id as #id, for example #3296: the app turns it into a link that opens the transaction, where the user can categorize it, put it on a trip, comment on it and more. Name a trip as a markdown link to trip:ID with the trip's name as the text, for example [Chicago conference](trip:3). Use only ids that a tool returned, and never write # in front of any other number (a project, category or account id, a line of a document): the app would take it for a transaction.
+
+For trips use the trip tools rather than a query. list_trips has the trips, their totals and currentTripId: "the trip" or "my trip" without a name is that trip, and the trip tools use it when you leave tripId out. get_trip_transactions reads what is on a trip and how each expense is split between business and personal. get_unmatched_trip_transactions finds charges around a trip that are on no trip yet. assign_transactions_to_trip puts transactions on a trip or takes them off (use it, not apply_transaction_classifications, when the user asks to add a charge to a trip), and set_trip_expense_split marks trip expenses as business, personal or partly business. query_transactions is the catch-all for a question no other tool answers.`;
 
 /**
  * Added to the system prompt while the conversation carries attached files.
@@ -291,6 +293,9 @@ export const REPLAYED_TOOL_NAMES: ReadonlySet<string> = new Set([
   'match_document_lines',
   'save_document_details',
   'get_transaction_details',
+  // "Link those" and "mark them as business" come one message after the list they are about.
+  'get_trip_transactions',
+  'get_unmatched_trip_transactions',
 ]);
 /** A result larger than this is not replayed; the model can call the tool again. */
 export const MAX_REPLAYED_RESULT_CHARS = 20000;

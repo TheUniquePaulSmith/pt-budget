@@ -13,6 +13,7 @@ import {
   ListItemText,
   Menu,
   MenuItem,
+  MenuList,
   Snackbar,
   Typography,
 } from '@mui/material';
@@ -67,6 +68,39 @@ export interface TransactionRowActionsMenuProps {
   hiddenActions?: ReadonlyArray<HideableRowAction>;
   /** Items only the host offers (a trip's split and remove), listed above Delete. */
   contextActions?: ReadonlyArray<RowMenuContextAction>;
+  /**
+   * `menu` (default) pops up at the anchor. `inline` shows the same actions as
+   * a list where the component is placed (the transaction's summary dialog):
+   * no anchor, always there while there is a transaction.
+   */
+  variant?: 'menu' | 'inline';
+}
+
+interface ActionsContainerProps {
+  inline: boolean;
+  open: boolean;
+  onClose: () => void;
+  anchorEl: HTMLElement | null;
+  anchorPosition: { top: number; left: number } | null;
+  children: React.ReactNode;
+}
+
+/** The actions as a pop-up menu, or as a plain list in place. The items are the same either way. */
+function ActionsContainer({ inline, open, onClose, anchorEl, anchorPosition, children }: ActionsContainerProps) {
+  if (inline) {
+    return open ? <MenuList dense disablePadding data-testid="transaction-actions-list">{children}</MenuList> : null;
+  }
+  return (
+    <Menu
+      open={open}
+      onClose={onClose}
+      anchorEl={anchorPosition ? undefined : anchorEl ?? undefined}
+      anchorReference={anchorPosition ? 'anchorPosition' : 'anchorEl'}
+      anchorPosition={anchorPosition ?? undefined}
+    >
+      {children}
+    </Menu>
+  );
 }
 
 export type HideableRowAction = 'trip' | 'series';
@@ -113,6 +147,7 @@ export default function TransactionRowActionsMenu({
   onClose,
   hiddenActions = [],
   contextActions = [],
+  variant = 'menu',
 }: TransactionRowActionsMenuProps) {
   const { t } = useTranslation(['transactions', 'common']);
   const { money, date } = useFormatters();
@@ -128,7 +163,8 @@ export default function TransactionRowActionsMenu({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const open = Boolean(transaction && (anchorPosition || anchorEl));
+  const inline = variant === 'inline';
+  const open = Boolean(transaction && (inline || anchorPosition || anchorEl));
 
   const openPicker = (kind: PickerKind) => {
     if (transaction) setPicker({ kind, transaction });
@@ -188,13 +224,7 @@ export default function TransactionRowActionsMenu({
 
   return (
     <>
-      <Menu
-        open={open}
-        onClose={onClose}
-        anchorEl={anchorPosition ? undefined : anchorEl ?? undefined}
-        anchorReference={anchorPosition ? 'anchorPosition' : 'anchorEl'}
-        anchorPosition={anchorPosition ?? undefined}
-      >
+      <ActionsContainer inline={inline} open={open} onClose={onClose} anchorEl={anchorEl} anchorPosition={anchorPosition}>
         <MenuItem
           onClick={() => {
             if (transaction) setEditing(transaction);
@@ -308,7 +338,7 @@ export default function TransactionRowActionsMenu({
           <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
           <ListItemText>{t('rowActions.delete')}</ListItemText>
         </MenuItem>
-      </Menu>
+      </ActionsContainer>
 
       <CategoryPickerDialog
         open={picker?.kind === 'category'}

@@ -73,7 +73,13 @@ describe('composeToolRegistry', () => {
       'get_unmatched_merchant_clusters', 'propose_merchant_rules', 'apply_transaction_classifications',
       'list_accounts', 'list_categories', 'get_budget_status', 'create_transaction', 'update_transaction',
       'delete_transaction', 'create_category', 'set_transaction_category', 'create_reminder',
+      'list_trips', 'get_trip_transactions', 'get_unmatched_trip_transactions',
+      'assign_transactions_to_trip', 'set_trip_expense_split',
     ]));
+    // The trip reads run without asking; the two trip writes ask, like every other write.
+    expect(registry.getTool('get_unmatched_trip_transactions')).toMatchObject({ crud: 'read', consent: 'always', enabled: true });
+    expect(registry.getTool('assign_transactions_to_trip')).toMatchObject({ crud: 'update', consent: 'ask', enabled: true });
+    expect(registry.getTool('set_trip_expense_split')).toMatchObject({ crud: 'update', consent: 'ask', enabled: true });
     expect(registry.getTool('list_accounts')).toMatchObject({ crud: 'read', consent: 'always', enabled: true });
     expect(registry.getTool('create_transaction')).toMatchObject({ crud: 'create', consent: 'ask', enabled: true });
     expect(registry.getTool('delete_transaction')).toMatchObject({ crud: 'delete', consent: 'ask', enabled: false });

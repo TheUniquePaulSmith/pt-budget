@@ -232,5 +232,11 @@
     "TRIP_REIMBURSEMENT_AMOUNT_INVALID": "Saisissez le montant reçu (supérieur à 0).",
     "TRIP_REIMBURSEMENT_NOT_FOUND": "Ce remboursement n'existe plus.",
     "TRIP_DEPOSIT_INVALID": "Choisissez un dépôt (argent reçu) pour ce remboursement."
+  },
+  "summary": {
+    "title": "Voyage",
+    "loadFailed": "Impossible de charger ce voyage.",
+    "notFound": "Ce voyage n’existe plus.",
+    "businessPart": "professionnel {{amount}}"
   }
 }

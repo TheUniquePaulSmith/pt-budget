@@ -282,7 +282,16 @@
     "previewSave_other": "Damit werden {{count}} Dokumenteinträge bei den zugehörigen Transaktionen gespeichert:",
     "previewUpdates": "Ersetzt, was für diesen Eintrag zuvor gespeichert wurde.",
     "previewComment_one": "Setzt außerdem den Kommentar von {{count}} Transaktion ohne Kommentar: „{{comment}}“",
-    "previewComment_other": "Setzt außerdem den Kommentar von {{count}} Transaktionen ohne Kommentar: „{{comment}}“"
+    "previewComment_other": "Setzt außerdem den Kommentar von {{count}} Transaktionen ohne Kommentar: „{{comment}}“",
+    "previewTripAssign_one": "Damit wird {{count}} Transaktion der Reise „{{trip}}“ zugeordnet:",
+    "previewTripAssign_other": "Damit werden {{count}} Transaktionen der Reise „{{trip}}“ zugeordnet:",
+    "previewTripUnassign_one": "Damit wird {{count}} Transaktion von ihrer Reise entfernt:",
+    "previewTripUnassign_other": "Damit werden {{count}} Transaktionen von ihren Reisen entfernt:",
+    "previewTripMoves": "derzeit bei „{{trip}}“",
+    "previewTripSplit_one": "Damit wird der geschäftliche Anteil von {{count}} Reiseausgabe festgelegt:",
+    "previewTripSplit_other": "Damit wird der geschäftliche Anteil von {{count}} Reiseausgaben festgelegt:",
+    "previewTripBusiness": "Geschäftlich: {{amount}}",
+    "previewTripBusinessWas": "Geschäftlich: {{amount}} (bisher {{previous}})"
   },
   "panelContent": {
     "localCaption": "Eingabe {{input}} · Ausgabe {{output}} Tokens",
@@ -379,6 +388,8 @@
     "company": "Händler: {{name}}",
     "project": "Projekt Nr. {{id}}",
     "trip": "Reise Nr. {{id}}",
+    "projectNamed": "Projekt: {{name}}",
+    "tripNamed": "Reise: {{name}}",
     "applyFailed": "Klassifizierungen konnten nicht angewendet werden",
     "title": "Klassifizierungsprüfung",
     "staged": "{{count}} vorgemerkt",
@@ -431,5 +442,9 @@
   },
   "popout": {
     "title": "KI-Assistent – {{appName}}"
+  },
+  "reference": {
+    "openTransaction": "Transaktion Nr. {{id}} öffnen",
+    "openTrip": "Reise {{name}} öffnen"
   }
 }

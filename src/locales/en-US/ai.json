@@ -282,7 +282,16 @@
     "previewSave_other": "This saves {{count}} document items on the transactions they cover:",
     "previewUpdates": "Replaces what was saved for this item before.",
     "previewComment_one": "Also sets the comment of {{count}} transaction that has none: “{{comment}}”",
-    "previewComment_other": "Also sets the comment of {{count}} transactions that have none: “{{comment}}”"
+    "previewComment_other": "Also sets the comment of {{count}} transactions that have none: “{{comment}}”",
+    "previewTripAssign_one": "This puts {{count}} transaction on the trip “{{trip}}”:",
+    "previewTripAssign_other": "This puts {{count}} transactions on the trip “{{trip}}”:",
+    "previewTripUnassign_one": "This takes {{count}} transaction off its trip:",
+    "previewTripUnassign_other": "This takes {{count}} transactions off their trips:",
+    "previewTripMoves": "now on “{{trip}}”",
+    "previewTripSplit_one": "This sets how much of {{count}} trip expense is business:",
+    "previewTripSplit_other": "This sets how much of {{count}} trip expenses is business:",
+    "previewTripBusiness": "Business: {{amount}}",
+    "previewTripBusinessWas": "Business: {{amount}} (was {{previous}})"
   },
   "panelContent": {
     "localCaption": "Input {{input}} · Output {{output}} tokens",
@@ -379,6 +388,8 @@
     "company": "Company: {{name}}",
     "project": "Project #{{id}}",
     "trip": "Trip #{{id}}",
+    "projectNamed": "Project: {{name}}",
+    "tripNamed": "Trip: {{name}}",
     "applyFailed": "Failed to apply classifications",
     "title": "Classification Review",
     "staged": "{{count}} staged",
@@ -431,5 +442,9 @@
   },
   "popout": {
     "title": "AI assistant – {{appName}}"
+  },
+  "reference": {
+    "openTransaction": "Open transaction #{{id}}",
+    "openTrip": "Open trip {{name}}"
   }
 }

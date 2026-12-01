@@ -226,5 +226,11 @@
     "TRIP_REIMBURSEMENT_AMOUNT_INVALID": "受取額を入力してください（0 より大きい金額）。",
     "TRIP_REIMBURSEMENT_NOT_FOUND": "この精算は存在しません。",
     "TRIP_DEPOSIT_INVALID": "この精算の入金（収入の取引）を選択してください。"
+  },
+  "summary": {
+    "title": "旅行",
+    "loadFailed": "この旅行を読み込めませんでした。",
+    "notFound": "この旅行はもう存在しません。",
+    "businessPart": "出張経費 {{amount}}"
   }
 }

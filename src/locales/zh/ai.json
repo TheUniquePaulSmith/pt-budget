@@ -277,7 +277,13 @@
     "onceOnly": "本次对话带有附加文件，因此每项更改都会逐一询问。",
     "previewSave_other": "这会把 {{count}} 条文档信息保存到其涵盖的交易上：",
     "previewUpdates": "将替换此前为该条目保存的内容。",
-    "previewComment_other": "同时为 {{count}} 笔尚无评论的交易写入评论：“{{comment}}”"
+    "previewComment_other": "同时为 {{count}} 笔尚无评论的交易写入评论：“{{comment}}”",
+    "previewTripAssign_other": "这会将 {{count}} 笔交易归入旅行“{{trip}}”：",
+    "previewTripUnassign_other": "这会将 {{count}} 笔交易从其旅行中移除：",
+    "previewTripMoves": "目前属于“{{trip}}”",
+    "previewTripSplit_other": "这会设置 {{count}} 笔旅行支出中的公务部分：",
+    "previewTripBusiness": "公务：{{amount}}",
+    "previewTripBusinessWas": "公务：{{amount}}（原为 {{previous}}）"
   },
   "panelContent": {
     "localCaption": "输入{{input}} · 输出{{output}}个 token",
@@ -370,6 +376,8 @@
     "company": "商家：{{name}}",
     "project": "项目 #{{id}}",
     "trip": "旅行 #{{id}}",
+    "projectNamed": "项目：{{name}}",
+    "tripNamed": "旅行：{{name}}",
     "applyFailed": "应用分类失败",
     "title": "分类审核",
     "staged": "{{count}}项待处理",
@@ -419,5 +427,9 @@
   },
   "popout": {
     "title": "AI 助手 – {{appName}}"
+  },
+  "reference": {
+    "openTransaction": "打开交易 #{{id}}",
+    "openTrip": "打开旅行“{{name}}”"
   }
 }

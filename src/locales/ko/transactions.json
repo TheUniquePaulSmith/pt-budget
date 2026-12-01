@@ -392,5 +392,12 @@
     "removeBody": "“{{title}}”이(가) 해당하는 모든 거래에서 제거돼요. 거래와 코멘트는 그대로 남아요.",
     "removeFailed": "세부 정보를 제거하지 못했어요",
     "indicator_other": "문서 항목 {{count}}개"
+  },
+  "summary": {
+    "title": "거래",
+    "loadFailed": "이 거래를 불러올 수 없습니다.",
+    "notFound": "이 거래는 더 이상 존재하지 않습니다.",
+    "openTrip": "여행 “{{name}}” 열기",
+    "subscription": "구독"
   }
 }

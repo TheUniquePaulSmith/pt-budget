@@ -277,7 +277,13 @@
     "onceOnly": "이 대화에는 첨부 파일이 있어서 변경할 때마다 하나씩 확인해요.",
     "previewSave_other": "문서 항목 {{count}}개를 해당 거래에 저장해요:",
     "previewUpdates": "이 항목에 대해 이전에 저장한 내용을 대체해요.",
-    "previewComment_other": "코멘트가 없는 거래 {{count}}건에 코멘트도 입력해요: “{{comment}}”"
+    "previewComment_other": "코멘트가 없는 거래 {{count}}건에 코멘트도 입력해요: “{{comment}}”",
+    "previewTripAssign_other": "거래 {{count}}건을 여행 “{{trip}}”에 추가합니다:",
+    "previewTripUnassign_other": "거래 {{count}}건을 해당 여행에서 제외합니다:",
+    "previewTripMoves": "현재 “{{trip}}”에 있음",
+    "previewTripSplit_other": "여행 지출 {{count}}건의 업무 금액을 설정합니다:",
+    "previewTripBusiness": "업무: {{amount}}",
+    "previewTripBusinessWas": "업무: {{amount}} (이전 {{previous}})"
   },
   "panelContent": {
     "localCaption": "입력 {{input}} · 출력 {{output}} 토큰",
@@ -370,6 +376,8 @@
     "company": "가맹점: {{name}}",
     "project": "프로젝트 #{{id}}",
     "trip": "여행 #{{id}}",
+    "projectNamed": "프로젝트: {{name}}",
+    "tripNamed": "여행: {{name}}",
     "applyFailed": "분류를 적용하지 못했어요",
     "title": "분류 검토",
     "staged": "{{count}}건 대기 중",
@@ -419,5 +427,9 @@
   },
   "popout": {
     "title": "AI 어시스턴트 – {{appName}}"
+  },
+  "reference": {
+    "openTransaction": "거래 #{{id}} 열기",
+    "openTrip": "여행 “{{name}}” 열기"
   }
 }

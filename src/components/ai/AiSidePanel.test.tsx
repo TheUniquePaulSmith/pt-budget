@@ -28,6 +28,10 @@ vi.mock('./AiChangesContext', () => ({
   useAiChanges: () => mockChanges(),
 }));
 
+vi.mock('./AiReferences', () => ({
+  AiReferencesProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
 vi.mock('./AiProviderSetup', () => ({
   default: () => <div data-testid="ai-provider-setup-stub" />,
 }));

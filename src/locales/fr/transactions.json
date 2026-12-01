@@ -405,5 +405,12 @@
     "removeFailed": "Impossible de retirer les détails",
     "indicator_one": "{{count}} élément de document",
     "indicator_other": "{{count}} éléments de document"
+  },
+  "summary": {
+    "title": "Transaction",
+    "loadFailed": "Impossible de charger cette transaction.",
+    "notFound": "Cette transaction n’existe plus.",
+    "openTrip": "Ouvrir le voyage {{name}}",
+    "subscription": "Abonnement"
   }
 }

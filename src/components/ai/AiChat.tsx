@@ -370,6 +370,13 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
       return carriesFiles && verdict === 'allow' && tool.crud !== 'read' ? 'ask' : verdict;
     };
 
+    // What has streamed so far, kept here and written out whole on every token:
+    // the transcript is shared with the other windows, and appending to
+    // whatever it holds would lose text whenever it is replaced from outside.
+    let streamedText = '';
+    // True after a tool call: what the model says next is a new paragraph.
+    let afterToolCall = false;
+
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
     const opLog = log.withOperation('chat');
@@ -395,6 +402,7 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
           // The model has moved on from thinking to a tool: while a call runs
           // or waits for consent, the bubble must not say it is still thinking.
           setThinking(false);
+          afterToolCall = true;
           if (record.changeSetId !== undefined) {
             // The call wrote something: the Changes tab (here and in the other window) reads the log again.
             notifyChangesUpdated();
@@ -411,10 +419,13 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
         onAssistantThinking: () => setThinking(true),
         onAssistantDelta: (delta) => {
           setThinking(false);
-          updateMessage(pendingAssistantMessage.id, (message) => ({
-            ...message,
-            content: message.content === '...' ? delta : `${message.content}${delta}`,
-          }));
+          if (afterToolCall && streamedText.trim()) {
+            streamedText = `${streamedText.trimEnd()}\n\n`;
+          }
+          afterToolCall = false;
+          streamedText += delta;
+          const content = streamedText;
+          updateMessage(pendingAssistantMessage.id, (message) => ({ ...message, content }));
         },
       });
 
@@ -440,7 +451,7 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
         if (message.id === pendingAssistantMessage.id) {
           // A reply that ended early with nothing written gets no "Done": the notice below it says why.
           const fallback = result.stopReason ? '' : t('chat.done');
-          const streamed = message.content === '...' ? '' : message.content;
+          const streamed = streamedText;
           return {
             ...message,
             content: result.assistantMessage || streamed || fallback,

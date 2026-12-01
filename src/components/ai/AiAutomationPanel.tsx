@@ -126,6 +126,8 @@ export default function AiAutomationPanel({
           onRemove={onRemoveClassifications}
           categories={databaseTools.categories}
           companies={databaseTools.companies}
+          projects={databaseTools.projects}
+          trips={databaseTools.trips}
         />
 
         <AiMerchantRuleReview

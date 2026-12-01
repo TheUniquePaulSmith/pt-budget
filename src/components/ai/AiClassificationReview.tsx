@@ -38,12 +38,15 @@ import type {
   ApplyTransactionClassificationInput,
   TransactionClassificationSuggestion,
 } from '@/types/ai';
-import type { Category, Company } from '@/types/database';
+import type { Category, Company, Project, Trip } from '@/types/database';
 
 interface AiClassificationReviewProps {
   suggestions: TransactionClassificationSuggestion[];
   categories: Category[];
   companies: Company[];
+  /** For the name of a project or trip a classification assigns; without them its number is shown. */
+  projects?: ReadonlyArray<Pick<Project, 'id' | 'name'>>;
+  trips?: ReadonlyArray<Pick<Trip, 'id' | 'name'>>;
   onApply: (classifications: ApplyTransactionClassificationInput[]) => Promise<void>;
   onClear: () => void;
   /** Drops applied rows from the staging list. */
@@ -132,6 +135,8 @@ export default function AiClassificationReview({
   suggestions,
   categories,
   companies,
+  projects = [],
+  trips = [],
   onApply,
   onClear,
   onRemove,
@@ -251,6 +256,15 @@ export default function AiClassificationReview({
     }
   };
 
+  const projectLabel = (id: number): string => {
+    const name = projects.find((project) => project.id === id)?.name;
+    return name ? t('classificationReview.projectNamed', { name }) : t('classificationReview.project', { id });
+  };
+  const tripLabel = (id: number): string => {
+    const name = trips.find((trip) => trip.id === id)?.name;
+    return name ? t('classificationReview.tripNamed', { name }) : t('classificationReview.trip', { id });
+  };
+
   const groupTotal = (group: ClassificationSuggestionGroup): string | null => {
     const currencies = new Set(group.suggestions.map((suggestion) => suggestion.transaction?.account_currency ?? ''));
     if (currencies.size !== 1) return null;
@@ -317,10 +331,10 @@ export default function AiClassificationReview({
                   <Chip size="small" label={t('classificationReview.company', { name: values.companyName })} />
                 )}
                 {values.projectId != null && (
-                  <Chip size="small" label={t('classificationReview.project', { id: values.projectId })} />
+                  <Chip size="small" label={projectLabel(values.projectId)} data-testid="ai-classification-project" />
                 )}
                 {values.tripId != null && (
-                  <Chip size="small" label={t('classificationReview.trip', { id: values.tripId })} />
+                  <Chip size="small" label={tripLabel(values.tripId)} data-testid="ai-classification-trip" />
                 )}
               </Stack>
             ) : (

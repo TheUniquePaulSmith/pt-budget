@@ -405,5 +405,12 @@
     "removeFailed": "Die Details konnten nicht entfernt werden",
     "indicator_one": "{{count}} Dokumenteintrag",
     "indicator_other": "{{count}} Dokumenteinträge"
+  },
+  "summary": {
+    "title": "Transaktion",
+    "loadFailed": "Diese Transaktion konnte nicht geladen werden.",
+    "notFound": "Diese Transaktion gibt es nicht mehr.",
+    "openTrip": "Reise {{name}} öffnen",
+    "subscription": "Abonnement"
   }
 }

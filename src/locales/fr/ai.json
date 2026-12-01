@@ -291,7 +291,9 @@
     "previewTripSplit_one": "Ceci définit la part professionnelle de {{count}} dépense de voyage :",
     "previewTripSplit_other": "Ceci définit la part professionnelle de {{count}} dépenses de voyage :",
     "previewTripBusiness": "Professionnel : {{amount}}",
-    "previewTripBusinessWas": "Professionnel : {{amount}} (auparavant {{previous}})"
+    "previewTripBusinessWas": "Professionnel : {{amount}} (auparavant {{previous}})",
+    "previewTripLeavesProject": "quitte le projet « {{project}} »",
+    "previewTripDenied": "Sa part professionnelle a été refusée : elle reste comptée comme personnelle."
   },
   "panelContent": {
     "localCaption": "Entrée {{input}} · Sortie {{output}} jetons",

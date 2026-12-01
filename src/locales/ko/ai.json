@@ -283,7 +283,9 @@
     "previewTripMoves": "현재 “{{trip}}”에 있음",
     "previewTripSplit_other": "여행 지출 {{count}}건의 업무 금액을 설정합니다:",
     "previewTripBusiness": "업무: {{amount}}",
-    "previewTripBusinessWas": "업무: {{amount}} (이전 {{previous}})"
+    "previewTripBusinessWas": "업무: {{amount}} (이전 {{previous}})",
+    "previewTripLeavesProject": "프로젝트 “{{project}}”에서 제외됨",
+    "previewTripDenied": "업무 금액이 거부되었습니다: 계속 개인 지출로 계산됩니다."
   },
   "panelContent": {
     "localCaption": "입력 {{input}} · 출력 {{output}} 토큰",

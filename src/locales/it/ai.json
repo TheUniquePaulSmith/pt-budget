@@ -291,7 +291,9 @@
     "previewTripSplit_one": "Questo imposta la parte di lavoro di {{count}} spesa di viaggio:",
     "previewTripSplit_other": "Questo imposta la parte di lavoro di {{count}} spese di viaggio:",
     "previewTripBusiness": "Lavoro: {{amount}}",
-    "previewTripBusinessWas": "Lavoro: {{amount}} (prima {{previous}})"
+    "previewTripBusinessWas": "Lavoro: {{amount}} (prima {{previous}})",
+    "previewTripLeavesProject": "esce dal progetto «{{project}}»",
+    "previewTripDenied": "La parte di lavoro è stata rifiutata: continua a contare come personale."
   },
   "panelContent": {
     "localCaption": "Input {{input}} · Output {{output}} token",

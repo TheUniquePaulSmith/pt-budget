@@ -170,6 +170,19 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
     }
   }, []);
 
+  /** Sends the transcript now if a post of it is waiting; nothing when none is, or when the state came from another window. */
+  const flushTranscriptPost = useCallback(() => {
+    if (transcriptPostTimerRef.current === null) {
+      return;
+    }
+    window.clearTimeout(transcriptPostTimerRef.current);
+    transcriptPostTimerRef.current = null;
+    const latest = messagesRef.current;
+    if (!receivedTranscriptsRef.current.has(latest)) {
+      post({ type: 'transcript', messages: latest });
+    }
+  }, [post]);
+
   // Cross-window mirroring.
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') {
@@ -222,15 +235,18 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
     // A freshly opened window asks for the current transcript.
     post({ type: 'request-transcript' });
 
+    // A window that closes (the pop-out above all) sends what it still owes
+    // the others: no timer runs once the page is gone.
+    const flushOnPageHide = () => flushTranscriptPost();
+    window.addEventListener('pagehide', flushOnPageHide);
+
     return () => {
-      if (transcriptPostTimerRef.current !== null) {
-        window.clearTimeout(transcriptPostTimerRef.current);
-        transcriptPostTimerRef.current = null;
-      }
+      window.removeEventListener('pagehide', flushOnPageHide);
+      flushTranscriptPost();
       channel.close();
       channelRef.current = null;
     };
-  }, [attachmentStore, post]);
+  }, [attachmentStore, flushTranscriptPost, post]);
 
   useEffect(() => {
     // A conversation's files live exactly as long as the conversation.
@@ -249,14 +265,8 @@ export function AiPanelProvider({ children, standalone = false }: AiPanelProvide
       // Came from another window, or a post is already on its way and will carry the latest state.
       return;
     }
-    transcriptPostTimerRef.current = window.setTimeout(() => {
-      transcriptPostTimerRef.current = null;
-      const latest = messagesRef.current;
-      if (!receivedTranscriptsRef.current.has(latest)) {
-        post({ type: 'transcript', messages: latest });
-      }
-    }, TRANSCRIPT_POST_INTERVAL_MS);
-  }, [messages, post]);
+    transcriptPostTimerRef.current = window.setTimeout(flushTranscriptPost, TRANSCRIPT_POST_INTERVAL_MS);
+  }, [flushTranscriptPost, messages]);
 
   // Watch the pop-out window; when it closes, come back to the sidebar.
   useEffect(() => {

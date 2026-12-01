@@ -283,7 +283,9 @@
     "previewTripMoves": "目前属于“{{trip}}”",
     "previewTripSplit_other": "这会设置 {{count}} 笔旅行支出中的公务部分：",
     "previewTripBusiness": "公务：{{amount}}",
-    "previewTripBusinessWas": "公务：{{amount}}（原为 {{previous}}）"
+    "previewTripBusinessWas": "公务：{{amount}}（原为 {{previous}}）",
+    "previewTripLeavesProject": "将移出项目“{{project}}”",
+    "previewTripDenied": "其公务部分已被拒绝：仍计为个人支出。"
   },
   "panelContent": {
     "localCaption": "输入{{input}} · 输出{{output}}个 token",

@@ -115,7 +115,7 @@ describe.skipIf(!sqlite)('trip tools on SQLite', () => {
       transactions: [
         { transactionId: 1, description: 'CITYRIDE TRIP', amount: -28.12, currency: 'USD', currentTripName: null },
         { transactionId: 2 },
-        { transactionId: 3 },
+        { transactionId: 3, currentProjectName: 'Kitchen' },
       ],
     });
     // The preview writes nothing.
@@ -196,6 +196,24 @@ describe.skipIf(!sqlite)('trip tools on SQLite', () => {
       'No transaction with id 999'
     );
     expect(dump(db)).toEqual(before);
+  });
+
+  it('keeps a denied business part counted as personal when the split is set again', async () => {
+    const { db, context } = await setup();
+    await run('assign_transactions_to_trip', { tripId: 3, transactionIds: [3] }, context);
+    db.exec("INSERT OR REPLACE INTO trip_expense_allocations (transaction_id, trip_id, business_amount, status) VALUES (3, 3, 300, 'denied')");
+
+    const preview = await TRIP_TOOL_PREVIEWERS.set_trip_expense_split({ items: [{ transactionId: 3, businessAmount: 150 }] }, context);
+    expect(preview).toMatchObject({ items: [{ transactionId: 3, businessAmount: 150, previousBusinessAmount: 300, denied: true }] });
+
+    const split = await run('set_trip_expense_split', { items: [{ transactionId: 3, businessAmount: 150 }] }, context);
+    expect(split.items).toEqual([{ transactionId: 3, businessAmount: 0, personalAmount: 300, share: 'personal', deniedBusinessAmount: 150 }]);
+    expect(db.prepare('SELECT business_amount, status FROM trip_expense_allocations WHERE transaction_id = 3').get()).toEqual({ business_amount: 150, status: 'denied' });
+
+    // The trip's figures and the rows agree.
+    const detail = await run('get_trip_transactions', { tripId: 3 }, context);
+    expect(detail.summary).toMatchObject({ businessShare: 0, personalShare: 300 });
+    expect(detail.transactions).toMatchObject([{ transactionId: 3, share: 'personal', businessAmount: 0, personalAmount: 300, deniedBusinessAmount: 150 }]);
   });
 
   it('takes transactions off their trip, and their split goes with them', async () => {

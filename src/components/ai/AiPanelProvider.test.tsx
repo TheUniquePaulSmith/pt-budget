@@ -137,4 +137,23 @@ describe('AiPanelProvider transcript mirroring', () => {
     expect(first.panel!.messages.map((message) => message.id)).toEqual(['reply', 'note']);
     expect(second.panel!.messages.map((message) => message.id)).toEqual(['reply', 'note']);
   });
+
+  it('sends the last change at once when the window goes away, instead of after the interval', async () => {
+    const first = openWindow();
+    const second = openWindow();
+    await tick(20);
+    const firstChannel = [...FakeBroadcastChannel.channels][0];
+
+    first.panel!.setMessages([{ id: 'reply', role: 'assistant', content: 'The last words.', createdAt: '' }]);
+    // Long enough for React to run the effect that schedules the post, well short of the interval.
+    await tick(20);
+    // The post is still waiting for its interval when the page is hidden (a pop-out being closed).
+    const sentBefore = FakeBroadcastChannel.posted.filter((entry) => entry.from === firstChannel && entry.data.type === 'transcript');
+    expect(sentBefore).toEqual([]);
+    window.dispatchEvent(new Event('pagehide'));
+
+    const sent = FakeBroadcastChannel.posted.filter((entry) => entry.from === firstChannel && entry.data.type === 'transcript');
+    expect(sent).toHaveLength(1);
+    await vi.waitFor(() => expect(textOf(second)).toBe('The last words.'), { timeout: 5000 });
+  });
 });

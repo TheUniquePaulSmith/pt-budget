@@ -136,6 +136,11 @@ const DB_ROWS = [
   dbRow(103, { amount: -96.4, description: 'HARBORLIGHT TRATTORIA', trip_id: 3, trip_name: 'Client Summit', business_amount: 96.4 }),
   dbRow(104, { date: '2026-03-12', amount: -19.75, description: 'UNION SQUARE GIFTS', trip_id: 1, trip_name: 'Beach Week' }),
   dbRow(105, { date: '2026-03-14', amount: 25, description: 'HOTEL DEPOSIT RETURNED', type: 'refund', trip_id: 3, trip_name: 'Client Summit' }),
+  dbRow(107, {
+    date: '2026-03-12', amount: -84.2, description: 'LAKESHORE STEAKHOUSE', trip_id: 3, trip_name: 'Client Summit',
+    business_amount: 84.2, allocation_status: 'denied',
+  }),
+  dbRow(108, { amount: -310, description: 'BAYVIEW HOTEL', project_name: 'Kitchen' }),
 ];
 
 /** Answers the one SELECT of `loadTransactionRows` with the rows whose ids it asks for. */
@@ -423,10 +428,11 @@ describe('get_trip_transactions', () => {
     transactionId: 103, date: '2026-03-10', description: 'HARBORLIGHT TRATTORIA', amount: -96.4, currency: 'USD', category: 'Dining', company: 'Harborlight',
     person: 'Avery', comment: 'Client dinner', type: 'expense', share: 'split', businessAmount: 60, personalAmount: 36.4, reimbursementStatus: 'pending',
   };
-  // Denied: what was claimed is still shown, but it counts as personal.
+  // Denied: it counts as personal, as in the trip's figures; what was claimed is kept apart.
   const DENIED = {
     transactionId: 104, date: '2026-03-12', description: 'LAKESHORE STEAKHOUSE', amount: -84.2, currency: 'USD', category: 'Dining', company: null,
-    person: 'Avery', comment: null, type: 'expense', share: 'personal', businessAmount: 84.2, personalAmount: 0, reimbursementStatus: 'denied',
+    person: 'Avery', comment: null, type: 'expense', share: 'personal', businessAmount: 0, personalAmount: 84.2, deniedBusinessAmount: 84.2,
+    reimbursementStatus: 'denied',
   };
   const REFUND = {
     transactionId: 105, date: '2026-03-14', description: 'HOTEL DEPOSIT RETURNED', amount: 25, currency: 'USD', category: 'Lodging', company: null,
@@ -472,6 +478,19 @@ describe('get_trip_transactions', () => {
         returned: 5,
       });
     }
+  });
+
+  it('adds up like the trip figures: a denied row is all personal, so business plus personal is the charge and the sums match', async () => {
+    const result = (await run('get_trip_transactions', { tripId: 3 }, context({ getTripExpenseDetail: detail() }))) as {
+      transactions: Array<{ businessAmount: number | null; personalAmount: number | null; amount: number }>;
+    };
+    const expenses = result.transactions.filter((row) => row.businessAmount !== null);
+    for (const row of expenses) {
+      expect(Math.round(((row.businessAmount ?? 0) + (row.personalAmount ?? 0)) * 100)).toBe(Math.round(-row.amount * 100));
+    }
+    const cents = (values: Array<number | null>) => values.reduce<number>((total, value) => total + Math.round((value ?? 0) * 100), 0);
+    // The summary's business share leaves the denied dinner out, and so do the rows.
+    expect(cents(expenses.map((row) => row.businessAmount))).toBe(Math.round(SUMMARY.businessShare * 100));
   });
 
   it('rounds money to cents, compares in cents and caps the business part at the charge', async () => {
@@ -796,19 +815,28 @@ describe('assign_transactions_to_trip', () => {
         type: 'tripAssignment',
         trip: { id: 3, name: 'Client Summit' },
         transactions: [
-          { transactionId: 104, date: '2026-03-12', description: 'UNION SQUARE GIFTS', amount: -19.75, currency: 'USD', currentTripName: 'Beach Week' },
-          { transactionId: 102, date: '2026-03-10', description: 'CITYRIDE TIP', amount: -6, currency: 'USD', currentTripName: null },
-          { transactionId: 101, date: '2026-03-09', description: 'CITYRIDE TRIP', amount: -28.12, currency: 'USD', currentTripName: 'Client Summit' },
+          { transactionId: 104, date: '2026-03-12', description: 'UNION SQUARE GIFTS', amount: -19.75, currency: 'USD', currentTripId: 1, currentTripName: 'Beach Week', currentProjectName: null },
+          { transactionId: 102, date: '2026-03-10', description: 'CITYRIDE TIP', amount: -6, currency: 'USD', currentTripId: null, currentTripName: null, currentProjectName: null },
+          { transactionId: 101, date: '2026-03-09', description: 'CITYRIDE TRIP', amount: -28.12, currency: 'USD', currentTripId: 3, currentTripName: 'Client Summit', currentProjectName: null },
         ],
       });
       await expect(preview({ transactionIds: [105], tripId: null }, toolContext)).resolves.toEqual({
         type: 'tripAssignment',
         trip: null,
         transactions: [
-          { transactionId: 105, date: '2026-03-14', description: 'HOTEL DEPOSIT RETURNED', amount: 25, currency: 'USD', currentTripName: 'Client Summit' },
+          { transactionId: 105, date: '2026-03-14', description: 'HOTEL DEPOSIT RETURNED', amount: 25, currency: 'USD', currentTripId: 3, currentTripName: 'Client Summit', currentProjectName: null },
         ],
       });
       expect(assignTransactionsToTrip).not.toHaveBeenCalled();
+    });
+
+    it('names the project a transaction is on now, which linking it to a trip takes it off', async () => {
+      const assignTransactionsToTrip = vi.fn(async (_ids: number[], _tripId: number | null) => undefined);
+      const toolContext = context({ executeCustomQuery: queryRows(), assignTransactionsToTrip });
+
+      await expect(preview({ transactionIds: [108], tripId: 3 }, toolContext)).resolves.toMatchObject({
+        transactions: [{ transactionId: 108, currentTripId: null, currentProjectName: 'Kitchen' }],
+      });
     });
 
     it('shows what a row lacks as null', async () => {
@@ -818,7 +846,7 @@ describe('assign_transactions_to_trip', () => {
       await expect(preview({ transactionIds: [300], tripId: 3 }, context({ executeCustomQuery, assignTransactionsToTrip }))).resolves.toEqual({
         type: 'tripAssignment',
         trip: { id: 3, name: 'Client Summit' },
-        transactions: [{ transactionId: 300, date: null, description: null, amount: -4, currency: null, currentTripName: null }],
+        transactions: [{ transactionId: 300, date: null, description: null, amount: -4, currency: null, currentTripId: null, currentTripName: null, currentProjectName: null }],
       });
     });
 
@@ -980,8 +1008,34 @@ describe('set_trip_expense_split', () => {
     ).rejects.toThrow('set_trip_expense_split is not available in this context');
   });
 
+  it('stores the business part of a denied expense but reports it as personal, with a note', async () => {
+    const setTripAllocations = vi.fn(async (_items: unknown[]) => undefined);
+    const toolContext = context({ executeCustomQuery: queryRows(), setTripAllocations });
+
+    await expect(run('set_trip_expense_split', { items: [{ transactionId: 107, businessAmount: 50 }, { transactionId: 103, share: 'business' }] }, toolContext)).resolves.toEqual({
+      updated: 2,
+      items: [
+        { transactionId: 107, businessAmount: 0, personalAmount: 84.2, share: 'personal', deniedBusinessAmount: 50 },
+        { transactionId: 103, businessAmount: 96.4, personalAmount: 0, share: 'business' },
+      ],
+      note: 'The business part of 107 was denied: it is saved, but counts as personal until the user changes its reimbursement status on the Trips page.',
+    });
+    // What was asked for is what is stored; the status is left to the user.
+    expect(setTripAllocations).toHaveBeenCalledWith([{ transactionId: 107, businessAmount: 50 }, { transactionId: 103, businessAmount: 96.4 }]);
+  });
+
   describe('preview', () => {
     const preview = TRIP_TOOL_PREVIEWERS.set_trip_expense_split;
+
+    it('marks a denied expense, and shows the business part that will be stored', async () => {
+      const setTripAllocations = vi.fn(async (_items: unknown[]) => undefined);
+      const toolContext = context({ executeCustomQuery: queryRows(), setTripAllocations });
+
+      await expect(preview({ items: [{ transactionId: 107, share: 'business' }] }, toolContext)).resolves.toMatchObject({
+        type: 'tripSplit',
+        items: [{ transactionId: 107, businessAmount: 84.2, previousBusinessAmount: 84.2, denied: true }],
+      });
+    });
 
     it('shows each expense with its new business part and the one it had, and writes nothing', async () => {
       const setTripAllocations = vi.fn(async (_items: unknown[]) => undefined);
@@ -993,11 +1047,11 @@ describe('set_trip_expense_split', () => {
         type: 'tripSplit',
         items: [
           {
-            transactionId: 103, date: '2026-03-10', description: 'HARBORLIGHT TRATTORIA', amount: -96.4, currency: 'USD', currentTripName: 'Client Summit',
+            transactionId: 103, date: '2026-03-10', description: 'HARBORLIGHT TRATTORIA', amount: -96.4, currency: 'USD', currentTripId: 3, currentTripName: 'Client Summit', currentProjectName: null,
             businessAmount: 60, previousBusinessAmount: 96.4,
           },
           {
-            transactionId: 101, date: '2026-03-09', description: 'CITYRIDE TRIP', amount: -28.12, currency: 'USD', currentTripName: 'Client Summit',
+            transactionId: 101, date: '2026-03-09', description: 'CITYRIDE TRIP', amount: -28.12, currency: 'USD', currentTripId: 3, currentTripName: 'Client Summit', currentProjectName: null,
             businessAmount: 28.12, previousBusinessAmount: null,
           },
         ],

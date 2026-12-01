@@ -35,6 +35,7 @@ import type {
   TripCandidateTransaction,
   TripExpenseSummary,
   TripInsightRow,
+  TripReimbursementStatus,
 } from '@/types/tripExpenses';
 import { logger } from '@/lib/logging';
 import {
@@ -684,7 +685,8 @@ function transactionRowsQuery(transactionIds: number[]): string {
   return `
     SELECT t.id, t.date, t.amount, t.description, t.type, t.trip_id,
            a.currency AS account_currency, c.name AS category_name, comp.name AS company_name,
-           p.name AS project_name, tr.name AS trip_name, tea.business_amount AS business_amount
+           p.name AS project_name, tr.name AS trip_name, tea.business_amount AS business_amount,
+           tea.status AS allocation_status
     FROM transactions t
     LEFT JOIN accounts a ON a.id = t.account_id
     LEFT JOIN categories c ON c.id = t.category_id
@@ -697,6 +699,7 @@ function transactionRowsQuery(transactionIds: number[]): string {
 }
 
 const nameOrUndefined = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
+const TRIP_REIMBURSEMENT_STATUS_VALUES: readonly unknown[] = ['pending', 'submitted', 'reimbursed', 'denied'] satisfies TripReimbursementStatus[];
 
 /** A transaction as a tool shows it to the user before a write (consent previews, the review list). */
 export interface AiTransactionRow {
@@ -715,6 +718,8 @@ export interface AiTransactionRow {
   tripName?: string;
   /** Its business part on that trip, in the account's currency; null when none is set. */
   businessAmount: number | null;
+  /** The reimbursement status of that business part; null when none is set. A denied part counts as personal. */
+  allocationStatus: TripReimbursementStatus | null;
 }
 
 /**
@@ -748,6 +753,7 @@ export async function loadTransactionRows(
         tripId: row.trip_id === null || row.trip_id === undefined ? null : Number(row.trip_id),
         tripName: nameOrUndefined(row.trip_name),
         businessAmount: row.business_amount === null || row.business_amount === undefined ? null : Number(row.business_amount),
+        allocationStatus: TRIP_REIMBURSEMENT_STATUS_VALUES.includes(row.allocation_status) ? row.allocation_status : null,
       });
     }
   }

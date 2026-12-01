@@ -16,6 +16,8 @@ const log = logger.child({ component: 'AiReferences' });
 
 /** Transactions looked up for one conversation; the newest references win when there are more. */
 export const MAX_RESOLVED_TRANSACTIONS = 500;
+/** How long the ids a conversation names must stay the same before they are looked up. */
+export const REFERENCE_LOOKUP_DELAY_MS = 250;
 
 // A reply that is not being written any more keeps its message object, so its references are read once.
 const referencesByMessage = new WeakMap<AiChatMessage, { content: string; references: AiReference[] }>();
@@ -61,18 +63,23 @@ export function AiReferencesProvider({ messages, children }: { messages: AiChatM
       return undefined;
     }
     let cancelled = false;
-    getTransactionsByIds(wantedIds.split(',').map(Number))
-      .then((rows) => {
-        if (!cancelled) {
-          setTransactions(new Map(rows.map((row) => [row.id, row])));
-        }
-      })
-      .catch((error) => {
-        // Without the lookup the references simply stay text.
-        log.warn('Could not look up the transactions a reply refers to', { operation: 'resolveReferences', error });
-      });
+    // While a reply streams, "#3296" arrives as "#3", "#32", "#329": wait until the ids
+    // have stopped changing, so a partly written id is neither looked up nor linked.
+    const timer = window.setTimeout(() => {
+      getTransactionsByIds(wantedIds.split(',').map(Number))
+        .then((rows) => {
+          if (!cancelled) {
+            setTransactions(new Map(rows.map((row) => [row.id, row])));
+          }
+        })
+        .catch((error) => {
+          // Without the lookup the references simply stay text.
+          log.warn('Could not look up the transactions a reply refers to', { operation: 'resolveReferences', error });
+        });
+    }, REFERENCE_LOOKUP_DELAY_MS);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [getTransactionsByIds, transactionVersion, wantedIds]);
 

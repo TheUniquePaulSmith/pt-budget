@@ -291,7 +291,9 @@
     "previewTripSplit_one": "Esto fija qué parte de {{count}} gasto de viaje es de empresa:",
     "previewTripSplit_other": "Esto fija qué parte de {{count}} gastos de viaje es de empresa:",
     "previewTripBusiness": "Empresa: {{amount}}",
-    "previewTripBusinessWas": "Empresa: {{amount}} (antes {{previous}})"
+    "previewTripBusinessWas": "Empresa: {{amount}} (antes {{previous}})",
+    "previewTripLeavesProject": "sale del proyecto «{{project}}»",
+    "previewTripDenied": "Su parte de empresa fue denegada: sigue contando como personal."
   },
   "panelContent": {
     "localCaption": "Entrada {{input}} · Salida {{output}} tokens",

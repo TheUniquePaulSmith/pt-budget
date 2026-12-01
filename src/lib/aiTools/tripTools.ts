@@ -59,7 +59,7 @@ const listTripsTool: AiToolDefinition = {
 const getTripTransactionsTool: AiToolDefinition = {
   name: 'get_trip_transactions',
   description:
-    `Read the transactions linked to one trip with their business / personal split. Without tripId it reads the current trip (currentTripId of list_trips). Each expense has businessAmount and personalAmount in the account's currency (they add up to the charge) and share: "business" (the whole charge), "personal" (none of it) or "split". reimbursementStatus is the state of the business part: pending, submitted, reimbursed or denied. A denied business part counts as personal: its share is "personal", while businessAmount still shows what was claimed. A row that is not an expense, such as a refund, has share, businessAmount and personalAmount null. Returns the trip, its summary in the default currency (transactionCount, grossSpend, businessShare, personalShare, received, outstanding) and the transactions oldest first, at most ${MAX_TRIP_TRANSACTIONS}; omitted counts the ones left out. Prefer it over query_transactions for anything about a trip's expenses: the split is not on the transaction row, and this tool applies the app's rules.`,
+    `Read the transactions linked to one trip with their business / personal split. Without tripId it reads the current trip (currentTripId of list_trips). Each expense has businessAmount and personalAmount in the account's currency (they add up to the charge) and share: "business" (the whole charge), "personal" (none of it) or "split". reimbursementStatus is the state of the business part: pending, submitted, reimbursed or denied. A denied business part counts as personal, as in the trip's figures: share is "personal", businessAmount 0, personalAmount the whole charge, and deniedBusinessAmount what was claimed. A row that is not an expense, such as a refund, has share, businessAmount and personalAmount null. Returns the trip, its summary in the default currency (transactionCount, grossSpend, businessShare, personalShare, received, outstanding) and the transactions oldest first, at most ${MAX_TRIP_TRANSACTIONS}; omitted counts the ones left out. Prefer it over query_transactions for anything about a trip's expenses: the split is not on the transaction row, and this tool applies the app's rules.`,
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -134,7 +134,7 @@ const assignTransactionsToTripTool: AiToolDefinition = {
 const setTripExpenseSplitTool: AiToolDefinition = {
   name: 'set_trip_expense_split',
   description:
-    'Set how much of trip expenses is business; the rest of each charge is personal. Each item is one expense that is on a trip (ids from get_trip_transactions), with either share ("business" = the whole charge, "personal" = none of it) or businessAmount for a split: a positive amount in the account\'s currency, capped at the charge. Give one of the two, not both. It replaces the business part the expense had. A transaction that is not on a trip has to be linked first with assign_transactions_to_trip; refunds and income have no split. All items are set, or none. The user sees each expense with its new split and has to allow it. Returns updated (how many) and per item businessAmount, personalAmount and share ("business", "personal" or "split").',
+    'Set how much of trip expenses is business; the rest of each charge is personal. Each item is one expense that is on a trip (ids from get_trip_transactions), with either share ("business" = the whole charge, "personal" = none of it) or businessAmount for a split: a positive amount in the account\'s currency, capped at the charge. Give one of the two, not both. It replaces the business part the expense had and keeps its reimbursement status; an expense whose business part was denied keeps counting as personal (the result says so) until its status is changed on the Trips page. A transaction that is not on a trip has to be linked first with assign_transactions_to_trip; refunds and income have no split. All items are set, or none. The user sees each expense with its new split and has to allow it. Returns updated (how many) and per item businessAmount, personalAmount and share ("business", "personal" or "split") as the app counts them, with deniedBusinessAmount for a denied one.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -322,6 +322,8 @@ interface TripSplit {
   businessAmount: number;
   personalAmount: number;
   share: TripShare;
+  /** Only for a denied business part: what was claimed. It counts as personal, so businessAmount is 0. */
+  deniedBusinessAmount?: number;
 }
 
 /** A split exists for money that left an account as an expense; a refund or a deposit has none. */
@@ -329,14 +331,23 @@ function isExpenseCharge(type: unknown, amount: number): boolean {
   return type === 'expense' && amount < 0;
 }
 
+/** The business part as stored: in cents, at least 0 and at most the charge. */
+function capBusiness(chargeCents: number, businessCents: number): number {
+  return Math.min(Math.max(businessCents, 0), chargeCents);
+}
+
 /**
- * The business and the personal part of a charge, in cents so that 0.1 + 0.2
- * is the whole of 0.30. The business part is at most the charge. A denied
- * business part keeps its amount but counts as personal.
+ * The business and the personal part of a charge as the app counts them, in
+ * cents so that 0.1 + 0.2 is the whole of 0.30. A denied business part counts
+ * as personal, as in the trip's figures: the whole charge is personal, and
+ * what was claimed is kept as deniedBusinessAmount.
  */
 function splitCharge(chargeCents: number, businessCents: number, denied = false): TripSplit {
-  const business = Math.min(Math.max(businessCents, 0), chargeCents);
-  const share: TripShare = denied || business === 0 ? 'personal' : business === chargeCents ? 'business' : 'split';
+  const business = capBusiness(chargeCents, businessCents);
+  if (denied && business > 0) {
+    return { businessAmount: 0, personalAmount: fromCents(chargeCents), share: 'personal', deniedBusinessAmount: fromCents(business) };
+  }
+  const share: TripShare = business === 0 ? 'personal' : business === chargeCents ? 'business' : 'split';
   return { businessAmount: fromCents(business), personalAmount: fromCents(chargeCents - business), share };
 }
 
@@ -359,6 +370,7 @@ function describeTripRow(row: TripInsightRow) {
     share: split ? split.share : null,
     businessAmount: split ? split.businessAmount : null,
     personalAmount: split ? split.personalAmount : null,
+    ...(split?.deniedBusinessAmount !== undefined ? { deniedBusinessAmount: split.deniedBusinessAmount } : {}),
     reimbursementStatus: row.status ?? null,
   };
 }
@@ -424,7 +436,9 @@ function previewTransaction(row: AiTransactionRow): AiPreviewTransaction {
     description: row.description || null,
     amount: row.amount,
     currency: row.accountCurrency ?? null,
+    currentTripId: row.tripId,
     currentTripName: row.tripName ?? null,
+    currentProjectName: row.projectName ?? null,
   };
 }
 
@@ -471,6 +485,9 @@ interface TripSplitInput {
 interface TripSplitPlanItem extends TripSplit {
   transactionId: number;
   row: AiTransactionRow;
+  /** What is stored as the business part (capped at the charge); for a denied part it differs from businessAmount. */
+  storedBusinessAmount: number;
+  denied: boolean;
 }
 
 /** What set_trip_expense_split would store, per item in the order given; throws what the write would throw. */
@@ -518,7 +535,14 @@ async function planTripSplit(args: Record<string, unknown>, context: AiDatabaseT
       : item.share === 'personal'
         ? 0
         : toCents(Number(item.businessAmount));
-    return { transactionId: item.transactionId, row, ...splitCharge(chargeCents, businessCents) };
+    const denied = row.allocationStatus === 'denied';
+    return {
+      transactionId: item.transactionId,
+      row,
+      storedBusinessAmount: fromCents(capBusiness(chargeCents, businessCents)),
+      denied,
+      ...splitCharge(chargeCents, businessCents, denied),
+    };
   });
 }
 
@@ -623,16 +647,23 @@ export const TRIP_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
   set_trip_expense_split: async (args, context) => {
     const setAllocations = requireCapability(context.setTripAllocations, 'set_trip_expense_split');
     const plan = await planTripSplit(args, context);
-    await setAllocations(plan.map(({ transactionId, businessAmount }) => ({ transactionId, businessAmount })));
+    await setAllocations(plan.map(({ transactionId, storedBusinessAmount }) => ({ transactionId, businessAmount: storedBusinessAmount })));
+    const deniedIds = plan.filter((item) => item.denied && item.deniedBusinessAmount !== undefined).map((item) => item.transactionId);
     return {
       result: {
         updated: plan.length,
-        items: plan.map(({ transactionId, businessAmount, personalAmount, share }) => ({
+        items: plan.map(({ transactionId, businessAmount, personalAmount, share, deniedBusinessAmount }) => ({
           transactionId,
           businessAmount,
           personalAmount,
           share,
+          ...(deniedBusinessAmount !== undefined ? { deniedBusinessAmount } : {}),
         })),
+        ...(deniedIds.length > 0
+          ? {
+              note: `The business part of ${deniedIds.join(', ')} was denied: it is saved, but counts as personal until the user changes its reimbursement status on the Trips page.`,
+            }
+          : {}),
       },
     };
   },
@@ -659,10 +690,11 @@ export const TRIP_TOOL_PREVIEWERS: Record<string, AiToolPreviewer> = {
     const plan = await planTripSplit(args, context);
     return {
       type: 'tripSplit',
-      items: plan.map(({ row, businessAmount }) => ({
+      items: plan.map(({ row, storedBusinessAmount, denied }) => ({
         ...previewTransaction(row),
-        businessAmount,
+        businessAmount: storedBusinessAmount,
         previousBusinessAmount: row.businessAmount === null ? null : roundMoney(row.businessAmount),
+        ...(denied ? { denied: true } : {}),
       })),
     };
   },

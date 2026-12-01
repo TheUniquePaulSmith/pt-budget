@@ -291,7 +291,9 @@
     "previewTripSplit_one": "This sets how much of {{count}} trip expense is business:",
     "previewTripSplit_other": "This sets how much of {{count}} trip expenses is business:",
     "previewTripBusiness": "Business: {{amount}}",
-    "previewTripBusinessWas": "Business: {{amount}} (was {{previous}})"
+    "previewTripBusinessWas": "Business: {{amount}} (was {{previous}})",
+    "previewTripLeavesProject": "leaves the project “{{project}}”",
+    "previewTripDenied": "Its business part was denied: it still counts as personal."
   },
   "panelContent": {
     "localCaption": "Input {{input}} · Output {{output}} tokens",

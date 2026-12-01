@@ -151,8 +151,12 @@ describe('AiConsentCard', () => {
               type: 'tripAssignment',
               trip: { id: 3, name: 'Chicago conference' },
               transactions: [
-                { transactionId: 1, date: '2026-03-09', description: 'CITYRIDE TRIP', amount: -28.12, currency: 'USD', currentTripName: null },
-                { transactionId: 2, date: '2026-03-10', description: 'CITYRIDE TIP', amount: -6, currency: 'USD', currentTripName: 'Denver' },
+                { transactionId: 1, date: '2026-03-09', description: 'CITYRIDE TRIP', amount: -28.12, currency: 'USD', currentTripId: null, currentTripName: null },
+                { transactionId: 2, date: '2026-03-10', description: 'CITYRIDE TIP', amount: -6, currency: 'USD', currentTripId: 7, currentTripName: 'Denver' },
+                // On another trip of the same name: still a move.
+                { transactionId: 3, date: '2026-03-11', description: 'LAKESHORE HOTEL', amount: -300, currency: 'USD', currentTripId: 9, currentTripName: 'Chicago conference' },
+                // Already on this trip, and on a project: linking takes it off the project.
+                { transactionId: 4, date: '2026-03-11', description: 'GIFTS', amount: -20, currency: 'USD', currentTripId: 3, currentTripName: 'Chicago conference', currentProjectName: 'Kitchen' },
               ],
             },
           }}
@@ -162,7 +166,10 @@ describe('AiConsentCard', () => {
     );
 
     const preview = screen.getByTestId('ai-consent-preview');
-    expect(preview).toHaveTextContent('This puts 2 transactions on the trip “Chicago conference”:');
+    expect(preview).toHaveTextContent('This puts 4 transactions on the trip “Chicago conference”:');
+    expect(screen.getByTestId('ai-consent-preview-transaction-3')).toHaveTextContent('now on “Chicago conference”');
+    expect(screen.getByTestId('ai-consent-preview-transaction-4')).not.toHaveTextContent('now on');
+    expect(screen.getByTestId('ai-consent-preview-transaction-4')).toHaveTextContent('leaves the project “Kitchen”');
     expect(screen.getByTestId('ai-consent-preview-transaction-1')).toHaveTextContent('CITYRIDE TRIP');
     expect(screen.getByTestId('ai-consent-preview-transaction-1')).toHaveTextContent('28.12');
     expect(screen.getByTestId('ai-consent-preview-transaction-1')).not.toHaveTextContent('now on');
@@ -183,7 +190,7 @@ describe('AiConsentCard', () => {
               type: 'tripAssignment',
               trip: null,
               transactions: [
-                { transactionId: 2, date: '2026-03-10', description: 'CITYRIDE TIP', amount: -6, currency: 'USD', currentTripName: 'Denver' },
+                { transactionId: 2, date: '2026-03-10', description: 'CITYRIDE TIP', amount: -6, currency: 'USD', currentTripId: 7, currentTripName: 'Denver', currentProjectName: null },
               ],
             },
           }}
@@ -210,6 +217,7 @@ describe('AiConsentCard', () => {
               items: [
                 { transactionId: 1, date: '2026-03-09', description: 'LAKESHORE HOTEL', amount: -300, currency: 'USD', businessAmount: 300, previousBusinessAmount: null },
                 { transactionId: 2, date: '2026-03-10', description: 'DINNER', amount: -80, currency: 'USD', businessAmount: 40, previousBusinessAmount: 80 },
+                { transactionId: 3, date: '2026-03-11', description: 'STEAKHOUSE', amount: -84.2, currency: 'USD', businessAmount: 84.2, previousBusinessAmount: 84.2, denied: true },
               ],
             },
           }}
@@ -218,7 +226,9 @@ describe('AiConsentCard', () => {
       </ThemeProvider>
     );
 
-    expect(screen.getByTestId('ai-consent-preview')).toHaveTextContent('This sets how much of 2 trip expenses is business:');
+    expect(screen.getByTestId('ai-consent-preview')).toHaveTextContent('This sets how much of 3 trip expenses is business:');
+    expect(screen.getByTestId('ai-consent-preview-transaction-3')).toHaveTextContent('Its business part was denied: it still counts as personal.');
+    expect(screen.getByTestId('ai-consent-preview-transaction-2')).not.toHaveTextContent('denied');
     expect(screen.getByTestId('ai-consent-preview-transaction-1')).toHaveTextContent('Business: $300.00');
     expect(screen.getByTestId('ai-consent-preview-transaction-1')).not.toHaveTextContent('was');
     expect(screen.getByTestId('ai-consent-preview-transaction-2')).toHaveTextContent('Business: $40.00 (was $80.00)');

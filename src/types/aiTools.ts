@@ -132,7 +132,10 @@ export interface AiPreviewTransaction {
   /** The account's currency. */
   currency: string | null;
   /** The trip the transaction is on before the call. */
+  currentTripId?: number | null;
   currentTripName?: string | null;
+  /** The project it is on before the call: putting it on a trip takes it off the project. */
+  currentProjectName?: string | null;
 }
 
 export interface AiPreviewTripSplit extends AiPreviewTransaction {
@@ -140,6 +143,8 @@ export interface AiPreviewTripSplit extends AiPreviewTransaction {
   businessAmount: number;
   /** The business part before the call; null when none was set. */
   previousBusinessAmount: number | null;
+  /** The business part was denied: it is stored, but counts as personal until its status changes. */
+  denied?: boolean;
 }
 
 /** What the chat loop hands the UI while it waits for the user. */

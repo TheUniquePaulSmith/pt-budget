@@ -291,7 +291,9 @@
     "previewTripSplit_one": "Damit wird der geschäftliche Anteil von {{count}} Reiseausgabe festgelegt:",
     "previewTripSplit_other": "Damit wird der geschäftliche Anteil von {{count}} Reiseausgaben festgelegt:",
     "previewTripBusiness": "Geschäftlich: {{amount}}",
-    "previewTripBusinessWas": "Geschäftlich: {{amount}} (bisher {{previous}})"
+    "previewTripBusinessWas": "Geschäftlich: {{amount}} (bisher {{previous}})",
+    "previewTripLeavesProject": "wird aus dem Projekt „{{project}}“ entfernt",
+    "previewTripDenied": "Der geschäftliche Anteil wurde abgelehnt: Er zählt weiterhin als privat."
   },
   "panelContent": {
     "localCaption": "Eingabe {{input}} · Ausgabe {{output}} Tokens",

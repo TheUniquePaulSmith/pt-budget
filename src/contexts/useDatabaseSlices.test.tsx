@@ -24,6 +24,7 @@ vi.mock('./DatabaseContext', () => ({
 
 import {
   useDatabaseAccounts,
+  useDatabaseAiTools,
   useDatabaseBudget,
   useDatabaseCategories,
   useDatabaseCollections,
@@ -48,6 +49,7 @@ import {
 } from './useDatabaseSlices';
 
 const mockedUseDatabaseAccounts = vi.mocked(useDatabaseAccounts);
+const mockedUseDatabaseAiTools = vi.mocked(useDatabaseAiTools);
 const mockedUseDatabaseBudget = vi.mocked(useDatabaseBudget);
 const mockedUseDatabaseCategories = vi.mocked(useDatabaseCategories);
 const mockedUseDatabaseCollections = vi.mocked(useDatabaseCollections);
@@ -227,6 +229,9 @@ function mockDatabaseHooks() {
       updateIncomeSource: vi.fn(),
       deleteIncomeSource: vi.fn(),
     },
+    aiTools: {
+      runInAiChangeSet: vi.fn(),
+    },
   } as const;
 
   mockedUseDatabaseStatus.mockReturnValue(slices.status as never);
@@ -242,6 +247,7 @@ function mockDatabaseHooks() {
   mockedUseDatabaseTrips.mockReturnValue(slices.trips as never);
   mockedUseDatabaseDiagnostics.mockReturnValue(slices.diagnostics as never);
   mockedUseDatabaseSubscriptions.mockReturnValue(slices.subscriptions as never);
+  mockedUseDatabaseAiTools.mockReturnValue(slices.aiTools as never);
 
   return slices;
 }
@@ -249,6 +255,7 @@ function mockDatabaseHooks() {
 describe('useDatabaseSlices', () => {
   beforeEach(() => {
     mockedUseDatabaseAccounts.mockReset();
+    mockedUseDatabaseAiTools.mockReset();
     mockedUseDatabaseBudget.mockReset();
     mockedUseDatabaseCategories.mockReset();
     mockedUseDatabaseCollections.mockReset();
@@ -332,6 +339,8 @@ describe('useDatabaseSlices', () => {
     expect(result.current.applyTransactionClassifications).toBe(
       slices.transactions.applyTransactionClassifications
     );
+    // What the Automation tab applies is recorded in the AI change log.
+    expect(result.current.runInAiChangeSet).toBe(slices.aiTools.runInAiChangeSet);
   });
 
   it('maps subscriptions page data and actions from collection and subscription slices', () => {

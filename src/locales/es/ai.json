@@ -14,6 +14,9 @@
     "errorPrefix": "Error: {{message}}",
     "requestFailed": "La solicitud a la IA falló",
     "stopped": "Detenido.",
+    "thinking": "Pensando…",
+    "stoppedAtLimit": "La respuesta se cortó porque el modelo alcanzó su límite de salida. Pídale que continúe o haga una pregunta más concreta.",
+    "declined": "El modelo rechazó responder a esta solicitud.",
     "openSetup": "Abrir configuración",
     "localNotReady": "Cargue un modelo local o elija un proveedor en la nube en Configuración para empezar a chatear.",
     "providerNotReady": "El proveedor activo no está listo. Revise la configuración.",
@@ -24,6 +27,25 @@
     "send": "Enviar pregunta a la IA",
     "clearTooltip": "Borrar la conversación en todas las ventanas",
     "clearConversation": "Borrar conversación"
+  },
+  "attachments": {
+    "attach": "Adjuntar archivos",
+    "attachTooltip": "Adjuntar archivos PDF o imágenes",
+    "cannotAttach": "El modelo activo no puede leer archivos. Indique qué lee en Configuración.",
+    "cannotAttachLocal": "El modelo que se ejecuta en este navegador solo lee texto.",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "Los archivos se envían a {{provider}} con este mensaje y con cada solicitud posterior de la conversación. No se guardan en la base de datos.",
+    "rejected": {
+      "empty": "{{name}}: el archivo está vacío.",
+      "unreadable": "{{name}}: no se pudo leer el archivo.",
+      "unsupportedType": "{{name}}: solo se pueden adjuntar archivos PDF, JPEG, PNG, GIF y WebP.",
+      "imagesNotSupported": "{{name}}: el modelo activo no lee imágenes.",
+      "pdfNotSupported": "{{name}}: el modelo activo no lee archivos PDF.",
+      "tooManyInMessage": "{{name}}: un mensaje puede llevar {{perMessage}} archivos. Cambie el límite en la pestaña Herramientas.",
+      "tooManyInConversation": "{{name}}: esta conversación puede contener {{perConversation}} archivos. Cambie el límite en la pestaña Herramientas.",
+      "totalTooLarge": "{{name}}: los archivos de la conversación superarían los {{megabytes}} MB. Cambie el límite en la pestaña Herramientas."
+    }
   },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
@@ -118,6 +140,26 @@
     "hideApiKey": "Ocultar clave de API",
     "showApiKey": "Mostrar clave de API",
     "model": "Modelo",
+    "effort": "Esfuerzo",
+    "effortDefault": "Predeterminado del modelo",
+    "effortHelp": "Cuánto razona el modelo antes de responder. Los niveles más altos tardan más y usan más tokens.",
+    "effortUnavailable": "Este modelo no tiene ajuste de esfuerzo.",
+    "effortLevel": {
+      "low": "Bajo",
+      "medium": "Medio",
+      "high": "Alto",
+      "xhigh": "Muy alto",
+      "max": "Máximo"
+    },
+    "effortSummary": "esfuerzo: {{level}}",
+    "readsTitle": "Qué puede leer este modelo",
+    "readsImages": "Imágenes",
+    "readsPdf": "Archivos PDF",
+    "readsDetected": "Informado por el proveedor.",
+    "readsNotReported": "El proveedor no informó esto para el modelo. Configúrelo usted.",
+    "readsManual": "Este proveedor no indica qué puede leer un modelo. Active estas opciones solo si el modelo acepta esos archivos: el chat los enviará tal cual.",
+    "readsNeedModel": "Primero indique un modelo.",
+    "detectAgain": "Detectar de nuevo",
     "testConnection": "Probar conexión",
     "advanced": "Avanzado",
     "advancedSubtitle": "Certificado de cliente (PFX / mTLS)",
@@ -178,6 +220,13 @@
     "bypassOffHelp": "Las herramientas en Preguntar pausan el chat hasta que usted las permita.",
     "toolCallLimit": "Límite de llamadas a herramientas",
     "toolCallLimitHelp": "Rondas de llamadas a herramientas que el asistente puede ejecutar para una pregunta ({{min}}–{{max}}). Una ronda puede invocar varias herramientas a la vez. Tras la última ronda responde con lo que haya encontrado.",
+    "attachmentLimits": {
+      "title": "Archivos adjuntos",
+      "maxFilesPerMessage": "Archivos por mensaje",
+      "maxFilesPerConversation": "Archivos por conversación",
+      "maxTotalMegabytes": "Tamaño total (MB)",
+      "help": "Cuántos archivos puede llevar un chat. Se mantienen en la memoria de este navegador y se envían de nuevo con cada solicitud de la conversación, por lo que los valores máximos son {{perMessage}} por mensaje, {{perConversation}} por conversación y {{megabytes}} MB en total."
+    },
     "allowedThisSession": "Permitida en esta sesión",
     "toolPacks": "Paquetes de herramientas",
     "toolPacksHelp": "Los paquetes JSON declarativos añaden herramientas basadas en SQL. El SQL de cada herramienta se comprueba contra su clase de lectura/escritura declarada antes de poder usarse.",
@@ -227,7 +276,13 @@
     "allowOnce": "Permitir una vez",
     "allowSession": "Permitir en esta sesión",
     "allowAlways": "Permitir siempre",
-    "deny": "Denegar"
+    "deny": "Denegar",
+    "onceOnly": "Esta conversación tiene archivos adjuntos, así que cada cambio se consulta de uno en uno.",
+    "previewSave_one": "Esto guarda {{count}} elemento de documento en las transacciones que cubre:",
+    "previewSave_other": "Esto guarda {{count}} elementos de documento en las transacciones que cubren:",
+    "previewUpdates": "Sustituye lo que se guardó antes para este elemento.",
+    "previewComment_one": "También escribe el comentario de {{count}} transacción que no tiene ninguno: «{{comment}}»",
+    "previewComment_other": "También escribe el comentario de {{count}} transacciones que no tienen ninguno: «{{comment}}»"
   },
   "panelContent": {
     "localCaption": "Entrada {{input}} · Salida {{output}} tokens",
@@ -242,6 +297,7 @@
     "close": "Cerrar el panel de IA",
     "tabChat": "Chat",
     "tabAutomation": "Automatización",
+    "tabChanges": "Cambios",
     "tabTools": "Herramientas",
     "tabSetup": "Configuración"
   },
@@ -258,6 +314,65 @@
     "subtitle": "Revise las llamadas a herramientas y apruebe los cambios en la base de datos.",
     "autoApply": "Aplicar automáticamente las escrituras de clasificación",
     "empty": "Las sugerencias de clasificación y de reglas de comercio pendientes de revisión aparecerán aquí cuando el modelo las proponga. Las llamadas a herramientas que hace el modelo se muestran en línea en la pestaña Chat."
+  },
+  "changes": {
+    "title": "Cambios",
+    "subtitle": "Lo que el asistente cambió en sus datos. Deshacer devuelve un cambio a su estado anterior, salvo las filas que se modificaron de nuevo después.",
+    "scopeHelp": "Un cambio también puede incluir lo que la propia aplicación escribió mientras se ejecutaba la herramienta, como una notificación. Los cambios se conservan {{days}} días.",
+    "empty": "El asistente aún no ha cambiado nada.",
+    "loadFailed": "No se pudieron cargar los cambios",
+    "undo": "Deshacer",
+    "undoAria": "Deshacer {{tool}}",
+    "undoAllInChat_one": "Deshacer el cambio de este chat ({{count}})",
+    "undoAllInChat_other": "Deshacer los {{count}} cambios de este chat",
+    "thisChat": "Este chat",
+    "source": {
+      "automation": "Aplicado en Automatización"
+    },
+    "status": {
+      "undone": "Deshecho",
+      "partly_undone": "Deshecho en parte"
+    },
+    "op": {
+      "inserted": "{{n}} añadidos",
+      "updated": "{{n}} modificados",
+      "deleted": "{{n}} eliminados"
+    },
+    "tableSummary": "{{table}}: {{parts}}",
+    "table": {
+      "transactions": "Transacciones",
+      "categories": "Categorías",
+      "companies": "Comercios",
+      "notifications": "Notificaciones",
+      "merchant_rules": "Reglas de comercio",
+      "recurring_series": "Series recurrentes",
+      "transaction_series_links": "Vínculos de series",
+      "trip_expense_allocations": "Partes de empresa de viajes",
+      "transaction_details": "Detalles de documentos",
+      "transaction_detail_links": "Vínculos de documentos",
+      "income_source_deposits": "Depósitos de ingresos",
+      "loan_payments": "Pagos de préstamos",
+      "account_balance_snapshots": "Saldos de cuentas"
+    },
+    "dialog": {
+      "titleOne": "¿Deshacer este cambio?",
+      "titleMany_one": "¿Deshacer {{count}} cambio?",
+      "titleMany_other": "¿Deshacer {{count}} cambios?",
+      "body": "Cada fila vuelve a estar como estaba antes de que el asistente la cambiara. Una fila que se modificó de nuevo después se deja como está.",
+      "confirm": "Deshacer"
+    },
+    "result": {
+      "undone": "Deshecho.",
+      "partlyUndone": "Deshecho en parte: {{reverted}} restauradas, {{skipped}} se dejaron como están porque se modificaron de nuevo después.",
+      "unchanged": "No se deshizo nada: todas las filas se modificaron de nuevo después.",
+      "blocked": "No se deshizo porque otros registros aún dependen de él: {{details}}.",
+      "dependents": "{{n}} en {{table}} hacen referencia a {{parent}}",
+      "failed": "No se pudo deshacer: {{message}}"
+    },
+    "note": {
+      "undone": "El usuario deshizo el cambio realizado por {{tool}} ({{summary}}). Esos datos vuelven a estar como antes.",
+      "partlyUndone": "El usuario deshizo en parte el cambio realizado por {{tool}} ({{summary}}): {{skipped}} filas se habían modificado de nuevo y se dejaron como están."
+    }
   },
   "classificationReview": {
     "category": "Categoría: {{name}}",
@@ -309,7 +424,10 @@
     "used": "Se usó {{name}}",
     "input": "Entrada",
     "output": "Salida",
-    "unknownError": "Error desconocido"
+    "unknownError": "Error desconocido",
+    "undo": "Deshacer",
+    "undone": "Deshecho",
+    "partlyUndone": "Deshecho en parte"
   },
   "popout": {
     "title": "Asistente de IA – {{appName}}"

@@ -37,8 +37,12 @@ export interface AiLauncherSlotProps {
   onActivate?: () => void;
 }
 
-/** English default of the launcher's accessible name (`shell:aiLauncher.label` at render time). */
-export const AI_LAUNCHER_LABEL = 'Local AI';
+/**
+ * English default of the launcher's accessible name (`shell:aiLauncher.label`
+ * at render time). The launcher opens the assistant whichever provider answers,
+ * so it is not named after one: "Local AI" is the in-browser model only.
+ */
+export const AI_LAUNCHER_LABEL = 'AI Assistant';
 
 export default function AiLauncherSlot({ variant, onActivate }: AiLauncherSlotProps) {
   const { t } = useTranslation('shell');

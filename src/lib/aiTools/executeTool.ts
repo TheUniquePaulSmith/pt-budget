@@ -5,8 +5,9 @@ import {
   type AiDatabaseToolContext,
   type AiDatabaseToolResult,
   type AiToolExecutor,
+  type AiToolPreviewer,
 } from '@/lib/aiDatabaseTools';
-import { getBuiltinToolExecutor, PACK_TOOL_MAX_ROWS } from './builtinTools';
+import { getBuiltinToolExecutor, getBuiltinToolPreviewer, PACK_TOOL_MAX_ROWS } from './builtinTools';
 import { bindPackToolArguments } from './jsonToolPack';
 import type { AiToolRegistry } from './toolRegistry';
 
@@ -42,6 +43,12 @@ export function resolveToolExecutor(registry: AiToolRegistry, toolName: string):
     return createPackToolExecutor(registry, toolName);
   }
   return getBuiltinToolExecutor(toolName);
+}
+
+/** The consent-card previewer of a built-in tool, when it has one. Pack tools have none. */
+export function resolveToolPreviewer(registry: AiToolRegistry, toolName: string): AiToolPreviewer | undefined {
+  const tool = registry.getTool(toolName);
+  return tool && tool.source !== 'pack' ? getBuiltinToolPreviewer(toolName) : undefined;
 }
 
 /** Runs a tool call through the registry (built-in or pack). */

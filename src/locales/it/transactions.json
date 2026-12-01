@@ -109,7 +109,8 @@
       "trip": "Viaggio",
       "project": "Progetto",
       "series": "Serie",
-      "card": "Carta"
+      "card": "Carta",
+      "details": "Dettagli"
     }
   },
   "rowActions": {
@@ -131,6 +132,7 @@
     "setCategory": "Imposta categoria…",
     "setCompany": "Imposta esercente…",
     "editComment": "Modifica commento…",
+    "documentDetails": "Dettagli del documento…",
     "setTrip": "Imposta viaggio…",
     "changeTrip": "Cambia viaggio…",
     "subscriptionLink": "Collegamento abbonamento…",
@@ -340,5 +342,68 @@
       "inferred": "per inferenza",
       "manual": "da te"
     }
+  },
+  "documentDetails": {
+    "kind": {
+      "purchase_receipt": "Ricevuta",
+      "expense_report_line": "Riga della nota spese",
+      "other": "Documento"
+    },
+    "fromDocument": "Da {{name}}",
+    "amountOnDocument": "Importo sul documento",
+    "covers_one": "Copre {{count}} transazione",
+    "covers_other": "Copre {{count}} transazioni",
+    "thisTransaction": "questa transazione",
+    "checkMatches": "La somma delle transazioni corrisponde all'importo del documento.",
+    "checkShort": "Le transazioni sommano {{linked}}: {{difference}} in meno rispetto all'importo del documento.",
+    "checkOver": "Le transazioni sommano {{linked}}: {{difference}} in più rispetto all'importo del documento.",
+    "checkTotalOnly": "Le transazioni sommano {{linked}}.",
+    "checkOtherCurrency": "Non confrontato: il documento è in {{documentCurrency}}, le transazioni in {{linkedCurrency}}.",
+    "checkMixedCurrencies": "Non confrontato: le transazioni sono in valute diverse.",
+    "field": {
+      "merchant": "Esercente",
+      "date": "Data",
+      "order_number": "Numero d'ordine",
+      "payment_method": "Metodo di pagamento",
+      "subtotal": "Subtotale",
+      "tax": "Imposte",
+      "tip": "Mancia",
+      "fare": "Tariffa",
+      "fees": "Commissioni",
+      "discount": "Sconto",
+      "total": "Totale",
+      "pickup": "Partenza",
+      "dropoff": "Destinazione",
+      "pickup_time": "Ora di partenza",
+      "dropoff_time": "Ora di arrivo",
+      "distance": "Distanza",
+      "duration": "Durata",
+      "driver": "Autista",
+      "vehicle": "Veicolo",
+      "service": "Servizio",
+      "check_in": "Check-in",
+      "check_out": "Check-out",
+      "nights": "Notti",
+      "location": "Luogo",
+      "purpose": "Motivo",
+      "attendees": "Partecipanti",
+      "expense_type": "Tipo di spesa",
+      "report_name": "Nota spese",
+      "report_id": "ID della nota spese",
+      "line_number": "Riga",
+      "note": "Nota"
+    },
+    "dialogTitle": "Dettagli del documento",
+    "dialogSubtitle": "Ciò che ricevute e note spese dicono di questa transazione. L'assistente lo ha salvato dai file che hai allegato; i file stessi non vengono conservati.",
+    "empty": "Non è stato salvato nulla per questa transazione.",
+    "loadFailed": "Impossibile caricare i dettagli",
+    "savedOn": "Salvato il {{date}}",
+    "remove": "Rimuovi",
+    "removeAria": "Rimuovi {{title}}",
+    "removeTitle": "Rimuovere questi dettagli?",
+    "removeBody": "«{{title}}» viene rimosso da tutte le transazioni che copre. Le transazioni e i loro commenti restano.",
+    "removeFailed": "Impossibile rimuovere i dettagli",
+    "indicator_one": "{{count}} elemento di documento",
+    "indicator_other": "{{count}} elementi di documento"
   }
 }

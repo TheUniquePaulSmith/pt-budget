@@ -3,3 +3,7 @@
 # normalise them (see tests/fixtures/statements/README.md).
 tests/fixtures/statements/raw/** -text
 tests/fixtures/statements/layouts/** -text
+# Document fixtures (AI document features) are written by a script and compared
+# byte for byte with what it writes (see tests/fixtures/documents/README.md).
+tests/fixtures/documents/*.pdf binary
+tests/fixtures/documents/*.csv -text

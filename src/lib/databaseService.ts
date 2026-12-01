@@ -59,6 +59,8 @@ import {
 } from './sqlQueries';
 import { AppMetadataService } from './databaseServiceAppMetadata';
 import { NotificationsService } from './databaseServiceNotifications';
+import { AiChangeLogService } from './databaseServiceAiChangeLog';
+import { TransactionDetailsService } from './databaseServiceTransactionDetails';
 import { AiToolsService } from './databaseServiceAiTools';
 import { BudgetFundsService } from './databaseServiceBudgetFunds';
 import { ClassificationService } from './databaseServiceClassification';
@@ -141,6 +143,11 @@ export interface DatabaseWorkerTransport {
   queryWithTimeout(sql: string, parameters?: any[], timeoutMs?: number): Promise<any[]>;
   batchQueryReturning(sql: string, parameterSets?: any[][], options?: { useTransaction?: boolean }): Promise<any[]>;
   exec(sql: string): Promise<void>;
+  /**
+   * Starts (an id) or stops (`null`) recording this page's statements into an
+   * AI change set. Optional: a transport without it records nothing.
+   */
+  setJournal?(changeSetId: number | null): void;
   exportDatabaseSnapshot(): Promise<DatabaseVfsSnapshot>;
   importDatabaseSnapshot(snapshot: DatabaseVfsSnapshot): Promise<{
     isSuccessful: boolean;
@@ -222,6 +229,10 @@ export class DatabaseService {
   readonly tripExpenses: TripExpensesService;
   /** Income sources (schema v10): direct-deposit split, statement descriptions, deposits received. */
   readonly incomeSources: IncomeSourcesService;
+  /** The AI assistant's change log (schema v11): records what a tool call wrote and undoes it. */
+  readonly aiChangeLog: AiChangeLogService;
+  /** Document details (schema v11): items read from receipts and reports, linked to the transactions they cover. */
+  readonly transactionDetails: TransactionDetailsService;
 
   constructor(
     private readonly workerService: DatabaseWorkerTransport = databaseWorkerService
@@ -235,7 +246,9 @@ export class DatabaseService {
     this.preferences = new PreferencesService(workerService, this.appMetadata);
     this.tripExpenses = new TripExpensesService(workerService);
     this.incomeSources = new IncomeSourcesService(workerService);
-    this.imports = new ImportsService(workerService, this.tripExpenses, this.incomeSources);
+    this.transactionDetails = new TransactionDetailsService(workerService);
+    this.imports = new ImportsService(workerService, this.tripExpenses, this.incomeSources, this.transactionDetails);
+    this.aiChangeLog = new AiChangeLogService(workerService);
   }
 
   async initialize(): Promise<void> {
@@ -1061,7 +1074,8 @@ export class DatabaseService {
       LIMIT 1) as transfer_counterpart_id,
     (SELECT pa.name FROM transactions tp JOIN accounts pa ON pa.id = tp.account_id
       WHERE t.transfer_group_id IS NOT NULL AND tp.transfer_group_id = t.transfer_group_id AND tp.id != t.id
-      LIMIT 1) as transfer_counterpart_account_name
+      LIMIT 1) as transfer_counterpart_account_name,
+    (SELECT COUNT(*) FROM transaction_detail_links tdl WHERE tdl.transaction_id = t.id) as detail_count
   `;
 
   async getTransactionsPaginated(params: TransactionQueryParams): Promise<TransactionsPaginatedResult> {
@@ -1494,11 +1508,7 @@ export class DatabaseService {
       const sql = `
         SELECT ${this.TRANSACTION_SELECT}
         FROM transactions t
-        LEFT JOIN categories c ON t.category_id = c.id
-        LEFT JOIN companies comp ON t.company_id = comp.id
-        LEFT JOIN accounts a ON t.account_id = a.id
-        LEFT JOIN projects p ON t.project_id = p.id
-        LEFT JOIN trips tr ON t.trip_id = tr.id
+        ${this.TRANSACTION_JOINS}
         WHERE t.project_id = ?
         ORDER BY t.date DESC, t.id DESC
         LIMIT ? OFFSET ?
@@ -1526,11 +1536,7 @@ export class DatabaseService {
       const sql = `
         SELECT ${this.TRANSACTION_SELECT}
         FROM transactions t
-        LEFT JOIN categories c ON t.category_id = c.id
-        LEFT JOIN companies comp ON t.company_id = comp.id
-        LEFT JOIN accounts a ON t.account_id = a.id
-        LEFT JOIN projects p ON t.project_id = p.id
-        LEFT JOIN trips tr ON t.trip_id = tr.id
+        ${this.TRANSACTION_JOINS}
         WHERE t.trip_id = ?
         ORDER BY t.date DESC, t.id DESC
         LIMIT ? OFFSET ?
@@ -2060,6 +2066,7 @@ export class DatabaseService {
       await this.workerService.query(SUBSCRIPTION_QUERIES.DELETE_LINK_FOR_TRANSACTION, [id]);
       await this.tripExpenses.cleanupForDeletedTransaction(id);
       await this.incomeSources.cleanupForDeletedTransaction(id);
+      await this.transactionDetails.cleanupForDeletedTransaction(id);
       await this.workerService.query(TRANSACTION_QUERIES.DELETE, [id]);
       if (transferGroupId) {
         await this.workerService.query(CLASSIFICATION_QUERIES.CLEAR_TRANSFER_GROUP, [transferGroupId]);
@@ -2906,6 +2913,7 @@ export class DatabaseService {
       trip_id: row.trip_id ? row.trip_id : null,
       transfer_counterpart_id: row.transfer_counterpart_id ?? null,
       transfer_counterpart_account_name: row.transfer_counterpart_account_name || undefined,
+      detail_count: Number(row.detail_count ?? 0),
     };
   }
 

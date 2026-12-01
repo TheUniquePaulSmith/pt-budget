@@ -1,4 +1,7 @@
+import type { AiChatAttachmentRef } from '@/lib/aiAttachments/attachmentStore';
 import type { Category, MerchantRuleKind, MerchantRuleMatchType, Transaction } from './database';
+
+export type { AiChatAttachmentRef };
 
 export type AiWriteMode = 'review' | 'autoApply';
 
@@ -133,7 +136,17 @@ export interface AiChatMessage {
   toolCalls?: AiToolCallRecord[];
   /** Label of the provider that produced an assistant message. */
   providerLabel?: string;
+  /** Set when the reply ended early: the output limit was reached, or the model declined. */
+  stopReason?: AiChatStopReason;
+  /**
+   * Files sent with a user message. Only a reference: the bytes are held by
+   * the AI panel's attachment store for as long as the conversation lasts.
+   */
+  attachments?: AiChatAttachmentRef[];
 }
+
+/** Why a reply ended before the model was done. */
+export type AiChatStopReason = 'length' | 'refusal';
 
 export interface AiChatTokenUsage {
   promptTokens?: number;
@@ -148,6 +161,8 @@ export interface AiToolCallRecord {
   status: 'pending' | 'awaiting-consent' | 'running' | 'completed' | 'failed' | 'denied';
   result?: unknown;
   error?: string;
+  /** The AI change log's set holding what this call wrote; unset when it wrote nothing. */
+  changeSetId?: number;
 }
 
 export interface AiChatRunResult {
@@ -156,6 +171,7 @@ export interface AiChatRunResult {
   classificationSuggestions: TransactionClassificationSuggestion[];
   merchantRuleSuggestions: MerchantRuleSuggestion[];
   tokenUsage: AiChatTokenUsage;
+  stopReason?: AiChatStopReason;
 }
 
 // A merchant rule proposed by the local model for an unmatched description

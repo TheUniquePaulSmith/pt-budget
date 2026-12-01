@@ -1,10 +1,10 @@
 import type {
   ChatCompletionChunk,
-  ChatCompletionParams,
   ChatCompletionResponse,
 } from '@wllama/wllama/esm';
 
 import { logger } from '@/lib/logging';
+import { effectiveEffort, type AiEffortLevel } from './capabilities';
 import {
   AiProviderRequestError,
   describeHttpFailure,
@@ -13,7 +13,15 @@ import {
   toTestResult,
 } from './providerErrors';
 import { readSseEvents } from './sse';
-import type { AiProvider, AiProviderProfile, AiProviderTestResult, FetchLike } from './types';
+import type {
+  AiAttachmentPart,
+  AiProvider,
+  AiProviderChatParams,
+  AiProviderMessage,
+  AiProviderProfile,
+  AiProviderTestResult,
+  FetchLike,
+} from './types';
 
 const log = logger.child({ component: 'OpenAiCompatibleProvider' });
 
@@ -26,15 +34,81 @@ export function normalizeBaseUrl(baseUrl: string | undefined, fallback: string):
   return value.replace(/\/+$/, '');
 }
 
-/** Builds the JSON body for `POST {baseUrl}/chat/completions`. */
+function attachmentPart(part: AiAttachmentPart): Record<string, unknown> {
+  const dataUrl = `data:${part.mediaType};base64,${part.data}`;
+  if (part.kind === 'pdf') {
+    return { type: 'file', file: { filename: part.name, file_data: dataUrl } };
+  }
+  return { type: 'image_url', image_url: { url: dataUrl } };
+}
+
+/**
+ * The conversation in OpenAI's wire shape: attachment parts become `image_url`
+ * / `file` parts (each after a line with the file's name) and the copy of a
+ * turn another provider kept is dropped.
+ */
+export function toOpenAiMessages(messages: AiProviderMessage[]): Array<Record<string, unknown>> {
+  return messages.map((message) => {
+    if (message.role === 'user') {
+      if (typeof message.content === 'string') {
+        return { role: 'user', content: message.content };
+      }
+      if (!message.content.some((part) => part.type === 'attachment')) {
+        return { role: 'user', content: message.content.map((part) => (part.type === 'text' ? part.text : '')).join('\n') };
+      }
+      const parts: Array<Record<string, unknown>> = [];
+      for (const part of message.content) {
+        if (part.type === 'attachment') {
+          parts.push({ type: 'text', text: `File: ${part.name}` }, attachmentPart(part));
+        }
+      }
+      for (const part of message.content) {
+        if (part.type === 'text' && part.text.trim()) {
+          parts.push({ type: 'text', text: part.text });
+        }
+      }
+      return { role: 'user', content: parts };
+    }
+    if (message.role === 'assistant') {
+      return {
+        role: 'assistant',
+        content: message.content ?? null,
+        ...(message.tool_calls ? { tool_calls: message.tool_calls } : {}),
+      };
+    }
+    return { ...message };
+  });
+}
+
+function hasAttachments(messages: AiProviderMessage[]): boolean {
+  return messages.some(
+    (message) => message.role === 'user' && typeof message.content !== 'string' && message.content.some((part) => part.type === 'attachment')
+  );
+}
+
+/** `reasoning_effort` knows three levels; the two above "high" are sent as "high". */
+function toReasoningEffort(effort: AiEffortLevel): 'low' | 'medium' | 'high' {
+  return effort === 'low' || effort === 'medium' ? effort : 'high';
+}
+
+export interface OpenAiRequestOptions {
+  /** Sent as `reasoning_effort`; unset leaves the model's default. */
+  effort?: AiEffortLevel;
+}
+
+/**
+ * Builds the JSON body for `POST {baseUrl}/chat/completions`. No output cap is
+ * sent unless the caller gives one: the server's own limit applies.
+ */
 export function buildOpenAiChatBody(
-  params: ChatCompletionParams,
+  params: AiProviderChatParams,
   model: string,
-  stream: boolean
+  stream: boolean,
+  options: OpenAiRequestOptions = {}
 ): Record<string, unknown> {
   const body: Record<string, unknown> = {
     model,
-    messages: params.messages,
+    messages: toOpenAiMessages(params.messages),
     stream,
   };
 
@@ -47,6 +121,9 @@ export function buildOpenAiChatBody(
   }
   if (typeof params.max_tokens === 'number') {
     body.max_tokens = params.max_tokens;
+  }
+  if (options.effort) {
+    body.reasoning_effort = toReasoningEffort(options.effort);
   }
   if (stream) {
     body.stream_options = { include_usage: true };
@@ -130,18 +207,24 @@ export function createOpenAiCompatibleProvider(
     profile.kind === 'openai' ? 'https://api.openai.com/v1' : 'http://localhost:11434/v1'
   );
   const model = profile.model.trim();
+  const requestOptions: OpenAiRequestOptions = { effort: effectiveEffort(profile) };
 
-  const post = async (params: ChatCompletionParams, stream: boolean): Promise<Response> => {
+  const post = async (params: AiProviderChatParams, stream: boolean): Promise<Response> => {
     const response = await fetchOrThrow(fetchImpl, `${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: buildHeaders(profile.apiKey),
-      body: JSON.stringify(buildOpenAiChatBody(params, model, stream)),
+      body: JSON.stringify(buildOpenAiChatBody(params, model, stream, requestOptions)),
       signal: params.abortSignal,
     });
 
     if (!response.ok) {
       const body = await readErrorBody(response);
-      throw new AiProviderRequestError(describeHttpFailure(response.status, body), { status: response.status });
+      const failure = describeHttpFailure(response.status, body);
+      // The file switches of this profile are set by hand; a server that rejects the parts says so here.
+      const hint = response.status === 400 && hasAttachments(params.messages)
+        ? ' The request included attached files: if this model cannot read them, turn off "Images" or "PDF files" for this profile in Setup.'
+        : '';
+      throw new AiProviderRequestError(`${failure}${hint}`, { status: response.status });
     }
 
     return response;

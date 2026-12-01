@@ -152,6 +152,10 @@ class DatabaseWorker {
     this.queryQueue = [];
     this.isProcessingQuery = false;
 
+    // True once this connection has the change journal's triggers (see
+    // installChangeJournal); reset on every open.
+    this.changeJournalReady = false;
+
     // Encryption — cached in worker memory for the lifetime of this
     // SharedWorker instance (i.e. while at least one tab remains open).
     // `rootKey` is the database's random 256-bit root key as raw bytes (kept
@@ -1206,6 +1210,82 @@ class DatabaseWorker {
     // Relax durability to match new-database behavior on reopen (the base VFS
     // honors this to use 'relaxed' IndexedDB transaction durability).
     await this.sqlite3.exec(this.db, 'PRAGMA synchronous=NORMAL');
+    // The change journal's triggers must also see the row an INSERT OR REPLACE
+    // displaces: SQLite fires delete triggers for it only with this on. The
+    // app has no other triggers, so nothing else changes.
+    await this.sqlite3.exec(this.db, 'PRAGMA recursive_triggers=ON');
+  }
+
+  // Installs the change journal on this connection: a TEMP scope table and
+  // TEMP triggers on every user table (database-change-journal.js). They are
+  // per connection, so this runs on every open, after migrations. A failure
+  // never blocks the database: AI changes are then simply not recorded, and
+  // the page is told so when it asks to record one.
+  async installChangeJournal(requestLog) {
+    const log = requestLog || this.activeLog;
+    this.changeJournalReady = false;
+    try {
+      const journal = await import('/database-change-journal.js');
+      const tableNames = [];
+      await this.sqlite3.exec(
+        this.db,
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+        (row) => { tableNames.push(row[0]); }
+      );
+
+      const tables = [];
+      for (const name of tableNames) {
+        if (!journal.isJournaledTable(name)) {
+          continue;
+        }
+        const columns = [];
+        await this.sqlite3.exec(
+          this.db,
+          `PRAGMA table_info(${journal.quoteIdentifier(name)})`,
+          (row, columnNames) => {
+            const record = {};
+            columnNames.forEach((columnName, index) => { record[columnName] = row[index]; });
+            columns.push({ name: record.name, type: record.type, pk: record.pk });
+          }
+        );
+        tables.push({ name, columns });
+      }
+
+      for (const statement of journal.buildJournalSetupStatements(tables)) {
+        await this.sqlite3.exec(this.db, statement);
+      }
+      this.changeJournalReady = true;
+      log.debug('Change journal installed', { tables: tables.length });
+    } catch (error) {
+      log.error('Failed to install the change journal', { error });
+    }
+  }
+
+  // Runs one queued request with the change journal recording into
+  // `journalId` (a change set id), and always clears the scope afterwards. The
+  // queue runs one request at a time, so nothing else can write while the
+  // scope is set. Without a usable id the request runs unrecorded.
+  async withJournalScope(journalId, task) {
+    if (journalId === undefined || journalId === null) {
+      return await task();
+    }
+    const journal = await import('/database-change-journal.js');
+    const scope = journal.journalScopeStatements(journalId);
+    if (!scope || !this.changeJournalReady || !this.isConnected || !this.db) {
+      return await task();
+    }
+    await this.sqlite3.exec(this.db, scope.begin);
+    try {
+      return await task();
+    } finally {
+      try {
+        if (this.isConnected && this.db) {
+          await this.sqlite3.exec(this.db, scope.end);
+        }
+      } catch (error) {
+        this.activeLog.error('Failed to clear the change journal scope', { error });
+      }
+    }
   }
 
   async openDatabase(filename = '/budget-app.db', isNew = false, options = {}, requestLog) {
@@ -1268,6 +1348,9 @@ class DatabaseWorker {
         await this.ensureIndexes(undefined, log);
       }
 
+      // After migrations: a table rebuild would drop the triggers with the table.
+      await this.installChangeJournal(log);
+
       log.info('Database opened', { filename, isNew, durationMs: Date.now() - startedAt });
       return {
         type: 'database_opened',
@@ -1289,12 +1372,12 @@ class DatabaseWorker {
     }
   }
 
-  async executeQuery(sql, parameters = [], requestLog) {
+  async executeQuery(sql, parameters = [], requestLog, journalId) {
     // Queue the query operation to prevent concurrent access. The
     // connectivity check happens inside the queued task (not before
     // enqueueing) so a query that arrives while an export/import is
     // mid-flight waits its turn instead of failing immediately.
-    return await this.enqueueQuery(async () => {
+    return await this.enqueueQuery(() => this.withJournalScope(journalId, async () => {
       const log = this.activeLog;
       if (!this.isConnected || !this.db) {
         log.warn('Query rejected: database not connected', { sql });
@@ -1366,11 +1449,11 @@ class DatabaseWorker {
           }
         };
       }
-    }, requestLog);
+    }), requestLog);
   }
 
-  async executeBatchQuery(sql, parameterSets = [], options = {}, requestLog) {
-    return await this.enqueueQuery(async () => {
+  async executeBatchQuery(sql, parameterSets = [], options = {}, requestLog, journalId) {
+    return await this.enqueueQuery(() => this.withJournalScope(journalId, async () => {
       const log = this.activeLog;
       if (!this.isConnected || !this.db) {
         log.warn('Batch query rejected: database not connected', { sql });
@@ -1467,7 +1550,7 @@ class DatabaseWorker {
           }
         };
       }
-    }, requestLog);
+    }), requestLog);
   }
 
   bindParameters(stmt, parameters = []) {
@@ -1475,6 +1558,10 @@ class DatabaseWorker {
       const param = parameters[index];
       if (param === null || param === undefined) {
         this.sqlite3.bind_null(stmt, index + 1);
+      } else if (typeof param === 'boolean') {
+        // SQLite has no boolean type: true / false are 1 / 0. Bound as text,
+        // 'true' is not a truthy value in SQL (CASE WHEN 'true' is false).
+        this.sqlite3.bind_int(stmt, index + 1, param ? 1 : 0);
       } else if (typeof param === 'number') {
         if (Number.isInteger(param)) {
           this.sqlite3.bind_int(stmt, index + 1, param);
@@ -1586,11 +1673,11 @@ class DatabaseWorker {
     return results;
   }
 
-  async executeCommand(sql, requestLog) {
+  async executeCommand(sql, requestLog, journalId) {
     // Queue the command operation to prevent concurrent access. The
     // connectivity check happens inside the queued task, matching
     // executeQuery/executeBatchQuery.
-    return await this.enqueueQuery(async () => {
+    return await this.enqueueQuery(() => this.withJournalScope(journalId, async () => {
       const log = this.activeLog;
       if (!this.isConnected || !this.db) {
         log.warn('Command rejected: database not connected', { sql });
@@ -1632,7 +1719,7 @@ class DatabaseWorker {
           sqlResponse: { error: error.message, sql }
         };
       }
-    }, requestLog);
+    }), requestLog);
   }
 
   async exportDatabase(requestLog) {
@@ -2049,8 +2136,10 @@ class DatabaseWorker {
           };
           break;
 
+        // `payload.journal` is the change set an AI tool's writes are recorded
+        // into (see withJournalScope); absent for everything else.
         case 'query':
-          response = await this.executeQuery(payload.sql, payload.parameters, log);
+          response = await this.executeQuery(payload.sql, payload.parameters, log, payload.journal);
           break;
 
         case 'batch_query':
@@ -2058,12 +2147,13 @@ class DatabaseWorker {
             payload.sql,
             payload.parameterSets,
             payload.options,
-            log
+            log,
+            payload.journal
           );
           break;
 
         case 'exec':
-          response = await this.executeCommand(payload.sql, log);
+          response = await this.executeCommand(payload.sql, log, payload.journal);
           break;
           
         case 'ping':

@@ -40,7 +40,7 @@
     "more": "{{count}} weitere… Klicken Sie auf die Glocke, um alle zu sehen."
   },
   "aiLauncher": {
-    "label": "Lokale KI",
+    "label": "KI-Assistent",
     "title": "{{label}} (Rechtsklick für Fensteroptionen)",
     "openSidebar": "Als Seitenleiste öffnen",
     "openMaximized": "Maximiert öffnen",

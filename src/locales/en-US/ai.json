@@ -14,6 +14,9 @@
     "errorPrefix": "Error: {{message}}",
     "requestFailed": "AI request failed",
     "stopped": "Stopped.",
+    "thinking": "Thinking…",
+    "stoppedAtLimit": "The reply was cut off because the model reached its output limit. Ask it to continue, or ask a narrower question.",
+    "declined": "The model declined to answer this request.",
     "openSetup": "Open Setup",
     "localNotReady": "Load a local model, or choose a cloud provider, in Setup to start chatting.",
     "providerNotReady": "The active provider is not ready. Check Setup.",
@@ -24,6 +27,25 @@
     "send": "Send AI prompt",
     "clearTooltip": "Clear the conversation in every window",
     "clearConversation": "Clear conversation"
+  },
+  "attachments": {
+    "attach": "Attach files",
+    "attachTooltip": "Attach PDF files or images",
+    "cannotAttach": "The active model cannot read files. Set what it reads in Setup.",
+    "cannotAttachLocal": "The model that runs in this browser reads text only.",
+    "size": "{{value}} {{unit}}",
+    "chip": "{{name}} · {{size}}",
+    "sentTo": "Files are sent to {{provider}} with this message and with every later request of the conversation. They are not saved in the database.",
+    "rejected": {
+      "empty": "{{name}}: the file is empty.",
+      "unreadable": "{{name}}: the file could not be read.",
+      "unsupportedType": "{{name}}: only PDF, JPEG, PNG, GIF and WebP files can be attached.",
+      "imagesNotSupported": "{{name}}: the active model does not read images.",
+      "pdfNotSupported": "{{name}}: the active model does not read PDF files.",
+      "tooManyInMessage": "{{name}}: a message can carry {{perMessage}} files. Change the limit in the Tools tab.",
+      "tooManyInConversation": "{{name}}: this conversation can hold {{perConversation}} files. Change the limit in the Tools tab.",
+      "totalTooLarge": "{{name}}: the conversation's files would be larger than {{megabytes}} MB. Change the limit in the Tools tab."
+    }
   },
   "modelSelector": {
     "fileSize": "{{value}} {{unit}}",
@@ -118,6 +140,26 @@
     "hideApiKey": "Hide API key",
     "showApiKey": "Show API key",
     "model": "Model",
+    "effort": "Effort",
+    "effortDefault": "Model default",
+    "effortHelp": "How hard the model thinks before it answers. Higher levels take longer and use more tokens.",
+    "effortUnavailable": "This model has no effort setting.",
+    "effortLevel": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "xhigh": "Extra high",
+      "max": "Max"
+    },
+    "effortSummary": "effort: {{level}}",
+    "readsTitle": "What this model can read",
+    "readsImages": "Images",
+    "readsPdf": "PDF files",
+    "readsDetected": "Reported by the provider.",
+    "readsNotReported": "The provider did not report this for the model. Set it yourself.",
+    "readsManual": "This provider does not say what a model can read. Turn these on only if the model accepts such files: the chat then sends them as they are.",
+    "readsNeedModel": "Enter a model first.",
+    "detectAgain": "Detect again",
     "testConnection": "Test connection",
     "advanced": "Advanced",
     "advancedSubtitle": "Client certificate (PFX / mTLS)",
@@ -178,6 +220,13 @@
     "bypassOffHelp": "Tools set to Ask pause the chat until you allow them.",
     "toolCallLimit": "Tool-call limit",
     "toolCallLimitHelp": "Rounds of tool calls the assistant may run for one question ({{min}}–{{max}}). A round can call several tools at once. After the last round it answers from what it found.",
+    "attachmentLimits": {
+      "title": "Attached files",
+      "maxFilesPerMessage": "Files per message",
+      "maxFilesPerConversation": "Files per conversation",
+      "maxTotalMegabytes": "Total size (MB)",
+      "help": "How many files a chat may carry. They are kept in this browser's memory and sent again with every request of the conversation, so the highest values are {{perMessage}} per message, {{perConversation}} per conversation and {{megabytes}} MB in total."
+    },
     "allowedThisSession": "Allowed for this session",
     "toolPacks": "Tool packs",
     "toolPacksHelp": "Declarative JSON packs add SQL-backed tools. Each tool's SQL is checked against its declared read/write class before it can be used.",
@@ -227,7 +276,13 @@
     "allowOnce": "Allow once",
     "allowSession": "Allow this session",
     "allowAlways": "Always allow",
-    "deny": "Deny"
+    "deny": "Deny",
+    "onceOnly": "This conversation has attached files, so every change is asked for one at a time.",
+    "previewSave_one": "This saves {{count}} document item on the transactions it covers:",
+    "previewSave_other": "This saves {{count}} document items on the transactions they cover:",
+    "previewUpdates": "Replaces what was saved for this item before.",
+    "previewComment_one": "Also sets the comment of {{count}} transaction that has none: “{{comment}}”",
+    "previewComment_other": "Also sets the comment of {{count}} transactions that have none: “{{comment}}”"
   },
   "panelContent": {
     "localCaption": "Input {{input}} · Output {{output}} tokens",
@@ -242,6 +297,7 @@
     "close": "Close AI panel",
     "tabChat": "Chat",
     "tabAutomation": "Automation",
+    "tabChanges": "Changes",
     "tabTools": "Tools",
     "tabSetup": "Setup"
   },
@@ -258,6 +314,65 @@
     "subtitle": "Review tool calls and approve database changes.",
     "autoApply": "Auto-apply classification writes",
     "empty": "Reviewable classification and merchant rule suggestions will appear here when the model proposes them. Tool calls the model makes are shown inline in the Chat tab."
+  },
+  "changes": {
+    "title": "Changes",
+    "subtitle": "What the assistant changed in your data. Undo puts a change back, except for rows that were changed again afterwards.",
+    "scopeHelp": "A change can also include what the app itself wrote while the tool ran, such as a notification. Changes are kept for {{days}} days.",
+    "empty": "The assistant has not changed anything yet.",
+    "loadFailed": "Failed to load the changes",
+    "undo": "Undo",
+    "undoAria": "Undo {{tool}}",
+    "undoAllInChat_one": "Undo the {{count}} change of this chat",
+    "undoAllInChat_other": "Undo all {{count}} changes of this chat",
+    "thisChat": "This chat",
+    "source": {
+      "automation": "Applied in Automation"
+    },
+    "status": {
+      "undone": "Undone",
+      "partly_undone": "Partly undone"
+    },
+    "op": {
+      "inserted": "{{n}} added",
+      "updated": "{{n}} changed",
+      "deleted": "{{n}} removed"
+    },
+    "tableSummary": "{{table}}: {{parts}}",
+    "table": {
+      "transactions": "Transactions",
+      "categories": "Categories",
+      "companies": "Companies",
+      "notifications": "Notifications",
+      "merchant_rules": "Merchant rules",
+      "recurring_series": "Recurring series",
+      "transaction_series_links": "Series links",
+      "trip_expense_allocations": "Trip business parts",
+      "transaction_details": "Document details",
+      "transaction_detail_links": "Document links",
+      "income_source_deposits": "Income deposits",
+      "loan_payments": "Loan payments",
+      "account_balance_snapshots": "Account balances"
+    },
+    "dialog": {
+      "titleOne": "Undo this change?",
+      "titleMany_one": "Undo {{count}} change?",
+      "titleMany_other": "Undo {{count}} changes?",
+      "body": "Every row is put back as it was before the assistant changed it. A row that was changed again afterwards is left as it is.",
+      "confirm": "Undo"
+    },
+    "result": {
+      "undone": "Undone.",
+      "partlyUndone": "Partly undone: {{reverted}} put back, {{skipped}} left as they are because they were changed again afterwards.",
+      "unchanged": "Nothing was undone: every row was changed again afterwards.",
+      "blocked": "Not undone, because other records still depend on it: {{details}}.",
+      "dependents": "{{n}} in {{table}} refer to {{parent}}",
+      "failed": "The undo failed: {{message}}"
+    },
+    "note": {
+      "undone": "The user undid the change made by {{tool}} ({{summary}}). That data is back as it was before.",
+      "partlyUndone": "The user partly undid the change made by {{tool}} ({{summary}}): {{skipped}} rows had been changed again and were left as they are."
+    }
   },
   "classificationReview": {
     "category": "Category: {{name}}",
@@ -309,7 +424,10 @@
     "used": "Used {{name}}",
     "input": "Input",
     "output": "Output",
-    "unknownError": "Unknown error"
+    "unknownError": "Unknown error",
+    "undo": "Undo",
+    "undone": "Undone",
+    "partlyUndone": "Partly undone"
   },
   "popout": {
     "title": "AI assistant – {{appName}}"

@@ -7,6 +7,8 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockSetToolCallLimit = vi.fn().mockResolvedValue(undefined);
+const mockSetAttachmentLimits = vi.fn().mockResolvedValue(undefined);
+const storedAttachmentLimits = { maxFilesPerMessage: 10, maxFilesPerConversation: 20, maxTotalMegabytes: 20 };
 
 vi.mock('./AiToolsContext', () => ({
   useAiToolsContext: () => ({
@@ -17,6 +19,8 @@ vi.mock('./AiToolsContext', () => ({
     sessionGrants: [],
     toolCallLimit: 8,
     setToolCallLimit: mockSetToolCallLimit,
+    attachmentLimits: storedAttachmentLimits,
+    setAttachmentLimits: mockSetAttachmentLimits,
   }),
 }));
 
@@ -75,5 +79,57 @@ describe('AiToolsTab tool-call limit', () => {
     await user.tab();
 
     expect(mockSetToolCallLimit).not.toHaveBeenCalled();
+  });
+});
+
+describe('AiToolsTab attached-file limits', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('shows the stored limits and the ceilings', () => {
+    renderTab();
+
+    expect(screen.getByLabelText('Files per message')).toHaveValue(10);
+    expect(screen.getByLabelText('Files per conversation')).toHaveValue(20);
+    expect(screen.getByLabelText('Total size (MB)')).toHaveValue(20);
+    expect(screen.getByTestId('ai-attachment-limits-setting')).toHaveTextContent(
+      'the highest values are 25 per message, 100 per conversation and 64 MB in total'
+    );
+  });
+
+  it('saves a changed limit together with the others', async () => {
+    const user = userEvent.setup();
+    renderTab();
+
+    const input = screen.getByTestId('ai-attachment-limit-maxTotalMegabytes');
+    await user.clear(input);
+    await user.type(input, '48');
+    await user.tab();
+
+    expect(mockSetAttachmentLimits).toHaveBeenCalledWith({ maxFilesPerMessage: 10, maxFilesPerConversation: 20, maxTotalMegabytes: 48 });
+  });
+
+  it('holds a typed value to its ceiling', async () => {
+    const user = userEvent.setup();
+    renderTab();
+
+    const input = screen.getByTestId('ai-attachment-limit-maxTotalMegabytes');
+    await user.clear(input);
+    await user.type(input, '5000');
+    await user.tab();
+
+    expect(input).toHaveValue(64);
+    expect(mockSetAttachmentLimits).toHaveBeenCalledWith(expect.objectContaining({ maxTotalMegabytes: 64 }));
+  });
+
+  it('does not save when nothing changed', async () => {
+    const user = userEvent.setup();
+    renderTab();
+
+    await user.click(screen.getByTestId('ai-attachment-limit-maxFilesPerMessage'));
+    await user.tab();
+
+    expect(mockSetAttachmentLimits).not.toHaveBeenCalled();
   });
 });

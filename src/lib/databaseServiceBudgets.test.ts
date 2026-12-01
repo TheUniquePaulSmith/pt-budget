@@ -806,7 +806,7 @@ describe('DatabaseService delegate wrappers', () => {
 
   it('pages project-linked transactions with a total count', async () => {
     const query = vi.fn(async (sql: string, _params?: unknown[]) => {
-      if (String(sql).includes('COUNT')) return [{ total: 12 }];
+      if (String(sql).includes('COUNT(*) as total')) return [{ total: 12 }];
       return [];
     });
     const service = createService(query);
@@ -814,13 +814,13 @@ describe('DatabaseService delegate wrappers', () => {
     const result = await service.getTransactionsByProjectPaginated(9, 2, 5);
 
     expect(result.total).toBe(12);
-    const dataCall = query.mock.calls.find((call) => !String(call[0]).includes('COUNT'));
+    const dataCall = query.mock.calls.find((call) => !String(call[0]).includes('COUNT(*) as total'));
     expect(dataCall?.[1]).toEqual([9, 5, 10]);
   });
 
   it('pages trip-linked transactions with a total count', async () => {
     const query = vi.fn(async (sql: string, _params?: unknown[]) => {
-      if (String(sql).includes('COUNT')) return [{ total: 3 }];
+      if (String(sql).includes('COUNT(*) as total')) return [{ total: 3 }];
       return [];
     });
     const service = createService(query);
@@ -828,7 +828,7 @@ describe('DatabaseService delegate wrappers', () => {
     const result = await service.getTransactionsByTripPaginated(12, 0, 25);
 
     expect(result.total).toBe(3);
-    const dataCall = query.mock.calls.find((call) => !String(call[0]).includes('COUNT'));
+    const dataCall = query.mock.calls.find((call) => !String(call[0]).includes('COUNT(*) as total'));
     expect(dataCall?.[1]).toEqual([12, 25, 0]);
   });
 });

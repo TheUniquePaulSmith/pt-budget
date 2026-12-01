@@ -109,7 +109,8 @@
       "trip": "Viagem",
       "project": "Projeto",
       "series": "Série",
-      "card": "Cartão"
+      "card": "Cartão",
+      "details": "Detalhes"
     }
   },
   "rowActions": {
@@ -131,6 +132,7 @@
     "setCategory": "Definir categoria…",
     "setCompany": "Definir estabelecimento…",
     "editComment": "Editar comentário…",
+    "documentDetails": "Detalhes do documento…",
     "setTrip": "Definir viagem…",
     "changeTrip": "Alterar viagem…",
     "subscriptionLink": "Vínculo com assinatura…",
@@ -340,5 +342,68 @@
       "inferred": "por inferência",
       "manual": "por você"
     }
+  },
+  "documentDetails": {
+    "kind": {
+      "purchase_receipt": "Recibo",
+      "expense_report_line": "Linha do relatório de despesas",
+      "other": "Documento"
+    },
+    "fromDocument": "De {{name}}",
+    "amountOnDocument": "Valor no documento",
+    "covers_one": "Cobre {{count}} transação",
+    "covers_other": "Cobre {{count}} transações",
+    "thisTransaction": "esta transação",
+    "checkMatches": "As transações somam o valor do documento.",
+    "checkShort": "As transações somam {{linked}}: {{difference}} a menos que o valor do documento.",
+    "checkOver": "As transações somam {{linked}}: {{difference}} a mais que o valor do documento.",
+    "checkTotalOnly": "As transações somam {{linked}}.",
+    "checkOtherCurrency": "Não comparado: o documento está em {{documentCurrency}} e as transações em {{linkedCurrency}}.",
+    "checkMixedCurrencies": "Não comparado: as transações estão em moedas diferentes.",
+    "field": {
+      "merchant": "Estabelecimento",
+      "date": "Data",
+      "order_number": "Número do pedido",
+      "payment_method": "Forma de pagamento",
+      "subtotal": "Subtotal",
+      "tax": "Impostos",
+      "tip": "Gorjeta",
+      "fare": "Tarifa",
+      "fees": "Taxas",
+      "discount": "Desconto",
+      "total": "Total",
+      "pickup": "Embarque",
+      "dropoff": "Destino",
+      "pickup_time": "Horário de embarque",
+      "dropoff_time": "Horário de chegada",
+      "distance": "Distância",
+      "duration": "Duração",
+      "driver": "Motorista",
+      "vehicle": "Veículo",
+      "service": "Serviço",
+      "check_in": "Check-in",
+      "check_out": "Check-out",
+      "nights": "Noites",
+      "location": "Local",
+      "purpose": "Finalidade",
+      "attendees": "Participantes",
+      "expense_type": "Tipo de despesa",
+      "report_name": "Relatório",
+      "report_id": "ID do relatório",
+      "line_number": "Linha",
+      "note": "Observação"
+    },
+    "dialogTitle": "Detalhes do documento",
+    "dialogSubtitle": "O que os recibos e os relatórios de despesas dizem sobre esta transação. O assistente salvou a partir dos arquivos que você anexou; os arquivos em si não são mantidos.",
+    "empty": "Nada foi salvo para esta transação.",
+    "loadFailed": "Não foi possível carregar os detalhes",
+    "savedOn": "Salvo em {{date}}",
+    "remove": "Remover",
+    "removeAria": "Remover {{title}}",
+    "removeTitle": "Remover estes detalhes?",
+    "removeBody": "“{{title}}” é removido de todas as transações que cobre. As transações e seus comentários permanecem.",
+    "removeFailed": "Não foi possível remover os detalhes",
+    "indicator_one": "{{count}} item de documento",
+    "indicator_other": "{{count}} itens de documento"
   }
 }

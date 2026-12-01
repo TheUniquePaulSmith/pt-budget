@@ -106,7 +106,8 @@
       "trip": "旅行",
       "project": "プロジェクト",
       "series": "シリーズ",
-      "card": "カード"
+      "card": "カード",
+      "details": "詳細"
     }
   },
   "rowActions": {
@@ -128,6 +129,7 @@
     "setCategory": "カテゴリを設定…",
     "setCompany": "取引先を設定…",
     "editComment": "コメントを編集…",
+    "documentDetails": "書類の詳細…",
     "setTrip": "旅行を設定…",
     "changeTrip": "旅行を変更…",
     "subscriptionLink": "サブスクリプションのリンク…",
@@ -329,5 +331,66 @@
       "inferred": "推定により",
       "manual": "手動で"
     }
+  },
+  "documentDetails": {
+    "kind": {
+      "purchase_receipt": "領収書",
+      "expense_report_line": "経費精算書の明細行",
+      "other": "書類"
+    },
+    "fromDocument": "{{name}} より",
+    "amountOnDocument": "書類上の金額",
+    "covers_other": "{{count}} 件の取引が対象",
+    "thisTransaction": "この取引",
+    "checkMatches": "取引の合計は書類上の金額と一致しています。",
+    "checkShort": "取引の合計は {{linked}} で、書類上の金額より {{difference}} 少なくなっています。",
+    "checkOver": "取引の合計は {{linked}} で、書類上の金額より {{difference}} 多くなっています。",
+    "checkTotalOnly": "取引の合計は {{linked}} です。",
+    "checkOtherCurrency": "比較していません：書類は {{documentCurrency}}、取引は {{linkedCurrency}} です。",
+    "checkMixedCurrencies": "比較していません：取引の通貨が異なります。",
+    "field": {
+      "merchant": "取引先",
+      "date": "日付",
+      "order_number": "注文番号",
+      "payment_method": "支払い方法",
+      "subtotal": "小計",
+      "tax": "税",
+      "tip": "チップ",
+      "fare": "運賃",
+      "fees": "手数料",
+      "discount": "割引",
+      "total": "合計",
+      "pickup": "乗車地",
+      "dropoff": "降車地",
+      "pickup_time": "乗車時刻",
+      "dropoff_time": "降車時刻",
+      "distance": "距離",
+      "duration": "所要時間",
+      "driver": "ドライバー",
+      "vehicle": "車両",
+      "service": "サービス",
+      "check_in": "チェックイン",
+      "check_out": "チェックアウト",
+      "nights": "宿泊数",
+      "location": "場所",
+      "purpose": "目的",
+      "attendees": "参加者",
+      "expense_type": "経費の種類",
+      "report_name": "精算書",
+      "report_id": "精算書 ID",
+      "line_number": "行",
+      "note": "メモ"
+    },
+    "dialogTitle": "書類の詳細",
+    "dialogSubtitle": "領収書や経費精算書に記載された、この取引に関する情報です。添付されたファイルからアシスタントが保存しました。ファイル自体は保持されません。",
+    "empty": "この取引には何も保存されていません。",
+    "loadFailed": "詳細を読み込めませんでした",
+    "savedOn": "{{date}} に保存",
+    "remove": "除去",
+    "removeAria": "{{title}} を除去",
+    "removeTitle": "この詳細を除去しますか？",
+    "removeBody": "「{{title}}」は、対象のすべての取引から除去されます。取引とそのコメントは残ります。",
+    "removeFailed": "詳細を除去できませんでした",
+    "indicator_other": "書類の項目 {{count}} 件"
   }
 }

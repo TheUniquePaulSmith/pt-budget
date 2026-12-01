@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
 
+import {
+  ANTHROPIC_PLACEHOLDER_KEY,
+  addAnthropicProfile,
+  askAi,
+  hasToolResult,
+  mockAnthropic,
+  openAiPanel,
+} from './helpers/anthropicMock';
 import { bootstrapDatabase } from './helpers/bootstrap';
 
 // The Anthropic setup form loads the models the key can use (GET /v1/models)
@@ -73,4 +81,82 @@ test('Anthropic profile lists the models from the Models API', async ({ page, co
 
   await page.getByTestId('ai-provider-save').click();
   await expect(page.getByTestId('ai-provider-list')).toContainText('claude-haiku-5-5');
+});
+
+test('Anthropic profile takes what a model can read and its effort levels from the Models API', async ({ page, context }) => {
+  const mock = await mockAnthropic(context);
+
+  await page.setViewportSize({ width: 1700, height: 900 });
+  await bootstrapDatabase(page);
+
+  await openAiPanel(page);
+  await page.getByTestId('ai-tab-setup').click();
+  await page.getByTestId('ai-setup-tab-cloud').click();
+  await page.getByTestId('ai-provider-add').click();
+  await page.getByTestId('ai-provider-base-url').fill(mock.baseUrl(page));
+  await page.getByTestId('ai-provider-api-key').fill(ANTHROPIC_PLACEHOLDER_KEY);
+  await page.getByTestId('ai-provider-model').fill('claude-opus-5-5');
+
+  // Nothing is known until the provider was asked.
+  const capabilities = page.getByTestId('ai-provider-capabilities');
+  await expect(capabilities).toHaveAttribute('data-source', 'none');
+
+  await page.getByTestId('ai-provider-detect').click();
+  await expect(capabilities).toHaveAttribute('data-source', 'detected');
+  await expect(page.getByTestId('ai-provider-reads-images')).toBeChecked();
+  await expect(page.getByTestId('ai-provider-reads-pdf')).toBeChecked();
+  await expect(page.getByTestId('ai-provider-reads-pdf')).toBeDisabled();
+  await expect(capabilities).toContainText('Reported by the provider.');
+  // The app asks with the API version it sends on every request.
+  expect(mock.modelRequests[0].version).toBe('2023-06-01');
+
+  // A model that reads images but not PDF files and has no effort setting.
+  await page.getByTestId('ai-provider-form').getByRole('button', { name: 'Open' }).click();
+  await page.getByTestId('ai-provider-model-option-claude-haiku-4-5').click();
+  await expect(page.getByTestId('ai-provider-reads-images')).toBeChecked();
+  await expect(page.getByTestId('ai-provider-reads-pdf')).not.toBeChecked();
+  await expect(page.getByTestId('ai-provider-effort-unavailable')).toBeVisible();
+
+  // Back to a model with every effort level; pick one and save.
+  await page.getByTestId('ai-provider-form').getByRole('button', { name: 'Open' }).click();
+  await page.getByTestId('ai-provider-model-option-claude-opus-5-5').click();
+  await page.getByRole('combobox', { name: 'Effort' }).click();
+  await expect(page.getByRole('option')).toHaveText(['Model default', 'Low', 'Medium', 'High', 'Extra high', 'Max']);
+  await page.getByRole('option', { name: 'High', exact: true }).click();
+  await page.getByTestId('ai-provider-save').click();
+  await expect(page.getByTestId('ai-provider-list')).toContainText('claude-opus-5-5 · effort: High');
+
+  // The chat sends that effort and the model's own output limit, not a small cap.
+  await askAi(page, 'Say hello');
+  await expect(page.getByText('Hello from the mock.')).toBeVisible();
+  expect(mock.messageRequests).toHaveLength(1);
+  expect(mock.messageRequests[0].output_config).toEqual({ effort: 'high' });
+  expect(mock.messageRequests[0].max_tokens).toBe(128000);
+  expect(mock.messageRequests[0].stream).toBe(true);
+});
+
+test('a reply cut off at the output limit says so, and a turn that calls tools gets its reasoning back', async ({ page, context }) => {
+  const mock = await mockAnthropic(context, {
+    reply: (body) => (
+      hasToolResult(body)
+        ? { text: 'You have these categ', stopReason: 'max_tokens' }
+        : { thinking: true, toolCalls: [{ id: 'toolu_list_1', name: 'list_categories', input: {} }] }
+    ),
+  });
+
+  await page.setViewportSize({ width: 1700, height: 900 });
+  await bootstrapDatabase(page);
+  await addAnthropicProfile(page, mock);
+
+  await askAi(page, 'Which categories do I have?');
+  await expect(page.getByTestId('ai-chat-stop-length')).toContainText('reached its output limit');
+  await expect(page.getByText('You have these categ')).toBeVisible();
+
+  // The second request replays the first turn exactly: thinking block (with its signature) before the tool call.
+  expect(mock.messageRequests).toHaveLength(2);
+  const assistantTurn = mock.messageRequests[1].messages.find((message) => message.role === 'assistant');
+  expect(assistantTurn?.content).toEqual([
+    { type: 'thinking', thinking: '', signature: 'mock-signature' },
+    { type: 'tool_use', id: 'toolu_list_1', name: 'list_categories', input: {} },
+  ]);
 });

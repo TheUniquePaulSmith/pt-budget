@@ -109,7 +109,8 @@
       "trip": "Viaje",
       "project": "Proyecto",
       "series": "Serie",
-      "card": "Tarjeta"
+      "card": "Tarjeta",
+      "details": "Detalles"
     }
   },
   "rowActions": {
@@ -131,6 +132,7 @@
     "setCategory": "Asignar categoría…",
     "setCompany": "Asignar comercio…",
     "editComment": "Editar comentario…",
+    "documentDetails": "Detalles del documento…",
     "setTrip": "Asignar viaje…",
     "changeTrip": "Cambiar viaje…",
     "subscriptionLink": "Vínculo de suscripción…",
@@ -340,5 +342,68 @@
       "inferred": "por inferencia",
       "manual": "por usted"
     }
+  },
+  "documentDetails": {
+    "kind": {
+      "purchase_receipt": "Recibo",
+      "expense_report_line": "Línea de informe de gastos",
+      "other": "Documento"
+    },
+    "fromDocument": "De {{name}}",
+    "amountOnDocument": "Importe en el documento",
+    "covers_one": "Cubre {{count}} transacción",
+    "covers_other": "Cubre {{count}} transacciones",
+    "thisTransaction": "esta transacción",
+    "checkMatches": "Las transacciones suman el importe del documento.",
+    "checkShort": "Las transacciones suman {{linked}}: {{difference}} menos que el importe del documento.",
+    "checkOver": "Las transacciones suman {{linked}}: {{difference}} más que el importe del documento.",
+    "checkTotalOnly": "Las transacciones suman {{linked}}.",
+    "checkOtherCurrency": "No se comparó: el documento está en {{documentCurrency}} y las transacciones en {{linkedCurrency}}.",
+    "checkMixedCurrencies": "No se comparó: las transacciones están en monedas distintas.",
+    "field": {
+      "merchant": "Comercio",
+      "date": "Fecha",
+      "order_number": "Número de pedido",
+      "payment_method": "Forma de pago",
+      "subtotal": "Subtotal",
+      "tax": "Impuestos",
+      "tip": "Propina",
+      "fare": "Tarifa",
+      "fees": "Cargos",
+      "discount": "Descuento",
+      "total": "Total",
+      "pickup": "Recogida",
+      "dropoff": "Destino",
+      "pickup_time": "Hora de recogida",
+      "dropoff_time": "Hora de llegada",
+      "distance": "Distancia",
+      "duration": "Duración",
+      "driver": "Conductor",
+      "vehicle": "Vehículo",
+      "service": "Servicio",
+      "check_in": "Entrada",
+      "check_out": "Salida",
+      "nights": "Noches",
+      "location": "Lugar",
+      "purpose": "Motivo",
+      "attendees": "Asistentes",
+      "expense_type": "Tipo de gasto",
+      "report_name": "Informe",
+      "report_id": "ID del informe",
+      "line_number": "Línea",
+      "note": "Nota"
+    },
+    "dialogTitle": "Detalles del documento",
+    "dialogSubtitle": "Lo que dicen los recibos y los informes de gastos sobre esta transacción. El asistente lo guardó a partir de los archivos que usted adjuntó; los archivos no se conservan.",
+    "empty": "No se ha guardado nada para esta transacción.",
+    "loadFailed": "No se pudieron cargar los detalles",
+    "savedOn": "Guardado el {{date}}",
+    "remove": "Quitar",
+    "removeAria": "Quitar {{title}}",
+    "removeTitle": "¿Quitar estos detalles?",
+    "removeBody": "«{{title}}» se quita de todas las transacciones que cubre. Las transacciones y sus comentarios se conservan.",
+    "removeFailed": "No se pudieron quitar los detalles",
+    "indicator_one": "{{count}} elemento de documento",
+    "indicator_other": "{{count}} elementos de documento"
   }
 }

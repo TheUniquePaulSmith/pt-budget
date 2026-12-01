@@ -11,6 +11,11 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useTranslation } from 'react-i18next';
 
 import { useAiToolsSlice } from '@/contexts/useAiToolsSlices';
+import {
+  DEFAULT_ATTACHMENT_LIMITS,
+  normalizeAttachmentLimits,
+  type AiAttachmentLimits,
+} from '@/lib/aiTools/attachmentLimits';
 import { AiToolPackError, parseToolPack } from '@/lib/aiTools/jsonToolPack';
 import { ConsentManager } from '@/lib/aiTools/consentManager';
 import { DEFAULT_TOOL_CALL_LIMIT, normalizeToolCallLimit } from '@/lib/aiTools/toolCallLimit';
@@ -35,8 +40,11 @@ export interface AiToolsContextValue {
   sessionGrants: string[];
   /** Rounds of tool calls the assistant may run for one question. */
   toolCallLimit: number;
+  /** How many files, and how much data, a chat may carry. */
+  attachmentLimits: AiAttachmentLimits;
   evaluateConsent: (tool: AiResolvedTool) => AiConsentVerdict;
   setToolCallLimit: (limit: number) => Promise<void>;
+  setAttachmentLimits: (limits: AiAttachmentLimits) => Promise<void>;
   setToolEnabled: (toolName: string, enabled: boolean) => Promise<void>;
   setToolConsent: (toolName: string, consent: AiToolConsent) => Promise<void>;
   importPack: (json: string) => Promise<void>;
@@ -118,6 +126,7 @@ export function AiToolsContextProvider({ children }: { children: React.ReactNode
   const [shippedPackErrors, setShippedPackErrors] = useState<AiToolPackLoadError[]>([]);
   const [settings, setSettings] = useState<AiToolSetting[]>([]);
   const [toolCallLimit, setToolCallLimitState] = useState(DEFAULT_TOOL_CALL_LIMIT);
+  const [attachmentLimits, setAttachmentLimitsState] = useState<AiAttachmentLimits>(DEFAULT_ATTACHMENT_LIMITS);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const loadRunRef = useRef(0);
@@ -137,10 +146,11 @@ export function AiToolsContextProvider({ children }: { children: React.ReactNode
     loadRunRef.current = runId;
     setIsLoading(true);
     try {
-      const [rows, storedSettings, storedLimit] = await Promise.all([
+      const [rows, storedSettings, storedLimit, storedAttachmentLimits] = await Promise.all([
         slice.listToolPacks(),
         slice.listToolSettings(),
         slice.getToolCallLimit(),
+        slice.getAttachmentLimits(),
       ]);
       if (!shippedLoadedRef.current) {
         const shipped = await fetchShippedPacks();
@@ -154,6 +164,7 @@ export function AiToolsContextProvider({ children }: { children: React.ReactNode
         setPackRows(rows);
         setSettings(storedSettings);
         setToolCallLimitState(storedLimit);
+        setAttachmentLimitsState(storedAttachmentLimits);
         setError(null);
       }
     } catch (err) {
@@ -219,6 +230,15 @@ export function AiToolsContextProvider({ children }: { children: React.ReactNode
       log.info('Tool call limit changed', { operation: 'setToolCallLimit', limit: next });
       await slice.setToolCallLimit(next);
       setToolCallLimitState(next);
+    },
+    [slice]
+  );
+
+  const setAttachmentLimits = useCallback(
+    async (limits: AiAttachmentLimits) => {
+      const next = normalizeAttachmentLimits(limits);
+      log.info('Attachment limits changed', { operation: 'setAttachmentLimits', ...next });
+      setAttachmentLimitsState(await slice.setAttachmentLimits(next));
     },
     [slice]
   );
@@ -311,8 +331,10 @@ export function AiToolsContextProvider({ children }: { children: React.ReactNode
       bypassAllConsent: consentManager.bypassAll,
       sessionGrants: consentManager.listSessionGrants(),
       toolCallLimit,
+      attachmentLimits,
       evaluateConsent,
       setToolCallLimit,
+      setAttachmentLimits,
       setToolEnabled,
       setToolConsent,
       importPack,
@@ -325,7 +347,7 @@ export function AiToolsContextProvider({ children }: { children: React.ReactNode
     }),
     // consentVersion changes whenever the manager's state changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [consentManager, consentVersion, error, evaluateConsent, importPack, isLoading, registry, reload, removePack, resetToSafeDefaults, setBypassAllConsent, setPackEnabled, setToolCallLimit, setToolConsent, setToolEnabled, settings, shippedPackErrors, revokeSessionGrant, toolCallLimit]
+    [attachmentLimits, consentManager, consentVersion, error, evaluateConsent, importPack, isLoading, registry, reload, removePack, resetToSafeDefaults, setAttachmentLimits, setBypassAllConsent, setPackEnabled, setToolCallLimit, setToolConsent, setToolEnabled, settings, shippedPackErrors, revokeSessionGrant, toolCallLimit]
   );
 
   return <AiToolsContext.Provider value={value}>{children}</AiToolsContext.Provider>;

@@ -29,9 +29,21 @@ import {
   type AiProviderProfile,
   type AiProviderTestResult,
 } from '@/lib/aiProviders';
+import {
+  resolveModelCapabilities,
+  toDetectedCapabilities,
+  type AiModelCapabilities,
+} from '@/lib/aiProviders/capabilities';
 import { logger } from '@/lib/logging';
 
 const log = logger.child({ component: 'AiProviderContext' });
+
+/**
+ * Profiles whose capabilities were already looked up in this page load. The
+ * context is mounted several times (panel, pop-out, import wizard); one lookup
+ * per profile and model is enough.
+ */
+const capabilityLookups = new Set<string>();
 
 export interface AiProviderContextValue {
   config: AiProviderConfigDocument;
@@ -43,6 +55,17 @@ export interface AiProviderContextValue {
   /** True when the active provider can answer (cloud: always; local: model loaded). */
   isProviderReady: boolean;
   providerLabel: string;
+  /**
+   * What the active model can read and which effort levels it takes; `null`
+   * for the in-browser model and for a profile where this is not known.
+   */
+  capabilities: AiModelCapabilities | null;
+  /**
+   * Asks the provider what the active model can do when the profile does not
+   * say yet (a profile saved before capabilities existed). Runs once per
+   * profile and model; a provider that reports nothing leaves the profile as it is.
+   */
+  ensureCapabilities: () => Promise<void>;
   isLoading: boolean;
   error: string | null;
   saveProfile: (profile: AiProviderProfile) => Promise<void>;
@@ -63,6 +86,11 @@ export function AiProviderContextProvider({ children }: { children: React.ReactN
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const loadRunRef = useRef(0);
+  // The config as it is now, for work that saves after waiting on the network.
+  const configRef = useRef(config);
+  useEffect(() => {
+    configRef.current = config;
+  }, [config]);
 
   const reload = useCallback(async () => {
     if (!isDatabaseLoaded) {
@@ -165,6 +193,34 @@ export function AiProviderContextProvider({ children }: { children: React.ReactN
 
   const isLocalProvider = provider.kind === 'local';
   const isProviderReady = isLocalProvider ? runtime.isModelLoaded : true;
+  const capabilities = useMemo(() => resolveModelCapabilities(activeProfile), [activeProfile]);
+
+  const ensureCapabilities = useCallback(async () => {
+    // Only Anthropic reports capabilities; elsewhere the user's switches are the source.
+    if (!activeProfile || activeProfile.kind !== 'anthropic' || resolveModelCapabilities(activeProfile)) {
+      return;
+    }
+    const model = activeProfile.model.trim();
+    const key = `${activeProfile.id}:${model}`;
+    if (!model || capabilityLookups.has(key)) {
+      return;
+    }
+    capabilityLookups.add(key);
+    try {
+      const result = await testProfile(activeProfile);
+      const detected = result.modelCapabilities?.[model];
+      // The answer took a while: save into the config as it is now, and only
+      // if the profile is still there with the same model. A profile added or
+      // edited meanwhile must not be written over with the older copy.
+      const latest = configRef.current;
+      const current = latest.profiles.find((candidate) => candidate.id === activeProfile.id);
+      if (detected && current && current.model.trim() === model && !resolveModelCapabilities(current)) {
+        await persist(upsertProfile(latest, { ...current, capabilities: toDetectedCapabilities(model, detected) }));
+      }
+    } catch (err) {
+      log.warn('Capability lookup failed', { operation: 'ensureCapabilities', error: err });
+    }
+  }, [activeProfile, persist, testProfile]);
 
   const value = useMemo<AiProviderContextValue>(
     () => ({
@@ -175,6 +231,8 @@ export function AiProviderContextProvider({ children }: { children: React.ReactN
       isLocalProvider,
       isProviderReady,
       providerLabel: provider.label,
+      capabilities,
+      ensureCapabilities,
       isLoading,
       error,
       saveProfile,
@@ -183,7 +241,7 @@ export function AiProviderContextProvider({ children }: { children: React.ReactN
       testProfile,
       reload,
     }),
-    [activateProfile, activeProfile, config, deleteProfile, error, isLoading, isLocalProvider, isProviderReady, provider, reload, saveProfile, testProfile]
+    [activateProfile, activeProfile, capabilities, config, deleteProfile, ensureCapabilities, error, isLoading, isLocalProvider, isProviderReady, provider, reload, saveProfile, testProfile]
   );
 
   return <AiProviderContext.Provider value={value}>{children}</AiProviderContext.Provider>;

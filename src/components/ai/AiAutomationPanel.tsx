@@ -20,6 +20,7 @@ import type {
 } from '@/types/ai';
 import AiClassificationReview from './AiClassificationReview';
 import AiMerchantRuleReview from './AiMerchantRuleReview';
+import { useAiPanel } from './AiPanelProvider';
 
 interface AiAutomationPanelProps {
   writeMode: AiWriteMode;
@@ -42,28 +43,44 @@ export default function AiAutomationPanel({
 }: AiAutomationPanelProps) {
   const { t } = useTranslation('ai');
   const databaseTools = useAiDatabaseToolsSlice();
+  const { notifyChangesUpdated } = useAiPanel();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
+  // What is applied here was proposed by the assistant, so it goes into the AI
+  // change log like a tool call does and can be undone from the Changes tab.
   const applyClassifications = async (
     classifications: ApplyTransactionClassificationInput[]
   ) => {
-    const result = await databaseTools.applyTransactionClassifications(classifications);
-    setStatusMessage(t('automation.appliedClassifications', { count: result.appliedCount }));
+    try {
+      const { value: result } = await databaseTools.runInAiChangeSet(
+        { source: 'automation', toolName: 'apply_transaction_classifications' },
+        () => databaseTools.applyTransactionClassifications(classifications)
+      );
+      setStatusMessage(t('automation.appliedClassifications', { count: result.appliedCount }));
+    } finally {
+      notifyChangesUpdated();
+    }
   };
 
   const applyMerchantRules = async (rules: MerchantRuleSuggestion[]) => {
-    for (const rule of rules) {
-      await databaseTools.addMerchantRule({
-        pattern: rule.pattern,
-        match_type: rule.match_type,
-        merchant_name: rule.merchant_name,
-        service_name: rule.service_name ?? null,
-        default_kind: rule.default_kind,
+    try {
+      await databaseTools.runInAiChangeSet({ source: 'automation', toolName: 'create_merchant_rules' }, async () => {
+        for (const rule of rules) {
+          await databaseTools.addMerchantRule({
+            pattern: rule.pattern,
+            match_type: rule.match_type,
+            merchant_name: rule.merchant_name,
+            service_name: rule.service_name ?? null,
+            default_kind: rule.default_kind,
+          });
+        }
+        // Re-scan so the new rules take effect immediately
+        await databaseTools.runSubscriptionScan();
       });
+      setStatusMessage(t('automation.createdRules', { count: rules.length }));
+    } finally {
+      notifyChangesUpdated();
     }
-    // Re-scan so the new rules take effect immediately
-    await databaseTools.runSubscriptionScan();
-    setStatusMessage(t('automation.createdRules', { count: rules.length }));
   };
 
   const hasSuggestions = classificationSuggestions.length > 0 || merchantRuleSuggestions.length > 0;

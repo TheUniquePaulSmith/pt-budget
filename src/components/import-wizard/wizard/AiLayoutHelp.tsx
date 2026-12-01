@@ -86,7 +86,9 @@ function AiLayoutHelpButton({ table, onProposal }: AiLayoutHelpProps) {
           { role: 'user', content: prompt.user },
         ],
         temperature: 0,
-        max_tokens: 1024,
+        // Only the in-browser model is capped: an HTTP provider's reasoning
+        // counts against a cap, and a small one can leave the reply empty.
+        ...(provider.kind === 'local' ? { max_tokens: 1024 } : {}),
         abortSignal: signal,
       });
       const content = response.choices[0]?.message?.content;

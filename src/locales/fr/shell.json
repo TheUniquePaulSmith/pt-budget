@@ -40,7 +40,7 @@
     "more": "{{count}} de plus… cliquez sur la cloche pour tout voir."
   },
   "aiLauncher": {
-    "label": "IA locale",
+    "label": "Assistant IA",
     "title": "{{label}} (clic droit pour les options de fenêtre)",
     "openSidebar": "Ouvrir en barre latérale",
     "openMaximized": "Ouvrir en plein écran",

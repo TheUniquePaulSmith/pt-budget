@@ -32,6 +32,13 @@ import {
 import { Delete, UploadFile } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 
+import {
+  ATTACHMENT_LIMIT_BOUNDS,
+  ATTACHMENT_LIMIT_KEYS,
+  normalizeAttachmentLimits,
+  type AiAttachmentLimitKey,
+  type AiAttachmentLimits,
+} from '@/lib/aiTools/attachmentLimits';
 import { AiToolPackError } from '@/lib/aiTools/jsonToolPack';
 import { MAX_TOOL_CALL_LIMIT, MIN_TOOL_CALL_LIMIT, normalizeToolCallLimit } from '@/lib/aiTools/toolCallLimit';
 import type { AiToolConsent } from '@/types/database';
@@ -41,6 +48,15 @@ import { useAiToolsContext } from './AiToolsContext';
 
 /** Consent policies in menu order; labels live under `ai:toolsTab.consent.*`. */
 const CONSENT_OPTIONS: AiToolConsent[] = ['ask', 'always', 'deny'];
+
+/** The limits as the text of their three number fields. */
+function toAttachmentDrafts(limits: AiAttachmentLimits): Record<AiAttachmentLimitKey, string> {
+  return {
+    maxFilesPerMessage: String(limits.maxFilesPerMessage),
+    maxFilesPerConversation: String(limits.maxFilesPerConversation),
+    maxTotalMegabytes: String(limits.maxTotalMegabytes),
+  };
+}
 
 function ToolRow({
   tool,
@@ -110,6 +126,21 @@ export default function AiToolsTab() {
   useEffect(() => {
     setLimitDraft(String(tools.toolCallLimit));
   }, [tools.toolCallLimit]);
+
+  const [attachmentDrafts, setAttachmentDrafts] = useState(() => toAttachmentDrafts(tools.attachmentLimits));
+
+  useEffect(() => {
+    setAttachmentDrafts(toAttachmentDrafts(tools.attachmentLimits));
+  }, [tools.attachmentLimits]);
+
+  /** Clamps what was typed to the fixed ceilings and saves it when something changed. */
+  const commitAttachmentLimits = () => {
+    const next = normalizeAttachmentLimits(attachmentDrafts);
+    setAttachmentDrafts(toAttachmentDrafts(next));
+    if (ATTACHMENT_LIMIT_KEYS.some((key) => next[key] !== tools.attachmentLimits[key])) {
+      void run(() => tools.setAttachmentLimits(next));
+    }
+  };
 
   const grouped = useMemo(() => {
     const groups = new Map<AiToolCrud, AiResolvedTool[]>();
@@ -230,6 +261,45 @@ export default function AiToolsTab() {
           />
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
             {t('toolsTab.toolCallLimitHelp', { min: MIN_TOOL_CALL_LIMIT, max: MAX_TOOL_CALL_LIMIT })}
+          </Typography>
+        </Box>
+
+        <Box data-testid="ai-attachment-limits-setting">
+          <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>
+            {t('toolsTab.attachmentLimits.title')}
+          </Typography>
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            {ATTACHMENT_LIMIT_KEYS.map((key) => (
+              <TextField
+                key={key}
+                size="small"
+                type="number"
+                label={t(`toolsTab.attachmentLimits.${key}`)}
+                value={attachmentDrafts[key]}
+                onChange={(event) => setAttachmentDrafts((current) => ({ ...current, [key]: event.target.value }))}
+                onBlur={commitAttachmentLimits}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    commitAttachmentLimits();
+                  }
+                }}
+                disabled={busy}
+                inputProps={{
+                  min: ATTACHMENT_LIMIT_BOUNDS[key].min,
+                  max: ATTACHMENT_LIMIT_BOUNDS[key].max,
+                  step: 1,
+                  'data-testid': `ai-attachment-limit-${key}`,
+                }}
+                sx={{ width: 170 }}
+              />
+            ))}
+          </Stack>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+            {t('toolsTab.attachmentLimits.help', {
+              perMessage: ATTACHMENT_LIMIT_BOUNDS.maxFilesPerMessage.max,
+              perConversation: ATTACHMENT_LIMIT_BOUNDS.maxFilesPerConversation.max,
+              megabytes: ATTACHMENT_LIMIT_BOUNDS.maxTotalMegabytes.max,
+            })}
           </Typography>
         </Box>
 

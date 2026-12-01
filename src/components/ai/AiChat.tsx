@@ -16,6 +16,7 @@ import {
   Typography,
 } from '@mui/material';
 import {
+  AttachFile,
   AutoAwesome,
   DeleteSweep,
   Send,
@@ -25,14 +26,25 @@ import { useTranslation } from 'react-i18next';
 import OfflineFeatureNotice from '@/components/common/Offline/OfflineFeatureNotice';
 import { useOnlineStatus } from '@/components/common/Offline/useOnlineStatus';
 import { useAiToolExecutionSlice } from '@/contexts/useAiToolsSlices';
+import {
+  ATTACHMENT_SNIFF_BYTES,
+  attachmentAcceptAttribute,
+  decideAttachments,
+  type AttachmentCandidate,
+  type RejectedAttachment,
+} from '@/lib/aiAttachments/attachmentRules';
+import { createAttachmentId, readBlobBytes, toAttachmentRef, toMemoryBlob, type StoredAttachment } from '@/lib/aiAttachments/attachmentStore';
 import { isCloudKind } from '@/lib/aiProviderConfig';
+import { acceptsAttachments } from '@/lib/aiProviders/capabilities';
 import { useOptionalLocale } from '@/contexts/LocaleContext';
 import { useFormatters } from '@/contexts/useFormatters';
 import { useAiChatRuntimeSlice } from '@/contexts/useWllamaSlices';
-import { runAiChatCompletion } from '@/lib/aiChatService';
+import { conversationHasAttachments, runAiChatCompletion, type AiAttachmentResolver } from '@/lib/aiChatService';
 import { logger } from '@/lib/logging';
 import type { AiChatMessage, AiChatTokenUsage, AiToolCallRecord } from '@/types/ai';
-import type { AiConsentDecision, AiConsentRequest } from '@/types/aiTools';
+import type { AiConsentDecision, AiConsentRequest, AiConsentVerdict, AiResolvedTool } from '@/types/aiTools';
+import AiAttachmentChips from './AiAttachmentChips';
+import { useOptionalAiChanges } from './AiChangesContext';
 import AiConsentCard from './AiConsentCard';
 import AiMarkdownMessage from './AiMarkdownMessage';
 import { useAiPanel } from './AiPanelProvider';
@@ -41,7 +53,6 @@ import { useAiToolsContext } from './AiToolsContext';
 import AiToolCallBadge from './AiToolCallBadge';
 
 const log = logger.child({ component: 'AiChat' });
-const CLOUD_MIN_OUTPUT_TOKENS = 2048;
 
 function createMessageId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -165,17 +176,36 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
     messages,
     setMessages,
     clearTranscript,
+    attachmentStore,
+    addAttachments,
+    notifyChangesUpdated,
     writeMode,
     addClassificationSuggestions,
     addMerchantRuleSuggestions,
   } = useAiPanel();
-  const { provider, isProviderReady, isLocalProvider, providerLabel } = useAiProviderContext();
+  // The AI change log: which tool calls of this chat wrote something, and their undo.
+  const changes = useOptionalAiChanges();
+  const { provider, isProviderReady, isLocalProvider, providerLabel, capabilities, ensureCapabilities } = useAiProviderContext();
   const online = useOnlineStatus();
-  const { registry, evaluateConsent, consentManager, setToolConsent, toolCallLimit } = useAiToolsContext();
+
+  // A profile saved before capabilities existed learns them the first time the chat is shown.
+  useEffect(() => {
+    if (online) {
+      void ensureCapabilities();
+    }
+  }, [ensureCapabilities, online]);
+  const { registry, evaluateConsent, consentManager, setToolConsent, toolCallLimit, attachmentLimits } = useAiToolsContext();
   const { showTokenUsage, maxOutputTokens } = useAiChatRuntimeSlice();
   const databaseToolContext = useAiToolExecutionSlice(writeMode);
   const [input, setInput] = useState('');
+  // Files picked for the message being written; they join the conversation when it is sent.
+  const [draftAttachments, setDraftAttachments] = useState<StoredAttachment[]>([]);
+  const [rejectedAttachments, setRejectedAttachments] = useState<RejectedAttachment[]>([]);
+  const [draggingFiles, setDraggingFiles] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [running, setRunning] = useState(false);
+  // True from the moment the model starts reasoning until its first words arrive.
+  const [thinking, setThinking] = useState(false);
   const [pendingConsent, setPendingConsent] = useState<PendingConsent | null>(null);
   const [suggestionsAnchorEl, setSuggestionsAnchorEl] = useState<HTMLElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -183,8 +213,11 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const suggestionsOpen = Boolean(suggestionsAnchorEl);
 
+  // Only the model that runs in this browser is given an output cap (its
+  // preset). Every HTTP provider applies the model's own limit: reasoning
+  // counts against a cap, and a small one cuts replies off.
   const effectiveMaxOutputTokens = useMemo(
-    () => (isLocalProvider ? maxOutputTokens : Math.max(maxOutputTokens, CLOUD_MIN_OUTPUT_TOKENS)),
+    () => (isLocalProvider ? maxOutputTokens : undefined),
     [isLocalProvider, maxOutputTokens]
   );
 
@@ -242,9 +275,69 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
     [consentManager, setToolConsent]
   );
 
+  const canAttach = acceptsAttachments(capabilities);
+  // A document is text from outside: while the conversation carries one, every change is asked for, one at a time.
+  const hasAttachments = conversationHasAttachments(messages) || draftAttachments.length > 0;
+
+  /** Offers picked, dropped or pasted files; those the model can read and that fit the limits join the draft. */
+  const offerFiles = async (files: File[]) => {
+    if (files.length === 0) {
+      return;
+    }
+    let candidates: AttachmentCandidate[];
+    try {
+      candidates = await Promise.all(files.map(async (file) => ({
+        name: file.name,
+        size: file.size,
+        head: await readBlobBytes(file.slice(0, ATTACHMENT_SNIFF_BYTES)),
+      })));
+    } catch (err) {
+      log.warn('Could not read the offered files', { operation: 'offerFiles', error: err });
+      setRejectedAttachments(files.map((file, index) => ({ index, name: file.name, reason: 'unreadable' })));
+      return;
+    }
+    const sent = messages.flatMap((message) => message.attachments ?? []);
+    const held = [...sent, ...draftAttachments];
+    const decision = decideAttachments(candidates, {
+      capabilities: capabilities ? { images: capabilities.images, pdf: capabilities.pdf } : null,
+      limits: attachmentLimits,
+      draftCount: draftAttachments.length,
+      conversationCount: held.length,
+      conversationBytes: held.reduce((total, attachment) => total + attachment.size, 0),
+    });
+    // The bytes are copied into memory now: the picked file itself may be moved or changed later.
+    const taken: StoredAttachment[] = [];
+    const unreadable: RejectedAttachment[] = [];
+    for (const accepted of decision.accepted) {
+      try {
+        taken.push({
+          id: createAttachmentId(),
+          name: accepted.name,
+          kind: accepted.kind,
+          mediaType: accepted.mediaType,
+          size: accepted.size,
+          blob: await toMemoryBlob(files[accepted.index], accepted.mediaType),
+        });
+      } catch (err) {
+        log.warn('Could not read an offered file', { operation: 'offerFiles', error: err });
+        unreadable.push({ index: accepted.index, name: accepted.name, reason: 'unreadable' });
+      }
+    }
+    setDraftAttachments((current) => [...current, ...taken]);
+    setRejectedAttachments([...decision.rejected, ...unreadable].sort((left, right) => left.index - right.index));
+  };
+
+  const resolveAttachment: AiAttachmentResolver = async (attachment) => {
+    const data = await attachmentStore.base64(attachment.id);
+    return data
+      ? { type: 'attachment', kind: attachment.kind, mediaType: attachment.mediaType, name: attachment.name, data }
+      : null;
+  };
+
   const submitPrompt = async (prompt: string) => {
     const trimmed = prompt.trim();
-    if (!trimmed || running || cloudOffline) {
+    const attachments = draftAttachments;
+    if ((!trimmed && attachments.length === 0) || running || cloudOffline) {
       return;
     }
 
@@ -256,12 +349,26 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
       return;
     }
 
-    const userMessage = createMessage('user', trimmed);
+    const userMessage: AiChatMessage = {
+      ...createMessage('user', trimmed),
+      ...(attachments.length > 0 ? { attachments: attachments.map(toAttachmentRef) } : {}),
+    };
     const pendingAssistantMessage = createMessage('assistant', '...');
     const requestMessages = [...messages, userMessage];
+    // The bytes go to the store (and once to the other windows) before the transcript refers to them.
+    addAttachments(attachments);
     setMessages([...requestMessages, pendingAssistantMessage]);
     setInput('');
+    setDraftAttachments([]);
+    setRejectedAttachments([]);
     setRunning(true);
+
+    const carriesFiles = conversationHasAttachments(requestMessages);
+    const evaluateConsentForRun = (tool: AiResolvedTool): AiConsentVerdict => {
+      const verdict = evaluateConsent(tool);
+      // Grants for the session or for good, and the bypass switch, do not apply next to attached files.
+      return carriesFiles && verdict === 'allow' && tool.crud !== 'read' ? 'ask' : verdict;
+    };
 
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
@@ -276,12 +383,22 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
         databaseToolContext,
         locale: { languageName, defaultCurrency },
         registry,
-        evaluateConsent,
+        evaluateConsent: evaluateConsentForRun,
         requestConsent,
         abortSignal: abortController.signal,
         maxToolRounds: toolCallLimit,
         maxOutputTokens: effectiveMaxOutputTokens,
+        resolveAttachment,
+        attachmentSupport: capabilities ? { images: capabilities.images, pdf: capabilities.pdf } : null,
+        messageId: pendingAssistantMessage.id,
         onToolCallUpdate: (record: AiToolCallRecord) => {
+          // The model has moved on from thinking to a tool: while a call runs
+          // or waits for consent, the bubble must not say it is still thinking.
+          setThinking(false);
+          if (record.changeSetId !== undefined) {
+            // The call wrote something: the Changes tab (here and in the other window) reads the log again.
+            notifyChangesUpdated();
+          }
           updateMessage(pendingAssistantMessage.id, (message) => {
             const existing = message.toolCalls ?? [];
             const index = existing.findIndex((toolCall) => toolCall.id === record.id);
@@ -291,7 +408,9 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
             return { ...message, toolCalls };
           });
         },
+        onAssistantThinking: () => setThinking(true),
         onAssistantDelta: (delta) => {
+          setThinking(false);
           updateMessage(pendingAssistantMessage.id, (message) => ({
             ...message,
             content: message.content === '...' ? delta : `${message.content}${delta}`,
@@ -319,11 +438,15 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
         }
 
         if (message.id === pendingAssistantMessage.id) {
+          // A reply that ended early with nothing written gets no "Done": the notice below it says why.
+          const fallback = result.stopReason ? '' : t('chat.done');
+          const streamed = message.content === '...' ? '' : message.content;
           return {
             ...message,
-            content: result.assistantMessage || message.content || t('chat.done'),
+            content: result.assistantMessage || streamed || fallback,
             toolCalls: result.toolCalls,
             providerLabel,
+            ...(result.stopReason ? { stopReason: result.stopReason } : {}),
             tokenUsage: {
               completionTokens: result.tokenUsage.completionTokens,
               totalTokens: result.tokenUsage.totalTokens,
@@ -346,6 +469,7 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
       }
     } finally {
       setRunning(false);
+      setThinking(false);
       abortControllerRef.current = null;
       if (pendingConsentRef.current) {
         settleConsent('deny');
@@ -397,6 +521,20 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
 
         <Stack spacing={1.5}>
           {messages.map((message) => {
+            if (message.role === 'system') {
+              // A note from the app (a change was undone): shown apart from what was said.
+              return (
+                <Typography
+                  key={message.id}
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ alignSelf: 'center', textAlign: 'center', fontStyle: 'italic', maxWidth: '88%' }}
+                  data-testid="ai-chat-note"
+                >
+                  {message.content}
+                </Typography>
+              );
+            }
             const tokenCaption = showTokenUsage ? getTokenCaption(message) : null;
             const isPendingAssistant = message.role === 'assistant' && message.content === '...';
 
@@ -433,9 +571,19 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
               >
                 {message.toolCalls && message.toolCalls.length > 0 && (
                   <Stack spacing={0.5} sx={{ mb: 1 }}>
-                    {message.toolCalls.map((toolCall) => (
-                      <AiToolCallBadge key={toolCall.id} toolCall={toolCall} />
-                    ))}
+                    {message.toolCalls.map((toolCall) => {
+                      const changeSetId = toolCall.changeSetId;
+                      const change = changeSetId === undefined ? undefined : changes?.findChange(changeSetId);
+                      return (
+                        <AiToolCallBadge
+                          key={toolCall.id}
+                          toolCall={toolCall}
+                          changeStatus={change && change.status !== 'open' ? change.status : undefined}
+                          onUndo={changeSetId === undefined ? undefined : () => changes?.requestUndo(changeSetId)}
+                          undoDisabled={running || changes?.busy}
+                        />
+                      );
+                    })}
                   </Stack>
                 )}
                 {isPendingAssistant ? (
@@ -443,18 +591,45 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
+                      gap: 1,
                       color: 'text.secondary',
                       height: 24,
                     }}
                   >
                     <TypingIndicatorIcon />
+                    {thinking && (
+                      <Typography variant="caption" data-testid="ai-chat-thinking">
+                        {t('chat.thinking')}
+                      </Typography>
+                    )}
                   </Box>
                 ) : message.role === 'assistant' ? (
-                  <AiMarkdownMessage content={message.content} />
+                  <>
+                    {message.content && <AiMarkdownMessage content={message.content} />}
+                    {message.stopReason && (
+                      <Alert
+                        severity="warning"
+                        variant="outlined"
+                        data-testid={`ai-chat-stop-${message.stopReason}`}
+                        sx={{ mt: message.content ? 1 : 0, py: 0, '& .MuiAlert-message': { fontSize: '0.8rem' } }}
+                      >
+                        {message.stopReason === 'length' ? t('chat.stoppedAtLimit') : t('chat.declined')}
+                      </Alert>
+                    )}
+                  </>
                 ) : (
-                  <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-                    {message.content}
-                  </Typography>
+                  <>
+                    {message.attachments && message.attachments.length > 0 && (
+                      <Box sx={{ mb: message.content ? 0.75 : 0 }}>
+                        <AiAttachmentChips attachments={message.attachments} onBubble testId="ai-message-attachments" />
+                      </Box>
+                    )}
+                    {message.content && (
+                      <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
+                        {message.content}
+                      </Typography>
+                    )}
+                  </>
                 )}
                 </Box>
                 {tokenCaption && (
@@ -479,14 +654,78 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
 
           {pendingConsent && (
             <Box sx={{ alignSelf: 'stretch' }}>
-              <AiConsentCard request={pendingConsent.request} onDecision={settleConsent} />
+              <AiConsentCard request={pendingConsent.request} onDecision={settleConsent} onceOnly={hasAttachments} />
             </Box>
           )}
         </Stack>
       </Box>
 
-      <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+      <Box
+        sx={{
+          p: 2,
+          borderTop: 1,
+          borderColor: draggingFiles ? 'primary.main' : 'divider',
+          bgcolor: draggingFiles ? 'action.hover' : undefined,
+        }}
+        data-testid="ai-chat-composer"
+        onDragOver={(event) => {
+          if (canAttach && !inputDisabled && event.dataTransfer.types.includes('Files')) {
+            event.preventDefault();
+            setDraggingFiles(true);
+          }
+        }}
+        onDragLeave={() => setDraggingFiles(false)}
+        onDrop={(event) => {
+          setDraggingFiles(false);
+          if (canAttach && !inputDisabled && event.dataTransfer.files.length > 0) {
+            event.preventDefault();
+            void offerFiles(Array.from(event.dataTransfer.files));
+          }
+        }}
+      >
         {cloudOffline && <OfflineFeatureNotice feature="cloudAi" sx={{ mb: 1.5 }} />}
+        {rejectedAttachments.length > 0 && (
+          <Alert severity="warning" sx={{ mb: 1 }} onClose={() => setRejectedAttachments([])} data-testid="ai-attachments-rejected">
+            {rejectedAttachments.map((rejected) => (
+              <Typography key={`${rejected.index}-${rejected.name}`} variant="body2">
+                {t(`attachments.rejected.${rejected.reason}`, {
+                  name: rejected.name,
+                  perMessage: attachmentLimits.maxFilesPerMessage,
+                  perConversation: attachmentLimits.maxFilesPerConversation,
+                  megabytes: attachmentLimits.maxTotalMegabytes,
+                })}
+              </Typography>
+            ))}
+          </Alert>
+        )}
+        {draftAttachments.length > 0 && (
+          <Box sx={{ mb: 1 }}>
+            <AiAttachmentChips
+              attachments={draftAttachments}
+              onRemove={(id) => setDraftAttachments((current) => current.filter((attachment) => attachment.id !== id))}
+              testId="ai-draft-attachments"
+            />
+            {isCloudKind(provider.kind) && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }} data-testid="ai-attachments-notice">
+                {t('attachments.sentTo', { provider: providerLabel })}
+              </Typography>
+            )}
+          </Box>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          hidden
+          accept={attachmentAcceptAttribute(capabilities)}
+          data-testid="ai-attachment-input"
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
+            // The same file can be picked again after it was removed.
+            event.target.value = '';
+            void offerFiles(files);
+          }}
+        />
         <Stack direction="row" spacing={1} alignItems="flex-end">
           <TextField
             value={input}
@@ -497,6 +736,13 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
                 void submitPrompt(input);
               }
             }}
+            onPaste={(event) => {
+              const files = Array.from(event.clipboardData.files);
+              if (canAttach && files.length > 0) {
+                event.preventDefault();
+                void offerFiles(files);
+              }
+            }}
             label={t('chat.askLabel')}
             multiline
             minRows={2}
@@ -505,6 +751,24 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
             disabled={inputDisabled}
           />
           <Stack spacing={0.5} alignItems="center">
+            <Tooltip
+              title={canAttach
+                ? t('attachments.attachTooltip')
+                : isLocalProvider ? t('attachments.cannotAttachLocal') : t('attachments.cannotAttach')}
+            >
+              <span>
+                <IconButton
+                  color="inherit"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={inputDisabled || !canAttach}
+                  aria-label={t('attachments.attach')}
+                  size="small"
+                  data-testid="ai-attach-button"
+                >
+                  <AttachFile />
+                </IconButton>
+              </span>
+            </Tooltip>
             <Tooltip title={t('chat.suggestionsTooltip')}>
               <span>
                 <IconButton
@@ -526,7 +790,7 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
                 <AnimatedStopIcon />
               </IconButton>
             ) : (
-              <IconButton color="primary" onClick={() => void submitPrompt(input)} disabled={!isProviderReady || cloudOffline || !input.trim()} aria-label={t('chat.send')}>
+              <IconButton color="primary" onClick={() => void submitPrompt(input)} disabled={!isProviderReady || cloudOffline || (!input.trim() && draftAttachments.length === 0)} aria-label={t('chat.send')}>
                 <Send />
               </IconButton>
             )}

@@ -1,0 +1,66 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 977 >>
+stream
+BT
+/F1 16 Tf
+72 720 Td
+(Expense report ER-2291) Tj
+/F2 10 Tf
+14 TL
+0 -10 Td
+T* (Employee: Avery Parker) Tj
+T* (Purpose: Client Summit, San Francisco) Tj
+T* (Period: March 9 to March 13, 2026) Tj
+T* () Tj
+T* (Line  Date        Description                           Amount) Tj
+T* (--------------------------------------------------------------) Tj
+T* (Ground transport) Tj
+T* (1     2026-03-09  CityRide, office to airport            34.12) Tj
+T* (2     2026-03-12  CityRide, airport to home              36.40) Tj
+T* (      Subtotal ground transport                          70.52) Tj
+T* () Tj
+T* (Meals) Tj
+T* (3     2026-03-10  Harborlight Trattoria, client dinner   96.40) Tj
+T* (      Subtotal meals                                     96.40) Tj
+T* () Tj
+T* (--------------------------------------------------------------) Tj
+T* (Report total                                            166.92) Tj
+T* () Tj
+T* (Lines 1 and 2 are the ride totals, fare and tip together.) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Title (Expense report ER-2291) /Producer (ptbudget synthetic fixture) >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000353 00000 n 
+0000000448 00000 n 
+0000001476 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 7 0 R >>
+startxref
+1568
+%%EOF

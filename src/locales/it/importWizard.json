@@ -257,7 +257,8 @@
     "accounts": "Scegli o conferma il conto.",
     "confirm": "Conferma come viene letto il file.",
     "noRows": "In questo file non resta nulla da importare.",
-    "coversThrough": "Scegli una data «Dati completi fino al» tra il {{from}} e il {{to}}."
+    "coversThrough": "Scegli una data «Dati completi fino al» tra il {{from}} e il {{to}}.",
+    "closingBalanceDate": "Scegli il giorno a cui si riferisce il saldo dell’estratto conto, non oltre il {{to}}."
   },
   "summary": {
     "title": "Riepilogo",
@@ -291,7 +292,14 @@
       "statement_end": "La data di fine dell’estratto conto stesso",
       "import_date": "Oggi, il giorno dell’importazione",
       "user": "La data che hai scelto"
-    }
+    },
+    "closingBalance": "Saldo finale dell’estratto conto",
+    "closingOwed": "Importo dovuto sull’estratto conto",
+    "closingBalanceDate": "Saldo al",
+    "closingBalanceFromFile": "Letto dal file",
+    "closingBalanceOptional": "Facoltativo",
+    "closingOwedHelp": "Facoltativo. Negativo quando il conto è a credito.",
+    "closingBalanceHelp": "Il saldo riportato su questo estratto conto. Con questo dato, il saldo del conto è esatto da quel giorno in poi e viene controllato rispetto alle transazioni successive all’estratto conto precedente."
   },
   "done": {
     "title": "Importazione completata",

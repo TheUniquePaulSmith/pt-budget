@@ -250,7 +250,8 @@
     "accounts": "계좌를 선택하거나 확인하세요.",
     "confirm": "파일을 읽는 방식을 확인하세요.",
     "noRows": "이 파일에는 가져올 내용이 남아 있지 않습니다.",
-    "coversThrough": "‘데이터 완료일’을 {{from}}부터 {{to}} 사이로 고르세요."
+    "coversThrough": "‘데이터 완료일’을 {{from}}부터 {{to}} 사이로 고르세요.",
+    "closingBalanceDate": "명세서 잔액의 기준일을 {{to}} 또는 그 이전으로 고르세요."
   },
   "summary": {
     "title": "요약",
@@ -281,7 +282,14 @@
       "statement_end": "내역서에 적힌 종료일",
       "import_date": "오늘(가져온 날)",
       "user": "직접 고른 날짜"
-    }
+    },
+    "closingBalance": "명세서 최종 잔액",
+    "closingOwed": "명세서 미결제 금액",
+    "closingBalanceDate": "잔액 기준일",
+    "closingBalanceFromFile": "파일에서 읽은 값",
+    "closingBalanceOptional": "선택 사항",
+    "closingOwedHelp": "선택 사항입니다. 돌려받을 금액이 있으면 음수로 입력하세요.",
+    "closingBalanceHelp": "이 명세서에 적힌 잔액입니다. 입력하면 그날부터 계좌 잔액이 정확해지고, 직전 명세서 이후의 거래와 비교해 확인합니다."
   },
   "done": {
     "title": "가져오기 완료",

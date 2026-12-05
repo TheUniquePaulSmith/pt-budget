@@ -13,6 +13,8 @@ import { Delete as DeleteIcon, RestartAlt as ResetIcon, Save as SaveIcon } from 
 import { useTranslation } from 'react-i18next';
 
 import { FormGrid, FormSection } from '@/components/common/Form';
+import { VALUED_ACCOUNT_TYPES } from '@/lib/accountBalances';
+import { summarizeReconciliation } from '@/lib/statementReconciliation';
 import type { Account, AccountBalance, AccountCard, AccountFreshness, User } from '@/types/database';
 import { AccountFormFields } from './AccountFormFields';
 import {
@@ -27,6 +29,7 @@ import AccountCardsTable, { type AccountCardsTableProps } from './AccountCardsTa
 import AccountBalanceSummary from './AccountBalanceSummary';
 import AccountImportStatus from './AccountImportStatus';
 import AccountLabelPreview from './AccountLabelPreview';
+import AccountStatementBalances, { type AccountStatementBalancesController } from './AccountStatementBalances';
 import { useSuggestedAccountName } from './useAccountLabels';
 
 export interface AccountDetailFormProps {
@@ -44,6 +47,8 @@ export interface AccountDetailFormProps {
   freshness?: AccountFreshness;
   /** The account's current balance (`useAccountBalances`); undefined until it is read. */
   balance?: AccountBalance;
+  /** Schema v12: the account's statement balances and their writes (`useAccountStatementBalances`). */
+  statements?: AccountStatementBalancesController;
 }
 
 function isSameState(a: AccountFormState, b: AccountFormState): boolean {
@@ -62,6 +67,7 @@ export default function AccountDetailForm({
   onRequestDeleteCard,
   freshness,
   balance,
+  statements,
 }: AccountDetailFormProps) {
   const { t } = useTranslation(['accounts', 'common']);
   const initial = useMemo(() => createAccountFormState(account), [account]);
@@ -71,6 +77,10 @@ export default function AccountDetailForm({
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
   const dirty = !isSameState(form, initial);
+  const reconciliation = useMemo(
+    () => (statements?.entries ? summarizeReconciliation(statements.entries) : undefined),
+    [statements?.entries]
+  );
 
   // An empty Account Name is saved as the suggestion; the preview shows the label either way.
   const suggestedName = useSuggestedAccountName(form.institution, form.type);
@@ -149,7 +159,7 @@ export default function AccountDetailForm({
         </Stack>
       </Box>
 
-      <AccountBalanceSummary account={account} balance={balance} />
+      <AccountBalanceSummary account={account} balance={balance} reconciliation={reconciliation} />
 
       {error && (
         <Alert severity="error" onClose={() => setError(null)}>
@@ -177,6 +187,16 @@ export default function AccountDetailForm({
           />
         </FormGrid>
       </FormSection>
+
+      {statements && (
+        <FormSection
+          title={t('statements.title')}
+          description={VALUED_ACCOUNT_TYPES.has(account.type) ? t('statements.descriptionValued') : t('statements.description')}
+          divider
+        >
+          <AccountStatementBalances account={account} statements={statements} />
+        </FormSection>
+      )}
 
       <FormSection
         title={t('detailForm.cardsSectionTitle')}

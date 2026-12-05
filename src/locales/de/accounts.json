@@ -110,7 +110,9 @@
       "startingBalanceNoDate_other": "Anfangssaldo plus {{count}} Transaktionen.",
       "noStartingBalance_one": "Kein Anfangssaldo eingetragen, daher nur die Summe von {{count}} Transaktion. Trage unten den Anfangssaldo ein, damit der Betrag stimmt.",
       "noStartingBalance_other": "Kein Anfangssaldo eingetragen, daher nur die Summe von {{count}} Transaktionen. Trage unten den Anfangssaldo ein, damit der Betrag stimmt."
-    }
+    },
+    "reconciled": "Mit dem Kontoauszug vom {{date}} abgestimmt.",
+    "notReconciled": "Die Transaktionen vor dem Kontoauszug vom {{date}} weichen um {{amount}} ab. Siehe „Kontoauszugssalden“ unten."
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",
@@ -192,5 +194,79 @@
     "none": "Keine",
     "help": "Zahlungshinweise für dieses Konto werden erst überfällig, wenn ein Import ihr Fälligkeitsdatum abdeckt.",
     "helpNever": "Dieses Konto wurde noch nie importiert, daher richten sich Zahlungshinweise nach dem heutigen Datum."
+  },
+  "statements": {
+    "title": "Kontoauszugssalden",
+    "description": "Der Endsaldo jedes Kontoauszugs. Der aktuelle Saldo wird ab dem neuesten berechnet, und jeder wird anhand der Transaktionen seit dem vorherigen geprüft.",
+    "descriptionValued": "Der Saldo auf jedem Kontoauszug. Der neueste ist der Saldo dieses Kontos.",
+    "tableLabel": "Kontoauszugssalden",
+    "columnDate": "Auszugsdatum",
+    "columnBalance": "Saldo",
+    "columnCheck": "Prüfung",
+    "columnNote": "Notiz",
+    "empty": "Noch keine Kontoauszugssalden. Tragen Sie den Endsaldo eines Kontoauszugs ein, dann stimmt der Saldo ab diesem Tag genau, egal wie weit Ihre Transaktionen zurückreichen.",
+    "add": "Kontoauszugssaldo hinzufügen",
+    "dateLabel": "Auszugsdatum",
+    "balanceLabel": "Endsaldo",
+    "owedLabel": "Offener Betrag",
+    "owedHelp": "Geben Sie den offenen Betrag so ein, wie er auf dem Kontoauszug steht. Verwenden Sie eine negative Zahl, wenn das Konto ein Guthaben aufweist.",
+    "noteLabel": "Notiz (optional)",
+    "saveNew": "Neuen Kontoauszugssaldo speichern",
+    "cancelNew": "Neuen Kontoauszugssaldo verwerfen",
+    "edit": "Kontoauszugssaldo bearbeiten",
+    "save": "Kontoauszugssaldo speichern",
+    "cancelEdit": "Bearbeitung des Kontoauszugssaldos abbrechen",
+    "delete": "Kontoauszugssaldo löschen",
+    "showAll": "Alle {{count}} anzeigen",
+    "showFewer": "Weniger anzeigen",
+    "source": {
+      "import": "Aus einem Import",
+      "importFile": "Importiert aus {{file}}",
+      "loan": "Vom Darlehen geführt"
+    },
+    "check": {
+      "reconciled": "Abgestimmt",
+      "difference": "Abweichung {{amount}}",
+      "baseline": "Ausgangspunkt",
+      "baselineHelp": "Es gibt nichts Früheres zum Vergleichen. Der nächste Kontoauszug wird mit diesem verglichen.",
+      "open": "Transaktionen dieses Zeitraums anzeigen"
+    },
+    "deleteDialog": {
+      "title": "Kontoauszugssaldo löschen",
+      "question": "Möchten Sie den Kontoauszugssaldo vom {{date}} wirklich löschen?",
+      "hint": "Der Saldo und die Prüfungen werden aus den verbleibenden Kontoauszügen neu berechnet."
+    },
+    "errors": {
+      "STATEMENT_BALANCE_ACCOUNT_REQUIRED": "Wählen Sie zuerst ein Konto aus.",
+      "STATEMENT_BALANCE_DATE_INVALID": "Geben Sie das Auszugsdatum ein.",
+      "STATEMENT_BALANCE_DATE_IN_FUTURE": "Das Auszugsdatum darf nicht in der Zukunft liegen.",
+      "STATEMENT_BALANCE_AMOUNT_INVALID": "Geben Sie den Saldo als Zahl ein.",
+      "STATEMENT_BALANCE_DATE_TAKEN": "Für dieses Datum hat das Konto bereits einen Saldo. Bearbeiten Sie stattdessen diesen.",
+      "STATEMENT_BALANCE_NOT_FOUND": "Dieser Kontoauszugssaldo existiert nicht mehr.",
+      "saveFailed": "Kontoauszugssaldo konnte nicht gespeichert werden",
+      "deleteFailed": "Kontoauszugssaldo konnte nicht gelöscht werden"
+    },
+    "period": {
+      "title": "Kontoauszug vom {{date}}",
+      "fromStatement": "Kontoauszugssaldo am {{date}}",
+      "fromOpening": "Anfangssaldo am {{date}}",
+      "fromOpeningNoDate": "Anfangssaldo",
+      "transactions_one": "{{count}} Transaktion seitdem",
+      "transactions_other": "{{count}} Transaktionen seitdem",
+      "expected": "Ergibt",
+      "statement": "Kontoauszugssaldo",
+      "reconciled": "Die Transaktionen ergeben genau den Kontoauszugssaldo.",
+      "more": "Der Kontoauszug weist {{amount}} mehr aus, als diese Transaktionen ergeben. Suchen Sie nach einem fehlenden Geldeingang oder nach einem Geldausgang, der doppelt erfasst ist.",
+      "less": "Der Kontoauszug weist {{amount}} weniger aus, als diese Transaktionen ergeben. Suchen Sie nach einem fehlenden Geldausgang oder nach einem Geldeingang, der doppelt erfasst ist.",
+      "postingHint": "Vergleichen Sie die Spalte „Saldo“ mit dem laufenden Saldo auf Ihrem Kontoauszug, um die Stelle zu finden, an der beide auseinanderlaufen. Eine Belastung, die vor dem Auszugsdatum getätigt, aber erst danach gebucht wurde, ist hier aufgeführt und steht nicht auf dem Kontoauszug.",
+      "tableLabel": "Transaktionen dieses Zeitraums",
+      "columnDate": "Datum",
+      "columnDescription": "Beschreibung",
+      "columnAmount": "Betrag",
+      "columnBalance": "Saldo",
+      "empty": "Keine Transaktionen in diesem Zeitraum.",
+      "truncated": "Es werden die ersten {{count}} Transaktionen dieses Zeitraums angezeigt.",
+      "loadFailed": "Die Transaktionen dieses Zeitraums konnten nicht geladen werden."
+    }
   }
 }

@@ -14,7 +14,12 @@ import { Add as AddIcon } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 
 import { MasterDetailLayout } from '@/components/common/Form';
-import { useAccountBalances, useAccountFreshness, useAccountManagementSlice } from '@/contexts/useDatabaseSlices';
+import {
+  useAccountBalances,
+  useAccountFreshness,
+  useAccountManagementSlice,
+  useAccountStatementBalances,
+} from '@/contexts/useDatabaseSlices';
 import { logger } from '@/lib/logging';
 import type { Account, AccountCard, User } from '@/types/database';
 import { AccountFormDialog, type AccountFormValues } from './AccountFormDialog';
@@ -60,6 +65,8 @@ export default function AccountsPage() {
 
   const [cardsByAccountId, setCardsByAccountId] = useState<Record<number, AccountCard[]>>({});
   const [selectedAccountId, setSelectedAccountId] = useState<number | null>(null);
+  // Schema v12: the selected account's statement balances, each checked against the one before it.
+  const statementBalances = useAccountStatementBalances(selectedAccountId);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -244,6 +251,7 @@ export default function AccountsPage() {
       onRequestDeleteCard={(card) => requestDelete('card', card)}
       freshness={freshness.get(selectedAccount.id)}
       balance={balances.get(selectedAccount.id)}
+      statements={statementBalances}
     />
   ) : null;
 

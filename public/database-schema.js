@@ -397,8 +397,20 @@ export const CREATE_TABLES = {
     )
   `,
 
-  // Statement balances for accounts that are valued rather than transacted
-  // (investment, retirement, loan). Latest snapshot per account feeds net worth.
+  // Statement balances: what the bank (or the loan ledger) says an account
+  // held at the end of as_of_date, signed like transactions (negative on a
+  // card or loan is owed). The newest one is the account's balance anchor
+  // (src/lib/accountBalances.ts); for a transacted account two consecutive
+  // ones are checked against the transactions between them
+  // (src/lib/statementReconciliation.ts).
+  //   source           'manual' entered on the Accounts page (also the sample set)
+  //                    'import' the closing balance of an imported statement
+  //                    'loan'   the balance the loan ledger computes for a
+  //                             linked account; never reconciled
+  //   import_batch_id  the import that captured it (version 12), so undoing
+  //                    that import removes it. No foreign key: the app removes
+  //                    the rows itself (reopened databases run with foreign
+  //                    keys off).
   ACCOUNT_BALANCE_SNAPSHOTS: `
     CREATE TABLE IF NOT EXISTS account_balance_snapshots (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -407,6 +419,8 @@ export const CREATE_TABLES = {
       balance REAL NOT NULL,
       note TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      source TEXT NOT NULL DEFAULT 'manual' CHECK(source IN ('manual', 'import', 'loan')),
+      import_batch_id INTEGER,
       UNIQUE (account_id, as_of_date),
       FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE
     )
@@ -950,7 +964,7 @@ export const CREATE_INDEXES = [
 //   - { op: 'rehashTransactions' }                     recomputes legacy hashes
 //   - an UPDATE ... WHERE string is allowed too when it is a no-op on rerun
 //   - an INSERT INTO ... SELECT ... WHERE NOT EXISTS string likewise
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 export const MIGRATIONS = [
   {
     version: 1,
@@ -1185,6 +1199,23 @@ export const MIGRATIONS = [
       CREATE_TABLES.AI_CHANGE_ENTRIES,
       CREATE_TABLES.TRANSACTION_DETAILS,
       CREATE_TABLES.TRANSACTION_DETAIL_LINKS,
+    ],
+  },
+  {
+    version: 12,
+    statements: [
+      // Statement balances say where they came from, and which import
+      // captured them (so undoing the import removes them).
+      {
+        op: 'addColumn',
+        table: 'account_balance_snapshots',
+        column: 'source',
+        ddl: "source TEXT NOT NULL DEFAULT 'manual' CHECK(source IN ('manual', 'import', 'loan'))",
+      },
+      { op: 'addColumn', table: 'account_balance_snapshots', column: 'import_batch_id', ddl: 'import_batch_id INTEGER' },
+      // Until now only the loan ledger wrote balances with this note; they are
+      // computed, not statements to reconcile (a no-op on rerun).
+      `UPDATE account_balance_snapshots SET source = 'loan' WHERE source = 'manual' AND note LIKE 'Loan: %'`,
     ],
   },
 ];

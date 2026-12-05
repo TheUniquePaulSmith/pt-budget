@@ -110,7 +110,9 @@
       "startingBalanceNoDate_other": "Saldo inicial mais {{count}} transações.",
       "noStartingBalance_one": "Nenhum saldo inicial definido, então isto é só a soma de {{count}} transação. Defina o saldo inicial abaixo para que fique exato.",
       "noStartingBalance_other": "Nenhum saldo inicial definido, então isto é só a soma de {{count}} transações. Defina o saldo inicial abaixo para que fique exato."
-    }
+    },
+    "reconciled": "Conciliado com o extrato de {{date}}.",
+    "notReconciled": "As transações anteriores ao extrato de {{date}} têm uma diferença de {{amount}}. Veja “Saldos de extratos” abaixo."
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",
@@ -192,5 +194,79 @@
     "none": "Nenhuma",
     "help": "Os alertas de pagamento desta conta só passam a atrasados quando uma importação cobre a data de vencimento.",
     "helpNever": "Esta conta nunca foi importada, então os alertas de pagamento seguem a data de hoje."
+  },
+  "statements": {
+    "title": "Saldos de extratos",
+    "description": "O saldo final de cada extrato. O saldo atual é calculado a partir do mais recente, e cada um é conferido com as transações desde o anterior.",
+    "descriptionValued": "O saldo de cada extrato. O mais recente é o saldo desta conta.",
+    "tableLabel": "Saldos de extratos",
+    "columnDate": "Data do extrato",
+    "columnBalance": "Saldo",
+    "columnCheck": "Conferência",
+    "columnNote": "Observação",
+    "empty": "Nenhum saldo de extrato ainda. Adicione o saldo final de um extrato e o saldo fica exato a partir desse dia, por mais antigas que sejam as suas transações.",
+    "add": "Adicionar saldo de extrato",
+    "dateLabel": "Data do extrato",
+    "balanceLabel": "Saldo final",
+    "owedLabel": "Valor devido",
+    "owedHelp": "Informe o valor devido como aparece no extrato. Use um número negativo quando a conta estiver com saldo a seu favor.",
+    "noteLabel": "Observação (opcional)",
+    "saveNew": "Salvar novo saldo de extrato",
+    "cancelNew": "Cancelar novo saldo de extrato",
+    "edit": "Editar saldo de extrato",
+    "save": "Salvar saldo de extrato",
+    "cancelEdit": "Cancelar edição do saldo de extrato",
+    "delete": "Excluir saldo de extrato",
+    "showAll": "Mostrar todos os {{count}}",
+    "showFewer": "Mostrar menos",
+    "source": {
+      "import": "De uma importação",
+      "importFile": "Importado de {{file}}",
+      "loan": "Mantido pelo empréstimo"
+    },
+    "check": {
+      "reconciled": "Conciliado",
+      "difference": "Diferença de {{amount}}",
+      "baseline": "Ponto de partida",
+      "baselineHelp": "Não há nada anterior com que comparar. O próximo extrato é conferido com este.",
+      "open": "Mostrar as transações deste período"
+    },
+    "deleteDialog": {
+      "title": "Excluir saldo de extrato",
+      "question": "Excluir o saldo do extrato de {{date}}?",
+      "hint": "O saldo e as conferências são recalculados a partir dos extratos que restarem."
+    },
+    "errors": {
+      "STATEMENT_BALANCE_ACCOUNT_REQUIRED": "Escolha uma conta primeiro.",
+      "STATEMENT_BALANCE_DATE_INVALID": "Informe a data do extrato.",
+      "STATEMENT_BALANCE_DATE_IN_FUTURE": "A data do extrato não pode estar no futuro.",
+      "STATEMENT_BALANCE_AMOUNT_INVALID": "Informe o saldo como um número.",
+      "STATEMENT_BALANCE_DATE_TAKEN": "Esta conta já tem um saldo para essa data. Edite esse saldo.",
+      "STATEMENT_BALANCE_NOT_FOUND": "Este saldo de extrato não existe mais.",
+      "saveFailed": "Falha ao salvar o saldo de extrato",
+      "deleteFailed": "Falha ao excluir o saldo de extrato"
+    },
+    "period": {
+      "title": "Extrato de {{date}}",
+      "fromStatement": "Saldo do extrato em {{date}}",
+      "fromOpening": "Saldo inicial em {{date}}",
+      "fromOpeningNoDate": "Saldo inicial",
+      "transactions_one": "{{count}} transação desde então",
+      "transactions_other": "{{count}} transações desde então",
+      "expected": "Soma total",
+      "statement": "Saldo do extrato",
+      "reconciled": "As transações conferem com o saldo do extrato.",
+      "more": "O extrato mostra {{amount}} a mais do que a soma destas transações. Procure entradas que estejam faltando ou saídas registradas duas vezes.",
+      "less": "O extrato mostra {{amount}} a menos do que a soma destas transações. Procure saídas que estejam faltando ou entradas registradas duas vezes.",
+      "postingHint": "Compare a coluna Saldo com o saldo acumulado do seu extrato para descobrir onde eles deixam de coincidir. Uma cobrança feita antes da data de fechamento, mas lançada depois dela, aparece aqui e não está no extrato.",
+      "tableLabel": "Transações deste período",
+      "columnDate": "Data",
+      "columnDescription": "Descrição",
+      "columnAmount": "Valor",
+      "columnBalance": "Saldo",
+      "empty": "Nenhuma transação neste período.",
+      "truncated": "Mostrando as primeiras {{count}} transações deste período.",
+      "loadFailed": "Não foi possível carregar as transações deste período."
+    }
   }
 }

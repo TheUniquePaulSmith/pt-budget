@@ -62,6 +62,7 @@ import { NotificationsService } from './databaseServiceNotifications';
 import { AiChangeLogService } from './databaseServiceAiChangeLog';
 import { TransactionDetailsService } from './databaseServiceTransactionDetails';
 import { LabelsBackupService } from './databaseServiceLabelsBackup';
+import { StatementBalancesService } from './databaseServiceStatementBalances';
 import { AiToolsService } from './databaseServiceAiTools';
 import { BudgetFundsService } from './databaseServiceBudgetFunds';
 import { ClassificationService } from './databaseServiceClassification';
@@ -238,6 +239,8 @@ export class DatabaseService {
   readonly transactionDetails: TransactionDetailsService;
   /** Transaction labels backup: export the user's labels and put them back after a wipe and re-import. */
   readonly labelsBackup: LabelsBackupService;
+  /** Statement balances (schema v12): what a statement says an account held, and how it reconciles with the transactions. */
+  readonly statementBalances: StatementBalancesService;
 
   constructor(
     private readonly workerService: DatabaseWorkerTransport = databaseWorkerService
@@ -253,7 +256,14 @@ export class DatabaseService {
     this.incomeSources = new IncomeSourcesService(workerService);
     this.transactionDetails = new TransactionDetailsService(workerService);
     this.labelsBackup = new LabelsBackupService(workerService, this.tripExpenses);
-    this.imports = new ImportsService(workerService, this.tripExpenses, this.incomeSources, this.transactionDetails);
+    this.statementBalances = new StatementBalancesService(workerService);
+    this.imports = new ImportsService(
+      workerService,
+      this.tripExpenses,
+      this.incomeSources,
+      this.transactionDetails,
+      this.statementBalances
+    );
     this.aiChangeLog = new AiChangeLogService(workerService);
   }
 
@@ -1787,6 +1797,9 @@ export class DatabaseService {
   async deleteAccount(id: number): Promise<void> {
     try {
       await this.workerService.query(ACCOUNT_QUERIES.DELETE, [id]);
+      // Its statement balances go with it by hand: reopened databases run with foreign keys off.
+      // Only once the account is gone: a delete the database refuses must leave them alone.
+      await this.statementBalances.cleanupForAccount(id);
     } catch (error) {
       log.error('Failed to delete account', { operation: 'deleteAccount', error });
       throw error;

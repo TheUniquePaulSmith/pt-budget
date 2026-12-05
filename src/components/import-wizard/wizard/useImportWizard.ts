@@ -34,10 +34,12 @@ import {
   currentStatement,
   identifiersToSave,
   importBlockers,
+  importedStatementBalances,
   isStagingFresh,
   keptPairs,
   rowsToStage,
   singleAccountId,
+  statementAccountType,
   summarize,
   wizardReducer,
   type PreparedTable,
@@ -431,6 +433,14 @@ export function useImportWizard() {
               } catch (error) {
                 operation.warn('Could not record how far the accounts were imported', { error });
               }
+              // ...and what it says the account held (schema v12).
+              try {
+                await sliceRef.current.recordStatementBalances(
+                  importedStatementBalances(statement, statementAccountType(stateRef.current, statement))
+                );
+              } catch (error) {
+                operation.warn('Could not save the statement balance', { error });
+              }
             }
             dispatch({
               type: 'statementFinished',
@@ -456,7 +466,9 @@ export function useImportWizard() {
 
           const pairs = keptPairs(statement);
           const pairDecisions = pairs.length > 0 ? sliceRef.current.decisionsForTransferPairs(pairs) : [];
-          const committed = await sliceRef.current.commitStagedImport(buildCommitInput(statement, pairDecisions, profileId));
+          const committed = await sliceRef.current.commitStagedImport(
+            buildCommitInput(statement, pairDecisions, profileId, statementAccountType(stateRef.current, statement))
+          );
           if (committed.inserted > 0) scansOwedRef.current = true;
 
           // D10: confirming an account remembers what this file calls it.

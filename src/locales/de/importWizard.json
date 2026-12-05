@@ -257,7 +257,8 @@
     "accounts": "Wählen oder bestätigen Sie das Konto.",
     "confirm": "Bestätigen Sie, wie die Datei gelesen wird.",
     "noRows": "In dieser Datei gibt es nichts mehr zu importieren.",
-    "coversThrough": "Wählen Sie ein Datum für „Vollständig bis“ zwischen {{from}} und {{to}}."
+    "coversThrough": "Wählen Sie ein Datum für „Vollständig bis“ zwischen {{from}} und {{to}}.",
+    "closingBalanceDate": "Wählen Sie den Tag, für den der Kontoauszugssaldo gilt, spätestens {{to}}."
   },
   "summary": {
     "title": "Zusammenfassung",
@@ -291,7 +292,14 @@
       "statement_end": "Das Enddatum des Kontoauszugs selbst",
       "import_date": "Heute, der Tag des Imports",
       "user": "Das von Ihnen gewählte Datum"
-    }
+    },
+    "closingBalance": "Endsaldo des Kontoauszugs",
+    "closingOwed": "Offener Betrag laut Kontoauszug",
+    "closingBalanceDate": "Saldo zum",
+    "closingBalanceFromFile": "Aus der Datei",
+    "closingBalanceOptional": "Optional",
+    "closingOwedHelp": "Optional. Negativ bei Guthaben.",
+    "closingBalanceHelp": "Der auf diesem Kontoauszug ausgewiesene Saldo. Damit stimmt der Saldo des Kontos ab diesem Tag genau, und er wird anhand der Transaktionen seit dem vorherigen Kontoauszug geprüft."
   },
   "done": {
     "title": "Import abgeschlossen",

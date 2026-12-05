@@ -17,8 +17,8 @@ type MigrationOp =
 const migrations = MIGRATIONS as Array<{ version: number; statements: MigrationOp[] }>;
 
 describe('database schema', () => {
-  it('is at version 11 with migrations in ascending order ending at the current version', () => {
-    expect(SCHEMA_VERSION).toBe(11);
+  it('is at version 12 with migrations in ascending order ending at the current version', () => {
+    expect(SCHEMA_VERSION).toBe(12);
     const versions = migrations.map((migration) => migration.version);
     expect(versions).toEqual([...versions].sort((a, b) => a - b));
     expect(versions.at(-1)).toBe(SCHEMA_VERSION);
@@ -333,6 +333,30 @@ describe('database schema', () => {
     const indexes = CREATE_INDEXES.join(' ');
     expect(indexes).toContain('ON ai_change_entries(change_set_id, id)');
     expect(indexes).toContain('ON transaction_detail_links(transaction_id)');
+  });
+
+  it('version 12 says where a statement balance came from and which import captured it', () => {
+    const v12 = migrations.find((migration) => migration.version === 12)!;
+    const addedColumns = v12.statements.filter(
+      (op): op is Extract<MigrationOp, { op: 'addColumn' }> => typeof op !== 'string' && op.op === 'addColumn'
+    );
+    expect(addedColumns.map((op) => `${op.table}.${op.column}`)).toEqual([
+      'account_balance_snapshots.source',
+      'account_balance_snapshots.import_batch_id',
+    ]);
+    // A fresh database and an upgraded one end up with the same columns.
+    for (const column of addedColumns) {
+      expect(CREATE_TABLES.ACCOUNT_BALANCE_SNAPSHOTS).toContain(column.ddl);
+    }
+    expect(CREATE_TABLES.ACCOUNT_BALANCE_SNAPSHOTS).toContain("CHECK(source IN ('manual', 'import', 'loan'))");
+    // The app removes an undone import's balances itself: no foreign key to rely on.
+    expect(CREATE_TABLES.ACCOUNT_BALANCE_SNAPSHOTS).not.toContain('REFERENCES import_batches');
+    expect(v12.statements.some((op) => typeof op !== 'string' && op.op === 'rebuild')).toBe(false);
+
+    // Balances the loan ledger wrote before this version are marked as computed, once.
+    const updates = v12.statements.filter((op): op is string => typeof op === 'string');
+    expect(updates).toHaveLength(1);
+    expect(updates[0]).toContain("SET source = 'loan' WHERE source = 'manual' AND note LIKE 'Loan: %'");
   });
 
   it('indexes the new sparse columns', () => {

@@ -257,7 +257,8 @@
     "accounts": "Elija o confirme la cuenta.",
     "confirm": "Confirme cómo se lee el archivo.",
     "noRows": "No queda nada que importar de este archivo.",
-    "coversThrough": "Elija una fecha de «Datos completos hasta» entre el {{from}} y el {{to}}."
+    "coversThrough": "Elija una fecha de «Datos completos hasta» entre el {{from}} y el {{to}}.",
+    "closingBalanceDate": "Elija el día al que corresponde el saldo del extracto, como muy tarde el {{to}}."
   },
   "summary": {
     "title": "Resumen",
@@ -291,7 +292,14 @@
       "statement_end": "La fecha de cierre del propio extracto",
       "import_date": "Hoy, el día de la importación",
       "user": "La fecha que eligió"
-    }
+    },
+    "closingBalance": "Saldo final del extracto",
+    "closingOwed": "Importe adeudado según el extracto",
+    "closingBalanceDate": "Saldo a fecha de",
+    "closingBalanceFromFile": "Del archivo",
+    "closingBalanceOptional": "Opcional",
+    "closingOwedHelp": "Opcional. Negativo si hay saldo a su favor.",
+    "closingBalanceHelp": "El saldo que figura en este extracto. Con él, el saldo de la cuenta es exacto desde ese día y se comprueba con las transacciones posteriores al extracto anterior."
   },
   "done": {
     "title": "Importación terminada",

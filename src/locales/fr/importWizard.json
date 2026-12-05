@@ -257,7 +257,8 @@
     "accounts": "Choisissez ou confirmez le compte.",
     "confirm": "Confirmez la façon dont le fichier est lu.",
     "noRows": "Il ne reste rien à importer dans ce fichier.",
-    "coversThrough": "Choisissez une date « Données complètes jusqu’au » entre le {{from}} et le {{to}}."
+    "coversThrough": "Choisissez une date « Données complètes jusqu’au » entre le {{from}} et le {{to}}.",
+    "closingBalanceDate": "Choisissez le jour auquel correspond le solde du relevé, au plus tard le {{to}}."
   },
   "summary": {
     "title": "Récapitulatif",
@@ -291,7 +292,14 @@
       "statement_end": "La date de fin du relevé lui-même",
       "import_date": "Aujourd’hui, le jour de l’importation",
       "user": "La date que vous avez choisie"
-    }
+    },
+    "closingBalance": "Solde final du relevé",
+    "closingOwed": "Montant dû sur le relevé",
+    "closingBalanceDate": "Solde au",
+    "closingBalanceFromFile": "Lu dans le fichier",
+    "closingBalanceOptional": "Facultatif",
+    "closingOwedHelp": "Facultatif. Négatif lorsque le compte est créditeur.",
+    "closingBalanceHelp": "Le solde indiqué sur ce relevé. Grâce à lui, le solde du compte est exact à partir de ce jour, et il est vérifié par rapport aux transactions enregistrées depuis le relevé précédent."
   },
   "done": {
     "title": "Importation terminée",

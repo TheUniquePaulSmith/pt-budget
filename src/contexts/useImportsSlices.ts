@@ -56,6 +56,8 @@ export function useImportWizardSlice() {
     commitStagedImport: imports.commitStagedImport,
     // A statement with nothing new still records how far its accounts' data goes.
     recordAccountCheckpoints: imports.recordAccountCheckpoints,
+    // ...and what the file says its account held (schema v12).
+    recordStatementBalances: imports.recordStatementBalances,
     undoImportBatch: imports.undoImportBatch,
     applyLoanRules: loans.applyLoanRules,
     runSubscriptionScan: subscriptions.runSubscriptionScan,

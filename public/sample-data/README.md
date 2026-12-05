@@ -44,7 +44,7 @@ Generated and gitignored (date-dependent, regenerate rather than edit):
 | `income_source_splits.json`, `income_source_match_rules.json` | income source direct deposit (schema v10) | Avery's paycheck split three ways ($150 savings, 6 % joint, rest checking); the statement description of each salary |
 | `loans.json`, `loan_match_rules.json` | loans | Mortgage and furnace financing have rules; the auto loan has none on purpose |
 | `classification_rules.json` | classification_rules | Four user transfer rules (savings sweep, card autopay, allowance, 529) |
-| `account_balance_snapshots.json` | account_balance_snapshots | Monthly 401(k) and 529 statements, opening loan balances |
+| `account_balance_snapshots.json` | account_balance_snapshots | Monthly 401(k) and 529 statements, opening loan balances, and the ending balance of Household Checking's last six monthly statements (they reconcile with its rows) |
 | `transactions.json` | transactions | Newest first; `meta` records the window, seed and `natural` flag |
 | `trip_expense_allocations.json`, `trip_reimbursements.json` | trip business expenses | Trip 3's business parts (one denied) and its reimbursement, folded into a paycheck and a little short of the claim |
 | `expectations.json` | (manifest) | What the app should show for this set: per-month income/expenses, transfer pairs, refunds, loan payments, detectable series, balances, linked project/trip spend |

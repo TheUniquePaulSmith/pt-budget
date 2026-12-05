@@ -110,7 +110,9 @@
       "startingBalanceNoDate_other": "Opening balance plus {{count}} transactions.",
       "noStartingBalance_one": "No opening balance is set, so this is only the sum of {{count}} transaction. Set the opening balance below to make it exact.",
       "noStartingBalance_other": "No opening balance is set, so this is only the sum of {{count}} transactions. Set the opening balance below to make it exact."
-    }
+    },
+    "reconciled": "Reconciled with the statement of {{date}}.",
+    "notReconciled": "The transactions before the statement of {{date}} are off by {{amount}}. See Statement balances below."
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",
@@ -192,5 +194,79 @@
     "none": "None",
     "help": "Payment alerts for this account turn overdue only once an import covers their due date.",
     "helpNever": "This account has never been imported, so payment alerts follow today's date."
+  },
+  "statements": {
+    "title": "Statement balances",
+    "description": "The ending balance of each statement. The current balance counts from the newest one, and each is checked against the transactions since the one before it.",
+    "descriptionValued": "The balance on each statement. The newest one is this account's balance.",
+    "tableLabel": "Statement balances",
+    "columnDate": "Statement date",
+    "columnBalance": "Balance",
+    "columnCheck": "Check",
+    "columnNote": "Note",
+    "empty": "No statement balances yet. Add the ending balance of a statement and the balance is exact from that day on, however far back your transactions go.",
+    "add": "Add statement balance",
+    "dateLabel": "Statement date",
+    "balanceLabel": "Ending balance",
+    "owedLabel": "Amount owed",
+    "owedHelp": "Enter the amount owed as the statement prints it. Use a negative number when the account is in credit.",
+    "noteLabel": "Note (optional)",
+    "saveNew": "Save new statement balance",
+    "cancelNew": "Cancel new statement balance",
+    "edit": "Edit statement balance",
+    "save": "Save statement balance",
+    "cancelEdit": "Cancel statement balance edit",
+    "delete": "Delete statement balance",
+    "showAll": "Show all {{count}}",
+    "showFewer": "Show fewer",
+    "source": {
+      "import": "From an import",
+      "importFile": "Imported from {{file}}",
+      "loan": "Kept by the loan"
+    },
+    "check": {
+      "reconciled": "Reconciled",
+      "difference": "Off by {{amount}}",
+      "baseline": "Starting point",
+      "baselineHelp": "Nothing earlier to compare it with. The next statement is checked against this one.",
+      "open": "Show the transactions of this period"
+    },
+    "deleteDialog": {
+      "title": "Delete statement balance",
+      "question": "Delete the statement balance of {{date}}?",
+      "hint": "The balance and the checks are worked out again from the statements that remain."
+    },
+    "errors": {
+      "STATEMENT_BALANCE_ACCOUNT_REQUIRED": "Choose an account first.",
+      "STATEMENT_BALANCE_DATE_INVALID": "Enter the statement date.",
+      "STATEMENT_BALANCE_DATE_IN_FUTURE": "The statement date cannot be in the future.",
+      "STATEMENT_BALANCE_AMOUNT_INVALID": "Enter the balance as a number.",
+      "STATEMENT_BALANCE_DATE_TAKEN": "This account already has a balance for that date. Edit that one instead.",
+      "STATEMENT_BALANCE_NOT_FOUND": "This statement balance no longer exists.",
+      "saveFailed": "Failed to save the statement balance",
+      "deleteFailed": "Failed to delete the statement balance"
+    },
+    "period": {
+      "title": "Statement of {{date}}",
+      "fromStatement": "Statement balance on {{date}}",
+      "fromOpening": "Opening balance on {{date}}",
+      "fromOpeningNoDate": "Opening balance",
+      "transactions_one": "{{count}} transaction since",
+      "transactions_other": "{{count}} transactions since",
+      "expected": "Adds up to",
+      "statement": "Statement balance",
+      "reconciled": "The transactions add up to the statement balance.",
+      "more": "The statement shows {{amount}} more than these transactions add up to. Look for money in that is missing, or money out that is entered twice.",
+      "less": "The statement shows {{amount}} less than these transactions add up to. Look for money out that is missing, or money in that is entered twice.",
+      "postingHint": "Compare the Balance column with the running balance on your statement to find where they part. A charge made before the closing date but posted after it is listed here and is not on the statement.",
+      "tableLabel": "Transactions of this period",
+      "columnDate": "Date",
+      "columnDescription": "Description",
+      "columnAmount": "Amount",
+      "columnBalance": "Balance",
+      "empty": "No transactions in this period.",
+      "truncated": "Showing the first {{count}} transactions of this period.",
+      "loadFailed": "Could not load the transactions of this period."
+    }
   }
 }

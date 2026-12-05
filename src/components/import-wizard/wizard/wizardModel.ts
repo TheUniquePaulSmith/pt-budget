@@ -45,7 +45,9 @@ import {
   type StatementTable,
 } from '@/lib/statementImport';
 import type { ImportClassificationPreview, TransferPairPreview, TypeDecision } from '@/types/classification';
-import type { AccountCheckpointInput, AccountType, DataThroughSource } from '@/types/database';
+import { OWED_ACCOUNT_TYPES } from '@/lib/accountBalances';
+import { printedStatementBalance } from '@/lib/statementReconciliation';
+import type { AccountCheckpointInput, AccountType, DataThroughSource, ImportedStatementBalance } from '@/types/database';
 
 // ---------------------------------------------------------------------------
 // Shapes
@@ -205,6 +207,15 @@ export interface StatementSession {
    * the default (`coversThroughOf`): the file's own end date, else the import day.
    */
   coversThrough: string | null;
+  /**
+   * The statement's closing balance as the user typed it (schema v12), in the
+   * sign a statement prints: what a card owes is positive. Null keeps the
+   * default (`closingBalanceOf`): the file's own closing balance (OFX
+   * LEDGERBAL), else nothing. '' saves no balance.
+   */
+  closingBalance: string | null;
+  /** The day that balance is for; null keeps the default: the file's own date, else its newest row. */
+  closingBalanceDate: string | null;
   /** D16: the saved format matched and nothing blocks, so the wizard opened on the Summary. */
   fastPath: boolean;
   status: 'pending' | 'done';
@@ -270,6 +281,8 @@ export type WizardAction =
   | { type: 'rememberSet'; remember: boolean }
   | { type: 'formatNameSet'; name: string }
   | { type: 'coversThroughSet'; date: string | null }
+  | { type: 'closingBalanceSet'; amount: string | null }
+  | { type: 'closingBalanceDateSet'; date: string | null }
   | { type: 'stagingStarted'; statementId: string; version: number }
   | {
       type: 'staged';
@@ -618,6 +631,7 @@ export type ImportBlocker =
   | { kind: 'accounts' }
   | { kind: 'confirm'; subjects: ConfirmSubject[] }
   | { kind: 'coversThrough'; min: string; max: string }
+  | { kind: 'closingBalanceDate'; max: string }
   | { kind: 'noRows' };
 
 /** D7: everything that keeps Import disabled. */
@@ -640,6 +654,8 @@ export function importBlockers(statement: StatementSession): ImportBlocker[] {
   if (confirm.length > 0) blockers.push({ kind: 'confirm', subjects: confirm });
   const covers = coversThroughOf(statement);
   if (!covers.valid) blockers.push({ kind: 'coversThrough', min: covers.min, max: covers.max });
+  const closing = closingBalanceOf(statement, null);
+  if (!closing.valid) blockers.push({ kind: 'closingBalanceDate', max: closing.max });
   if (blockers.length === 0 && rowsToStage(statement).length === 0) blockers.push({ kind: 'noRows' });
   return blockers;
 }
@@ -784,12 +800,15 @@ export function issuesSummary(statement: StatementSession): ImportIssuesSummary 
 
 /**
  * What the commit needs, from a freshly staged statement. `pairDecisions` are
- * the classifier's decisions for `keptPairs` (both legs).
+ * the classifier's decisions for `keptPairs` (both legs); `accountType` is the
+ * type of the statement's one account (it decides the sign of a closing
+ * balance typed the way a card statement prints it).
  */
 export function buildCommitInput(
   statement: StatementSession,
   pairDecisions: TypeDecision[],
-  profileId: number | null
+  profileId: number | null,
+  accountType: AccountType | null = null
 ): CommitInput {
   const summary = summarize(statement);
   const excluded = excludedTempIds(statement);
@@ -810,6 +829,7 @@ export function buildCommitInput(
     stagedDecisions: [...rowDecisions, ...pairDecisions.filter((decision) => decision.key.startsWith('tmp:'))],
     existingDecisions: pairDecisions.filter((decision) => decision.key.startsWith('tx:')),
     checkpoints: accountCheckpoints(statement),
+    statementBalances: importedStatementBalances(statement, accountType),
   };
 }
 
@@ -866,6 +886,79 @@ export function accountCheckpoints(statement: StatementSession): AccountCheckpoi
     throughSource: covers.source,
     latestTransactionDate: latest,
   }));
+}
+
+export interface ClosingBalance {
+  /** False when the statement writes to several accounts (or to none yet): one balance has no account to belong to. */
+  available: boolean;
+  accountId: number | null;
+  /** What the field shows, in the sign a statement prints (what a card owes is positive). */
+  text: string;
+  /** The balance to save, signed like transactions; null when the field is empty. */
+  amount: number | null;
+  /** The day the balance is for. */
+  date: string;
+  /** `file`: the file's own closing balance, untouched. `user`: typed or changed. `none`: nothing to save. */
+  source: 'file' | 'user' | 'none';
+  /** The import day: the latest date allowed. */
+  max: string;
+  /** False when there is a balance and its day is not a date up to the import day. */
+  valid: boolean;
+}
+
+/**
+ * The statement's closing balance (schema v12), saved as a statement balance
+ * of its account: what the user typed, else the file's own (OFX LEDGERBAL).
+ * Its day is the one the user set, else the file's own, else the newest row
+ * of the file: by then the file shows everything that makes up the balance,
+ * whether it is a monthly statement or today's activity. `accountType`
+ * decides the sign (on a card or loan the typed figure is the amount owed,
+ * and so is the file's, whichever sign the bank gave it); `valid` and `date`
+ * do not depend on it.
+ */
+export function closingBalanceOf(statement: StatementSession, accountType: AccountType | null): ClosingBalance {
+  const max = statement.importDay;
+  const accountId = singleAccountId(statement);
+  const ledger = statement.table.meta.ledgerBalance ?? null;
+  const fileDate = ledger?.asOf && ISO_DAY.test(ledger.asOf) ? (ledger.asOf > max ? max : ledger.asOf) : null;
+  const date = statement.closingBalanceDate ?? fileDate ?? coversThroughOf(statement).min;
+  if (accountId == null) {
+    return { available: false, accountId: null, text: '', amount: null, date, source: 'none', max, valid: true };
+  }
+  // Banks disagree on the sign of what a card or loan owes (OFX says negative, several write it
+  // positive) and an account in credit is rare: there the file's figure is the amount owed either way.
+  const owedAccount = accountType != null && OWED_ACCOUNT_TYPES.has(accountType);
+  const fileText = ledger ? String(owedAccount ? Math.abs(ledger.amount) : ledger.amount) : '';
+  const text = statement.closingBalance ?? fileText;
+  const typed = text.trim() === '' ? NaN : Number(text);
+  const amount = Number.isFinite(typed) ? printedStatementBalance(accountType, typed) : null;
+  const edited = statement.closingBalance != null || statement.closingBalanceDate != null;
+  return {
+    available: true,
+    accountId,
+    text,
+    amount,
+    date,
+    source: amount == null ? 'none' : edited ? 'user' : 'file',
+    max,
+    valid: amount == null || (ISO_DAY.test(date) && date <= max),
+  };
+}
+
+/** The closing balance as the commit takes it: none when the field is empty or its day is not valid. */
+export function importedStatementBalances(
+  statement: StatementSession,
+  accountType: AccountType | null
+): ImportedStatementBalance[] {
+  const closing = closingBalanceOf(statement, accountType);
+  if (!closing.available || closing.accountId == null || closing.amount == null || !closing.valid) return [];
+  return [{ accountId: closing.accountId, asOfDate: closing.date, balance: closing.amount }];
+}
+
+/** The type of the one account a statement writes to; null when it writes to several or the type is not known yet. */
+export function statementAccountType(state: Pick<WizardState, 'accountFacts'>, statement: Pick<StatementSession, 'accounts'>): AccountType | null {
+  const accountId = singleAccountId(statement);
+  return accountId == null ? null : (state.accountFacts[accountId]?.type ?? null);
 }
 
 /** The saved format this statement would write ("Remember this format"). */
@@ -1021,6 +1114,8 @@ export function createWizardReducer(deps: WizardDeps) {
       formatName: defaultFormatName(prepared.table, profile),
       importDay: state.today,
       coversThrough: null,
+      closingBalance: null,
+      closingBalanceDate: null,
       fastPath: false,
       status: 'pending',
       result: null,
@@ -1490,6 +1585,12 @@ export function createWizardReducer(deps: WizardDeps) {
 
       case 'coversThroughSet':
         return updateCurrent(state, (statement) => ({ ...statement, coversThrough: action.date }));
+
+      case 'closingBalanceSet':
+        return updateCurrent(state, (statement) => ({ ...statement, closingBalance: action.amount }));
+
+      case 'closingBalanceDateSet':
+        return updateCurrent(state, (statement) => ({ ...statement, closingBalanceDate: action.date }));
 
       case 'stagingStarted':
         return updateStatement(state, action.statementId, (statement) => ({

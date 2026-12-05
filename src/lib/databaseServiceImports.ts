@@ -25,6 +25,7 @@ import type {
   AccountIdentifierInput,
   DataThroughSource,
   ImportBatch,
+  ImportedStatementBalance,
 } from '../types/database';
 import type { TypeDecision } from '../types/classification';
 import type { DatabaseWorkerTransport } from './databaseService';
@@ -51,6 +52,8 @@ import { computeTransactionHash } from './transactionHash';
 import type { TripExpensesService } from './databaseServiceTripExpenses';
 import type { IncomeSourcesService } from './databaseServiceIncomeSources';
 import type { TransactionDetailsService } from './databaseServiceTransactionDetails';
+import { importedStatementBalanceParams, type StatementBalancesService } from './databaseServiceStatementBalances';
+import { STATEMENT_BALANCE_QUERIES } from './sqlQueriesStatementBalances';
 
 type ImportsTransport = Pick<DatabaseWorkerTransport, 'query' | 'batchQueryReturning'>;
 
@@ -200,7 +203,9 @@ export class ImportsService {
     /** Income-source deposits whose rows an undo removes (optional likewise). */
     private readonly incomeSources?: Pick<IncomeSourcesService, 'cleanupForImportBatch'>,
     /** Document details linked to rows an undo removes (optional likewise). */
-    private readonly transactionDetails?: Pick<TransactionDetailsService, 'cleanupForImportBatch'>
+    private readonly transactionDetails?: Pick<TransactionDetailsService, 'cleanupForImportBatch'>,
+    /** Statement balances an import captured, which an undo removes (optional likewise). */
+    private readonly statementBalances?: Pick<StatementBalancesService, 'cleanupForImportBatch'>
   ) {}
 
   /**
@@ -571,6 +576,11 @@ export class ImportsService {
           batchId,
         ]);
         await this.runEach(IMPORT_QUERIES.INSERT_CHECKPOINT, checkpointParams(input.checkpoints ?? [], batchId));
+        // The file's closing balance becomes a statement balance of its account (schema v12).
+        await this.runEach(
+          STATEMENT_BALANCE_QUERIES.UPSERT_FROM_IMPORT,
+          importedStatementBalanceParams(input.statementBalances ?? [], batchId)
+        );
         return { batchId, inserted, duplicates };
       });
       operation.info('Imported statement file', { ...result, format: input.format });
@@ -623,6 +633,22 @@ export class ImportsService {
       await this.inTransaction(() => this.runEach(IMPORT_QUERIES.INSERT_CHECKPOINT, params));
     } catch (error) {
       log.error('Failed to record account checkpoints', { operation: 'recordAccountCheckpoints', error });
+      throw error;
+    }
+  }
+
+  /**
+   * Records the closing balances of an import that wrote no batch (every row
+   * was already stored): the file still says what its accounts held
+   * (schema v12). Nothing links them to a batch, so no undo removes them.
+   */
+  async recordStatementBalances(balances: ImportedStatementBalance[]): Promise<void> {
+    const params = importedStatementBalanceParams(balances, null);
+    if (params.length === 0) return;
+    try {
+      await this.inTransaction(() => this.runEach(STATEMENT_BALANCE_QUERIES.UPSERT_FROM_IMPORT, params));
+    } catch (error) {
+      log.error('Failed to record statement balances', { operation: 'recordStatementBalances', error });
       throw error;
     }
   }
@@ -711,6 +737,7 @@ export class ImportsService {
         await this.tripExpenses?.cleanupForImportBatch(batchId);
         await this.incomeSources?.cleanupForImportBatch(batchId);
         await this.transactionDetails?.cleanupForImportBatch(batchId);
+        await this.statementBalances?.cleanupForImportBatch(batchId);
         await this.worker.query(IMPORT_QUERIES.REVERT_SURVIVING_PAIRED_LEGS, [batchId, batchId]);
         await this.worker.query(IMPORT_QUERIES.CLEAR_SURVIVING_TRANSFER_GROUPS, [batchId, batchId]);
         await this.worker.query(IMPORT_QUERIES.DELETE_BATCH_TRANSACTIONS, [batchId]);

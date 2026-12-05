@@ -4,6 +4,8 @@
  * The current balance of one account (`src/lib/accountBalances.ts`) with the
  * line that says what it is based on, so an estimate never reads as a bank
  * figure. On a card or loan a negative balance reads as the amount owed.
+ * When the account's statements were checked against its transactions, a
+ * second line says whether the newest one adds up.
  */
 
 import React from 'react';
@@ -12,14 +14,17 @@ import { useTranslation } from 'react-i18next';
 
 import { useFormatters } from '@/contexts/useFormatters';
 import { OWED_ACCOUNT_TYPES } from '@/lib/accountBalances';
+import type { ReconciliationSummary } from '@/lib/statementReconciliation';
 import type { Account, AccountBalance } from '@/types/database';
 
 export interface AccountBalanceSummaryProps {
   account: Account;
   balance: AccountBalance | undefined;
+  /** The state of the newest checked statement (`summarizeReconciliation`). */
+  reconciliation?: ReconciliationSummary;
 }
 
-export default function AccountBalanceSummary({ account, balance }: AccountBalanceSummaryProps) {
+export default function AccountBalanceSummary({ account, balance, reconciliation }: AccountBalanceSummaryProps) {
   const { t } = useTranslation('accounts');
   const { money, date } = useFormatters();
   const currency = account.currency ?? 'USD';
@@ -77,6 +82,21 @@ export default function AccountBalanceSummary({ account, balance }: AccountBalan
       >
         {basis}
       </Typography>
+      {reconciliation?.entry && reconciliation.status !== 'none' && (
+        <Typography
+          variant="caption"
+          color={reconciliation.status === 'reconciled' ? 'success.main' : 'warning.main'}
+          component="p"
+          data-testid="account-balance-reconciliation"
+        >
+          {reconciliation.status === 'reconciled'
+            ? t('balance.reconciled', { date: date(reconciliation.entry.as_of_date) })
+            : t('balance.notReconciled', {
+                date: date(reconciliation.entry.as_of_date),
+                amount: money(Math.abs(reconciliation.entry.check.difference ?? 0), currency),
+              })}
+        </Typography>
+      )}
     </Box>
   );
 }

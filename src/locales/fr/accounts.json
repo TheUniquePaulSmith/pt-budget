@@ -110,7 +110,9 @@
       "startingBalanceNoDate_other": "Solde d’ouverture plus {{count}} transactions.",
       "noStartingBalance_one": "Aucun solde d’ouverture n’est défini : ce n’est que la somme de {{count}} transaction. Indiquez le solde d’ouverture ci-dessous pour un montant exact.",
       "noStartingBalance_other": "Aucun solde d’ouverture n’est défini : ce n’est que la somme de {{count}} transactions. Indiquez le solde d’ouverture ci-dessous pour un montant exact."
-    }
+    },
+    "reconciled": "Rapproché avec le relevé du {{date}}.",
+    "notReconciled": "Les transactions antérieures au relevé du {{date}} présentent un écart de {{amount}}. Consultez « Soldes des relevés » ci-dessous."
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",
@@ -192,5 +194,79 @@
     "none": "Aucune",
     "help": "Les alertes de paiement de ce compte ne passent en retard qu’une fois leur échéance couverte par une importation.",
     "helpNever": "Ce compte n’a jamais été importé : les alertes de paiement suivent donc la date du jour."
+  },
+  "statements": {
+    "title": "Soldes des relevés",
+    "description": "Le solde final de chaque relevé. Le solde actuel est calculé à partir du plus récent, et chacun est vérifié par rapport aux transactions enregistrées depuis le précédent.",
+    "descriptionValued": "Le solde indiqué sur chaque relevé. Le plus récent est le solde de ce compte.",
+    "tableLabel": "Soldes des relevés",
+    "columnDate": "Date du relevé",
+    "columnBalance": "Solde",
+    "columnCheck": "Vérification",
+    "columnNote": "Remarque",
+    "empty": "Aucun solde de relevé pour l’instant. Ajoutez le solde final d’un relevé et le solde sera exact à partir de ce jour, aussi loin que remontent vos transactions.",
+    "add": "Ajouter un solde de relevé",
+    "dateLabel": "Date du relevé",
+    "balanceLabel": "Solde final",
+    "owedLabel": "Montant dû",
+    "owedHelp": "Saisissez le montant dû tel qu’il figure sur le relevé. Utilisez un nombre négatif lorsque le compte est créditeur.",
+    "noteLabel": "Remarque (facultative)",
+    "saveNew": "Enregistrer le nouveau solde de relevé",
+    "cancelNew": "Annuler le nouveau solde de relevé",
+    "edit": "Modifier le solde de relevé",
+    "save": "Enregistrer le solde de relevé",
+    "cancelEdit": "Annuler la modification du solde de relevé",
+    "delete": "Supprimer le solde de relevé",
+    "showAll": "Tout afficher ({{count}})",
+    "showFewer": "Afficher moins",
+    "source": {
+      "import": "Issu d’une importation",
+      "importFile": "Importé depuis {{file}}",
+      "loan": "Tenu à jour par le prêt"
+    },
+    "check": {
+      "reconciled": "Rapproché",
+      "difference": "Écart de {{amount}}",
+      "baseline": "Point de départ",
+      "baselineHelp": "Rien d’antérieur auquel le comparer. Le relevé suivant est vérifié par rapport à celui-ci.",
+      "open": "Afficher les transactions de cette période"
+    },
+    "deleteDialog": {
+      "title": "Supprimer le solde de relevé",
+      "question": "Supprimer le solde du relevé du {{date}} ?",
+      "hint": "Le solde et les vérifications sont recalculés à partir des relevés restants."
+    },
+    "errors": {
+      "STATEMENT_BALANCE_ACCOUNT_REQUIRED": "Choisissez d’abord un compte.",
+      "STATEMENT_BALANCE_DATE_INVALID": "Saisissez la date du relevé.",
+      "STATEMENT_BALANCE_DATE_IN_FUTURE": "La date du relevé ne peut pas être dans le futur.",
+      "STATEMENT_BALANCE_AMOUNT_INVALID": "Saisissez le solde sous forme de nombre.",
+      "STATEMENT_BALANCE_DATE_TAKEN": "Ce compte a déjà un solde pour cette date. Modifiez plutôt celui-ci.",
+      "STATEMENT_BALANCE_NOT_FOUND": "Ce solde de relevé n’existe plus.",
+      "saveFailed": "Échec de l’enregistrement du solde de relevé",
+      "deleteFailed": "Échec de la suppression du solde de relevé"
+    },
+    "period": {
+      "title": "Relevé du {{date}}",
+      "fromStatement": "Solde du relevé au {{date}}",
+      "fromOpening": "Solde d’ouverture au {{date}}",
+      "fromOpeningNoDate": "Solde d’ouverture",
+      "transactions_one": "{{count}} transaction depuis",
+      "transactions_other": "{{count}} transactions depuis",
+      "expected": "Total calculé",
+      "statement": "Solde du relevé",
+      "reconciled": "Les transactions aboutissent bien au solde du relevé.",
+      "more": "Le relevé indique {{amount}} de plus que le total calculé à partir de ces transactions. Cherchez une entrée d’argent manquante ou une sortie d’argent enregistrée deux fois.",
+      "less": "Le relevé indique {{amount}} de moins que le total calculé à partir de ces transactions. Cherchez une sortie d’argent manquante ou une entrée d’argent enregistrée deux fois.",
+      "postingHint": "Comparez la colonne Solde avec le solde progressif de votre relevé pour trouver l’endroit où ils divergent. Un paiement effectué avant la date de fin du relevé mais comptabilisé après figure ici et n’apparaît pas sur le relevé.",
+      "tableLabel": "Transactions de cette période",
+      "columnDate": "Date",
+      "columnDescription": "Description",
+      "columnAmount": "Montant",
+      "columnBalance": "Solde",
+      "empty": "Aucune transaction sur cette période.",
+      "truncated": "Affichage des {{count}} premières transactions de cette période.",
+      "loadFailed": "Impossible de charger les transactions de cette période."
+    }
   }
 }

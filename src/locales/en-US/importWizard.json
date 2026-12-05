@@ -257,7 +257,8 @@
     "accounts": "Choose or confirm the account.",
     "confirm": "Confirm how the file is read.",
     "noRows": "There is nothing left to import in this file.",
-    "coversThrough": "Choose a “Covers through” date from {{from}} to {{to}}."
+    "coversThrough": "Choose a “Covers through” date from {{from}} to {{to}}.",
+    "closingBalanceDate": "Choose the day the statement balance is for, no later than {{to}}."
   },
   "summary": {
     "title": "Summary",
@@ -291,7 +292,14 @@
       "statement_end": "The statement's own end date",
       "import_date": "Today, the day you import",
       "user": "The date you chose"
-    }
+    },
+    "closingBalance": "Statement ending balance",
+    "closingOwed": "Statement amount owed",
+    "closingBalanceDate": "Balance as of",
+    "closingBalanceFromFile": "From the file",
+    "closingBalanceOptional": "Optional",
+    "closingOwedHelp": "Optional. Negative when in credit.",
+    "closingBalanceHelp": "The balance printed on this statement. With it, the account's balance is exact from that day on, and it is checked against the transactions since the statement before it."
   },
   "done": {
     "title": "Import finished",

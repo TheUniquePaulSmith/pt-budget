@@ -107,6 +107,11 @@ import {
   useDatabaseLabelsBackupSlice,
   type DatabaseLabelsBackupSlice,
 } from './useDatabaseLabelsBackupSlice';
+// Schema v12: statement balances (what a statement says an account held, and how it reconciles).
+import {
+  useDatabaseStatementBalancesSlice,
+  type DatabaseStatementBalancesSlice,
+} from './useDatabaseStatementBalancesSlice';
 import { CurrencyPreferencesContext } from './CurrencyPreferencesContext';
 import { useDatabaseInitialization } from './useDatabaseInitialization';
 import { isDebugMode } from '../lib/debugMode';
@@ -207,6 +212,7 @@ interface DatabaseContextType {
   tripExpenses: DatabaseTripExpensesSlice;
   transactionDetails: DatabaseTransactionDetailsSlice;
   labelsBackup: DatabaseLabelsBackupSlice;
+  statementBalances: DatabaseStatementBalancesSlice;
 }
 
 const DatabaseStatusContext = createContext<DatabaseStatusSlice | null>(null);
@@ -244,6 +250,7 @@ const DatabaseImportsContext = createContext<DatabaseImportsSlice | null>(null);
 const DatabaseTripExpensesContext = createContext<DatabaseTripExpensesSlice | null>(null);
 const DatabaseTransactionDetailsContext = createContext<DatabaseTransactionDetailsSlice | null>(null);
 const DatabaseLabelsBackupContext = createContext<DatabaseLabelsBackupSlice | null>(null);
+const DatabaseStatementBalancesContext = createContext<DatabaseStatementBalancesSlice | null>(null);
 
 function useRequiredContext<T>(
   context: React.Context<T | null>,
@@ -325,6 +332,8 @@ export const useDatabaseTransactionDetails = () =>
 
 export const useDatabaseLabelsBackup = () =>
   useRequiredContext(DatabaseLabelsBackupContext, 'useDatabaseLabelsBackup');
+export const useDatabaseStatementBalances = () =>
+  useRequiredContext(DatabaseStatementBalancesContext, 'useDatabaseStatementBalances');
 
 export const useDatabaseContext = (): DatabaseContextType => ({
   status: useDatabaseStatus(),
@@ -350,6 +359,7 @@ export const useDatabaseContext = (): DatabaseContextType => ({
   tripExpenses: useDatabaseTripExpenses(),
   transactionDetails: useDatabaseTransactionDetails(),
   labelsBackup: useDatabaseLabelsBackup(),
+  statementBalances: useDatabaseStatementBalances(),
 });
 
 interface DatabaseProviderProps {
@@ -663,11 +673,13 @@ export const DatabaseProvider: React.FC<DatabaseProviderProps> = ({
     refreshTransactions,
     refreshBudgets,
   });
+  const statementBalancesSlice = useDatabaseStatementBalancesSlice({ databaseService });
   const importsSlice = useDatabaseImportsSlice({
     databaseService,
     refreshTransactions,
     refreshAccounts,
     refreshLoans,
+    notifyStatementBalancesChanged: statementBalancesSlice.notifyStatementBalancesChanged,
   });
   const tripExpensesSlice = useDatabaseTripExpensesSlice({
     databaseService,
@@ -865,9 +877,11 @@ export const DatabaseProvider: React.FC<DatabaseProviderProps> = ({
                             <DatabaseTripExpensesContext.Provider value={tripExpensesSlice}>
                             <DatabaseTransactionDetailsContext.Provider value={transactionDetailsSlice}>
                             <DatabaseLabelsBackupContext.Provider value={labelsBackupSlice}>
+                            <DatabaseStatementBalancesContext.Provider value={statementBalancesSlice}>
                             <CurrencyPreferencesContext.Provider value={collections.currencyPreferences}>
                               {children}
                             </CurrencyPreferencesContext.Provider>
+                            </DatabaseStatementBalancesContext.Provider>
                             </DatabaseLabelsBackupContext.Provider>
                             </DatabaseTransactionDetailsContext.Provider>
                             </DatabaseTripExpensesContext.Provider>

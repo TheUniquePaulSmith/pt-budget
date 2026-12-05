@@ -215,8 +215,18 @@ cardholder). "Create a new account…" leaves the Account Name optional: empty, 
   (`recordAccountCheckpoints`), because it is the evidence that a payment is missing. Payment alerts and the
   Subscriptions "Overdue" chip are confirmed only once that date passes the due date plus the posting grace
   (`src/lib/accountFreshness.ts`); the Accounts page shows each account's last import and data-through date.
+- **Closing balance** (schema v12): the Summary has an optional "Statement ending balance" and its day when the
+  statement writes to one account (`closingBalanceOf`). An OFX / QFX file fills it from `LEDGERBAL` (a day after the
+  import day counts as today); otherwise the day defaults to the newest row of the file, by which the file shows
+  everything that makes up the balance. On a card or loan it is typed the way the statement prints it, the amount
+  owed as a positive number, and the file's own figure is read as the amount owed whichever sign the bank gave it
+  (OFX says negative, several banks write it positive). The commit saves it as a statement balance of the account
+  (`account_balance_snapshots`, `source = 'import'`, the batch id) in the same transaction, replacing a balance
+  already stored for that day; a file with nothing new saves it without a batch (`recordStatementBalances`). The
+  Accounts page then anchors the account's balance on it and checks it against the statement before it
+  (`src/lib/statementReconciliation.ts`). A balance with a day that is missing or has not come blocks the import.
 - **Undo** (`undoBatch`, from History & formats): one transaction removes the batch's series links, loan payments,
-  checkpoints and transactions, then the batch. The other leg of a transfer it was half of stays, unpaired: it goes back to
+  checkpoints, the statement balance it captured and transactions, then the batch. The other leg of a transfer it was half of stays, unpaired: it goes back to
   income or expense by its sign unless the user set its type. The slice then recomputes the balance of each loan
   that lost a payment and refreshes the collections; the view re-runs the subscription scan. The confirmation shows
   the counts first (`getBatchImpact`).

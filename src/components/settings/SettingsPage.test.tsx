@@ -25,6 +25,15 @@ vi.mock('@/contexts/useDatabaseSlices', () => ({
     setExchangeRate: vi.fn().mockResolvedValue(undefined),
     deleteExchangeRate: vi.fn().mockResolvedValue(undefined),
   }),
+  useLabelsBackupSlice: () => ({
+    isDatabaseLoaded: true,
+    accounts: [],
+    users: [],
+    exportTransactionLabels: vi.fn(),
+    previewTransactionLabels: vi.fn(),
+    countTransactionLabelMatches: vi.fn(),
+    importTransactionLabels: vi.fn(),
+  }),
 }));
 
 const mockedUseSettingsSlice = vi.mocked(useSettingsSlice);

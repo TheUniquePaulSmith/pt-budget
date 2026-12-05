@@ -61,6 +61,7 @@ import { AppMetadataService } from './databaseServiceAppMetadata';
 import { NotificationsService } from './databaseServiceNotifications';
 import { AiChangeLogService } from './databaseServiceAiChangeLog';
 import { TransactionDetailsService } from './databaseServiceTransactionDetails';
+import { LabelsBackupService } from './databaseServiceLabelsBackup';
 import { AiToolsService } from './databaseServiceAiTools';
 import { BudgetFundsService } from './databaseServiceBudgetFunds';
 import { ClassificationService } from './databaseServiceClassification';
@@ -235,6 +236,8 @@ export class DatabaseService {
   readonly aiChangeLog: AiChangeLogService;
   /** Document details (schema v11): items read from receipts and reports, linked to the transactions they cover. */
   readonly transactionDetails: TransactionDetailsService;
+  /** Transaction labels backup: export the user's labels and put them back after a wipe and re-import. */
+  readonly labelsBackup: LabelsBackupService;
 
   constructor(
     private readonly workerService: DatabaseWorkerTransport = databaseWorkerService
@@ -249,6 +252,7 @@ export class DatabaseService {
     this.tripExpenses = new TripExpensesService(workerService);
     this.incomeSources = new IncomeSourcesService(workerService);
     this.transactionDetails = new TransactionDetailsService(workerService);
+    this.labelsBackup = new LabelsBackupService(workerService, this.tripExpenses);
     this.imports = new ImportsService(workerService, this.tripExpenses, this.incomeSources, this.transactionDetails);
     this.aiChangeLog = new AiChangeLogService(workerService);
   }

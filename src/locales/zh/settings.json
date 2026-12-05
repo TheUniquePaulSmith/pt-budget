@@ -179,6 +179,63 @@
     "imported_other": "已导入{{count}}条规则。",
     "skipped_other": "已跳过{{count}}条无效条目。"
   },
+  "labelsBackup": {
+    "title": "交易标签",
+    "help": "保存您对交易所做的设置（类别、公司、项目、旅行、类型、备注、排除和标记），这样您可以清空数据库、重新导入相同的对账单，然后全部恢复。文件中还包含您的类别、公司、项目、旅行以及您自己的类型规则和商户规则。文件未加密：请存放在私密的位置。",
+    "export": "导出标签",
+    "exporting": "正在导出…",
+    "import": "导入标签",
+    "reading": "正在读取…",
+    "exported_other": "已导出 {{count}} 笔交易的标签。",
+    "errors": {
+      "invalid": "此文件看起来不是交易标签导出文件。",
+      "newer": "此文件由更新版本的应用创建。请更新应用后重试。",
+      "readFailed": "无法读取标签文件。",
+      "exportFailed": "无法导出标签。",
+      "importFailed": "无法导入标签。您的交易未作任何更改。"
+    },
+    "dialog": {
+      "title": "导入交易标签",
+      "fileSummary_other": "{{count}} 笔交易的标签，另含类别 {{categories}} 个、公司 {{companies}} 个、项目 {{projects}} 个、旅行 {{trips}} 个、规则 {{rules}} 条。",
+      "rejected_other": "文件中有 {{count}} 个条目无法读取，将被跳过。",
+      "accountsTitle": "将文件中的账户与您的账户配对",
+      "accountsHelp": "仅在您选择的账户内匹配交易。系统已尽可能按账号、末四位或名称配对账户：请逐一核对。",
+      "accountTransactions_other": "{{count}} 笔带标签的交易",
+      "accountFor": "{{name}} 对应的账户",
+      "skipAccount": "不导入",
+      "reason": {
+        "accountNumber": "账号相同",
+        "lastFour": "末四位相同",
+        "nameAndBank": "名称和银行相同",
+        "name": "名称相同",
+        "none": "未配对",
+        "chosen": "由您选择"
+      },
+      "matchTitle": "匹配结果",
+      "counting": "正在统计匹配…",
+      "matchExact_other": "{{count}} 笔完全匹配",
+      "matchLoose_other": "{{count}} 笔按日期、金额和描述匹配（重复项的保留方式不同）",
+      "matchNone_other": "{{count}} 笔没有匹配的交易",
+      "matchSkipped_other": "{{count}} 笔位于您选择不导入的账户中",
+      "keepNote": "文件中的标签会替换匹配交易上的标签；文件中没有的标签保持不变。缺少的类别、公司、项目和旅行会被创建。",
+      "apply": "导入标签",
+      "applying": "正在导入…"
+    },
+    "result": {
+      "title": "标签已导入",
+      "updated_other": "已更新 {{count}} 笔交易。",
+      "createdCategories_other": "已添加 {{count}} 个类别。",
+      "createdCompanies_other": "已添加 {{count}} 个公司。",
+      "createdProjects_other": "已添加 {{count}} 个项目。",
+      "createdTrips_other": "已添加 {{count}} 个旅行。",
+      "typeRules_other": "已添加 {{count}} 条类型规则。",
+      "merchantRules_other": "已导入 {{count}} 条商户规则。",
+      "transferPairs_other": "已恢复 {{count}} 组转账配对。",
+      "unmatched_other": "文件中有 {{count}} 笔交易未找到匹配。请下载查看差异。",
+      "downloadUnmatched": "下载未匹配项",
+      "allMatched": "文件中的每笔交易都已找到匹配。"
+    }
+  },
   "display": {
     "title": "显示设置",
     "description": "自定义预算应用的外观。",

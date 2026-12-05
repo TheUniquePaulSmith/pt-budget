@@ -179,6 +179,63 @@
     "imported_other": "규칙 {{count}}개를 가져왔어요.",
     "skipped_other": "잘못된 항목 {{count}}개를 건너뛰었어요."
   },
+  "labelsBackup": {
+    "title": "거래 라벨",
+    "help": "거래에 지정한 내용(카테고리, 회사, 프로젝트, 여행, 유형, 메모, 제외, 표시)을 보관하므로 데이터베이스를 지우고 같은 명세서를 다시 가져온 뒤 모두 되돌릴 수 있습니다. 파일에는 카테고리, 회사, 프로젝트, 여행과 직접 만든 유형 규칙 및 가맹점 규칙도 들어 있습니다. 암호화되지 않으므로 안전한 곳에 보관하세요.",
+    "export": "라벨 내보내기",
+    "exporting": "내보내는 중…",
+    "import": "라벨 가져오기",
+    "reading": "읽는 중…",
+    "exported_other": "거래 {{count}}건의 라벨을 내보냈습니다.",
+    "errors": {
+      "invalid": "이 파일은 거래 라벨 내보내기 파일이 아닌 것 같습니다.",
+      "newer": "이 파일은 더 새로운 버전의 앱에서 만들어졌습니다. 앱을 업데이트한 후 다시 시도하세요.",
+      "readFailed": "라벨 파일을 읽을 수 없습니다.",
+      "exportFailed": "라벨을 내보낼 수 없습니다.",
+      "importFailed": "라벨을 가져올 수 없습니다. 거래는 변경되지 않았습니다."
+    },
+    "dialog": {
+      "title": "거래 라벨 가져오기",
+      "fileSummary_other": "거래 {{count}}건의 라벨과 카테고리 {{categories}}개, 회사 {{companies}}개, 프로젝트 {{projects}}개, 여행 {{trips}}개, 규칙 {{rules}}개가 들어 있습니다.",
+      "rejected_other": "파일의 항목 {{count}}개를 읽을 수 없어 건너뜁니다.",
+      "accountsTitle": "파일의 계좌를 내 계좌와 연결하세요",
+      "accountsHelp": "거래는 선택한 계좌 안에서만 대조됩니다. 계좌는 가능한 경우 계좌 번호, 끝 네 자리 또는 이름으로 연결했습니다. 하나씩 확인하세요.",
+      "accountTransactions_other": "라벨이 있는 거래 {{count}}건",
+      "accountFor": "{{name}}에 해당하는 계좌",
+      "skipAccount": "가져오지 않음",
+      "reason": {
+        "accountNumber": "계좌 번호 일치",
+        "lastFour": "끝 네 자리 일치",
+        "nameAndBank": "이름과 은행 일치",
+        "name": "이름 일치",
+        "none": "연결 안 됨",
+        "chosen": "직접 선택함"
+      },
+      "matchTitle": "대조 결과",
+      "counting": "일치 항목 세는 중…",
+      "matchExact_other": "정확히 일치 {{count}}건",
+      "matchLoose_other": "날짜, 금액, 설명으로 일치 {{count}}건(중복 항목을 다르게 유지함)",
+      "matchNone_other": "일치하는 거래 없음 {{count}}건",
+      "matchSkipped_other": "가져오지 않기로 한 계좌의 거래 {{count}}건",
+      "keepNote": "파일의 라벨이 일치한 거래의 라벨을 대체하며, 파일에 없는 라벨은 그대로 둡니다. 없는 카테고리, 회사, 프로젝트, 여행은 새로 만듭니다.",
+      "apply": "라벨 가져오기",
+      "applying": "가져오는 중…"
+    },
+    "result": {
+      "title": "라벨을 가져왔습니다",
+      "updated_other": "거래 {{count}}건을 업데이트했습니다.",
+      "createdCategories_other": "카테고리 {{count}}개를 추가했습니다.",
+      "createdCompanies_other": "회사 {{count}}개를 추가했습니다.",
+      "createdProjects_other": "프로젝트 {{count}}개를 추가했습니다.",
+      "createdTrips_other": "여행 {{count}}개를 추가했습니다.",
+      "typeRules_other": "유형 규칙 {{count}}개를 추가했습니다.",
+      "merchantRules_other": "가맹점 규칙 {{count}}개를 가져왔습니다.",
+      "transferPairs_other": "이체 쌍 {{count}}개를 복원했습니다.",
+      "unmatched_other": "파일의 거래 {{count}}건은 일치하는 항목이 없습니다. 내려받아 차이를 확인하세요.",
+      "downloadUnmatched": "일치하지 않은 항목 내려받기",
+      "allMatched": "파일의 모든 거래가 일치하는 항목을 찾았습니다."
+    }
+  },
   "display": {
     "title": "화면 설정",
     "description": "앱의 모양을 원하는 대로 설정하세요.",

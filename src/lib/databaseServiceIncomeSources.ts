@@ -38,6 +38,7 @@ import type {
   MerchantRuleMatchType,
 } from '../types/database';
 import type {
+  AccountDataThrough,
   DetectedPayroll,
   DetectPayrollOptions,
   IncomeDepositRow,
@@ -437,14 +438,36 @@ export class IncomeSourcesService {
 
   // --- paychecks ---
 
+  /**
+   * How far each account's data reaches, by account id (null: no data): a
+   * split account's share counts as short only once its data runs past the
+   * payday (see buildPaychecks).
+   */
+  private async loadDataThrough(): Promise<AccountDataThrough> {
+    const rows = await this.worker.query(INCOME_SOURCE_QUERIES.ACCOUNT_DATA_THROUGH);
+    const through = new Map<number, string | null>();
+    for (const row of rows) {
+      const dates = [row.latest_transaction_date, row.stated_through].filter((value): value is string => typeof value === 'string' && value !== '');
+      through.set(Number(row.account_id), dates.length > 0 ? dates.sort()[dates.length - 1] : null);
+    }
+    return through;
+  }
+
   async getPaychecks(source: IncomeSource, today = todayLocalISO()): Promise<IncomePaycheck[]> {
-    const rows = await this.worker.query(INCOME_SOURCE_QUERIES.GET_DEPOSITS_FOR_SOURCE, [source.id]);
-    return buildPaychecks({ source, deposits: rows.map(mapToPaycheckDeposit), today });
+    const [rows, dataThrough] = await Promise.all([
+      this.worker.query(INCOME_SOURCE_QUERIES.GET_DEPOSITS_FOR_SOURCE, [source.id]),
+      this.loadDataThrough(),
+    ]);
+    return buildPaychecks({ source, deposits: rows.map(mapToPaycheckDeposit), today, dataThrough });
   }
 
   /** The list rows' figures for every salary source, by source id. */
   async getPaycheckSummaries(sources: IncomeSource[], today = todayLocalISO()): Promise<Record<number, IncomeSourcePaycheckSummary>> {
-    const rows = (await this.worker.query(INCOME_SOURCE_QUERIES.GET_ALL_DEPOSITS)).map(mapToPaycheckDeposit);
+    const [depositRows, dataThrough] = await Promise.all([
+      this.worker.query(INCOME_SOURCE_QUERIES.GET_ALL_DEPOSITS),
+      this.loadDataThrough(),
+    ]);
+    const rows = depositRows.map(mapToPaycheckDeposit);
     const bySource = new Map<number, typeof rows>();
     for (const row of rows) {
       const list = bySource.get(row.income_source_id) ?? [];
@@ -454,7 +477,7 @@ export class IncomeSourcesService {
     const summaries: Record<number, IncomeSourcePaycheckSummary> = {};
     for (const source of sources) {
       if (source.kind !== 'recurring_salary') continue;
-      const paychecks = buildPaychecks({ source, deposits: bySource.get(source.id) ?? [], today });
+      const paychecks = buildPaychecks({ source, deposits: bySource.get(source.id) ?? [], today, dataThrough });
       summaries[source.id] = summarizePaychecks(source.id, source.amount, paychecks);
     }
     return summaries;

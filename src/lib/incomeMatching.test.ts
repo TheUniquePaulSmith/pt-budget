@@ -5,6 +5,7 @@ import {
   buildPaychecks,
   fitSchedule,
   detectPayrollCandidates,
+  expectedShares,
   groupByPayday,
   incomeRuleMatches,
   inferFrequency,
@@ -279,6 +280,121 @@ describe('buildPaychecks and summarizePaychecks', () => {
       deposits: [deposit('2026-01-02', 3400), deposit('2026-01-16', 3400), deposit('2026-01-30', 3412)],
     });
     expect(summarizePaychecks(1, 3200, paychecks).suggestedAmount).toBe(3404);
+  });
+});
+
+describe('buildPaychecks with a direct-deposit split', () => {
+  // $1,200 and $250 to two accounts, $200 to an account not in this app, the rest ($2,161.89) to checking.
+  const source = {
+    amount: 3811.89,
+    frequency: 'biweekly' as const,
+    start_date: '2026-09-09',
+    end_date: null,
+    is_active: 1,
+    splits: [
+      { account_id: 2, allocation: 'fixed' as const, value: 1200, sort_order: 0 },
+      { account_id: 3, allocation: 'fixed' as const, value: 250, sort_order: 1 },
+      { account_id: null, allocation: 'fixed' as const, value: 200, sort_order: 2 },
+      { account_id: 1, allocation: 'remainder' as const, value: null, sort_order: 3 },
+    ],
+  };
+  const everyAccount = (date: string, checking = 2161.89) => [
+    deposit(date, checking, { account_id: 1 }),
+    deposit(date, 1200, { account_id: 2 }),
+    deposit(date, 250, { account_id: 3 }),
+  ];
+
+  it('divides the expected pay between the accounts of the app and the ones outside it', () => {
+    const shares = expectedShares(3811.89, source.splits);
+    expect([...shares.tracked]).toEqual([[2, 1200], [3, 250], [1, 2161.89]]);
+    expect(shares.untracked).toBe(200);
+    expect(expectedShares(3200, [])).toEqual({ tracked: new Map(), untracked: 0 });
+  });
+
+  it('never counts the share of an account not in this app as a shortfall', () => {
+    const [paycheck] = buildPaychecks({ source, today: '2026-09-10', deposits: everyAccount('2026-09-09') });
+    expect(paycheck).toMatchObject({
+      received: 3611.89,
+      expected: 3811.89,
+      expectedCovered: 3611.89,
+      untracked: 200,
+      pending: [],
+      difference: 0,
+      status: 'as_expected',
+    });
+  });
+
+  it('leaves out the share of a split account whose data ends before the payday', () => {
+    const [paycheck] = buildPaychecks({
+      source,
+      today: '2026-09-10',
+      deposits: [deposit('2026-09-09', 2161.89, { account_id: 1 })],
+      dataThrough: new Map([[1, '2026-09-09'], [2, '2026-08-28'], [3, null]]),
+    });
+    expect(paycheck).toMatchObject({ received: 2161.89, expected: 3811.89, expectedCovered: 2161.89, difference: 0, status: 'as_expected' });
+    expect(paycheck.pending).toEqual([
+      { account_id: 2, amount: 1200, data_through: '2026-08-28' },
+      { account_id: 3, amount: 250, data_through: null },
+    ]);
+  });
+
+  it('counts a share as short once the data of its account runs past the payday', () => {
+    const [paycheck] = buildPaychecks({
+      source,
+      today: '2026-09-20',
+      deposits: [deposit('2026-09-09', 2161.89, { account_id: 1 })],
+      // Three days past the payday is far enough; two is not (a deposit may post that late).
+      dataThrough: new Map([[1, '2026-09-18'], [2, '2026-09-12'], [3, '2026-09-11']]),
+    });
+    expect(paycheck).toMatchObject({ expectedCovered: 3361.89, difference: -1200, status: 'below' });
+    expect(paycheck.pending).toEqual([{ account_id: 3, amount: 250, data_through: '2026-09-11' }]);
+  });
+
+  it('compares with the whole split when it is not told how far the data reaches', () => {
+    const [paycheck] = buildPaychecks({ source, today: '2026-09-20', deposits: [deposit('2026-09-09', 2161.89, { account_id: 1 })] });
+    expect(paycheck).toMatchObject({ expectedCovered: 3611.89, pending: [], difference: -1450, status: 'below' });
+  });
+
+  it('lists a payday as missing only once an account the pay goes to has data past it', () => {
+    const deposits = everyAccount('2026-09-09');
+    const missing = (dataThrough: Map<number, string | null>) => buildPaychecks({ source, today: '2026-10-20', deposits, dataThrough })
+      .filter((paycheck) => paycheck.status === 'missing');
+
+    // Nothing imported since the paycheck: the paydays since are not known to be missed.
+    expect(missing(new Map([[1, '2026-09-15'], [2, '2026-09-15'], [3, '2026-09-15']]))).toEqual([]);
+
+    // Checking runs to the end of September: its share of the Sep 23 payday is missing, the rest is pending.
+    const [september, ...others] = missing(new Map([[1, '2026-09-30'], [2, '2026-09-15'], [3, '2026-09-15']]));
+    expect(others).toEqual([]);
+    expect(september).toMatchObject({ pay_date: '2026-09-23', expected: 3811.89, expectedCovered: 2161.89, difference: -2161.89 });
+    expect(september.pending.map((share) => share.account_id)).toEqual([2, 3]);
+  });
+
+  it('looks for a missed payday in the accounts the pay came into when there is no split', () => {
+    const plain = { amount: 3200, frequency: 'biweekly' as const, start_date: '2026-09-09', end_date: null, is_active: 1 };
+    const deposits = [deposit('2026-09-09', 3200, { account_id: 4 })];
+    const missing = (through: string) => buildPaychecks({ source: plain, today: '2026-10-20', deposits, dataThrough: new Map([[4, through], [5, '2026-10-19']]) })
+      .filter((paycheck) => paycheck.status === 'missing')
+      .map((paycheck) => paycheck.pay_date);
+    expect(missing('2026-09-12')).toEqual([]);
+    expect(missing('2026-10-19')).toEqual(['2026-10-07', '2026-09-23']);
+  });
+
+  it('suggests the whole net pay, and nothing while a share is pending', () => {
+    const dates = ['2026-09-09', '2026-09-23', '2026-10-07'];
+    // $300 more in checking each time: above what the app can see ($3,611.89).
+    const raised = buildPaychecks({ source, today: '2026-10-08', deposits: dates.flatMap((date) => everyAccount(date, 2461.89)) });
+    expect(raised.map((paycheck) => paycheck.status)).toEqual(['above', 'above', 'above']);
+    expect(summarizePaychecks(1, 3811.89, raised).suggestedAmount).toBe(4111.89);
+
+    const partial = buildPaychecks({
+      source,
+      today: '2026-10-08',
+      deposits: dates.map((date) => deposit(date, 2461.89, { account_id: 1 })),
+      dataThrough: new Map([[1, '2026-10-08'], [2, '2026-08-28'], [3, '2026-08-28']]),
+    });
+    expect(partial.map((paycheck) => paycheck.status)).toEqual(['above', 'above', 'above']);
+    expect(summarizePaychecks(1, 3811.89, partial).suggestedAmount).toBeNull();
   });
 });
 

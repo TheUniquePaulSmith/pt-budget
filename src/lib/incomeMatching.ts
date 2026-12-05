@@ -8,7 +8,9 @@
  *   planIncomeLinks    which income rows are a source's deposits, grouped
  *                      into paychecks and typed regular / bonus
  *   buildPaychecks     the stored deposits as paychecks compared with the
- *                      expected net pay, plus the paydays that were missed
+ *                      expected net pay (the part of it that goes to accounts
+ *                      whose data reaches the payday), plus the paydays that
+ *                      were missed
  *   detectPayrollCandidates  finds payroll-looking deposits from the
  *                      employer name, expected net pay and pay cadence, and
  *                      proposes the description and the split
@@ -28,12 +30,14 @@ import type {
   MerchantRuleMatchType,
 } from '../types/database';
 import type {
+  AccountDataThrough,
   DetectedPayroll,
   DetectedPayrollSplit,
   DetectPayrollOptions,
   IncomeDepositRow,
   IncomePaycheck,
   IncomePaycheckDeposit,
+  IncomePaycheckPendingShare,
   IncomeSourcePaycheckSummary,
 } from '../types/incomeSources';
 
@@ -282,6 +286,26 @@ export function allocatePaycheck(net: number, splits: ReadonlyArray<IncomeSource
   return amounts;
 }
 
+export interface ExpectedShares {
+  /** What the split sends to each account of the app from one paycheck. */
+  tracked: Map<number, number>;
+  /** What it sends to accounts not in this app: deposits the app never sees. */
+  untracked: number;
+}
+
+/** Where one net paycheck goes by the split (in its stored order). No split: nowhere in particular. */
+export function expectedShares(net: number, splits: ReadonlyArray<IncomeSourceSplit>): ExpectedShares {
+  const ordered = orderedSplits(splits);
+  const amounts = allocatePaycheck(net, ordered);
+  const tracked = new Map<number, number>();
+  let untracked = 0;
+  ordered.forEach((split, index) => {
+    if (split.account_id == null) untracked = roundCents(untracked + amounts[index]);
+    else tracked.set(split.account_id, roundCents((tracked.get(split.account_id) ?? 0) + amounts[index]));
+  });
+  return { tracked, untracked };
+}
+
 // ---------------------------------------------------------------------------
 // Rule matching
 // ---------------------------------------------------------------------------
@@ -457,10 +481,15 @@ export function paycheckTolerance(expected: number): number {
 }
 
 export interface BuildPaychecksInput {
-  source: Pick<IncomeSource, 'amount' | 'frequency' | 'start_date' | 'end_date' | 'is_active'>;
+  source: Pick<IncomeSource, 'amount' | 'frequency' | 'start_date' | 'end_date' | 'is_active' | 'splits'>;
   deposits: ReadonlyArray<IncomePaycheckDeposit & { pay_date: string }>;
   /** Today (local); paydays later than today − MISSING_GRACE_DAYS are not missed yet. */
   today: string;
+  /**
+   * How far each account's data reaches. Without it every account counts as
+   * complete: a split account with no deposit is a shortfall at once.
+   */
+  dataThrough?: AccountDataThrough;
 }
 
 /**
@@ -468,8 +497,16 @@ export interface BuildPaychecksInput {
  * payday and kind, each regular one compared with the expected net pay
  * (a reimbursement it carried is taken out first), and every scheduled
  * payday since the first regular paycheck that has none, as missing.
+ *
+ * The comparison is with what the app can see of the expected pay. The
+ * split's share for an account not in this app never arrives here, and the
+ * share of a split account whose data ends before the payday is not known
+ * to be missing: both are left out (`untracked`, `pending`), so a paycheck
+ * is "below" only when an account whose data reaches the payday got less.
+ * A payday is "missing" only once the data of an account the pay goes to
+ * reaches it.
  */
-export function buildPaychecks({ source, deposits, today }: BuildPaychecksInput): IncomePaycheck[] {
+export function buildPaychecks({ source, deposits, today, dataThrough }: BuildPaychecksInput): IncomePaycheck[] {
   const byKey = new Map<string, Array<IncomePaycheckDeposit & { pay_date: string }>>();
   for (const deposit of deposits) {
     const key = `${deposit.pay_date}|${deposit.kind}`;
@@ -478,6 +515,31 @@ export function buildPaychecks({ source, deposits, today }: BuildPaychecksInput)
     byKey.set(key, list);
   }
   const expected = source.amount == null ? null : Number(source.amount);
+  const shares = expectedShares(expected ?? 0, source.splits ?? []);
+
+  // A deposit can post up to PAYDAY_WINDOW_DAYS after the paycheck's first
+  // one, so the data has to run that far before its absence means anything.
+  const reaches = (accountId: number, payDate: string) => {
+    if (!dataThrough) return true;
+    const through = dataThrough.get(accountId);
+    return through != null && through >= addDaysISO(payDate, PAYDAY_WINDOW_DAYS);
+  };
+  /** What a payday's deposits are compared with, given the accounts that have one. */
+  const expectation = (payDate: string, present: ReadonlySet<number>) => {
+    if (expected == null) return { expectedCovered: null, untracked: 0, pending: [] as IncomePaycheckPendingShare[] };
+    const pending: IncomePaycheckPendingShare[] = [];
+    for (const [accountId, amount] of shares.tracked) {
+      if (amount <= 0 || present.has(accountId) || reaches(accountId, payDate)) continue;
+      pending.push({ account_id: accountId, amount, data_through: dataThrough?.get(accountId) ?? null });
+    }
+    const pendingTotal = pending.reduce((sum, share) => sum + share.amount, 0);
+    return {
+      expectedCovered: Math.max(0, roundCents(expected - shares.untracked - pendingTotal)),
+      untracked: shares.untracked,
+      pending,
+    };
+  };
+
   const paychecks: IncomePaycheck[] = [];
   for (const [key, list] of byKey) {
     const [payDate, kind] = key.split('|') as [string, IncomeDepositKind];
@@ -486,27 +548,40 @@ export function buildPaychecks({ source, deposits, today }: BuildPaychecksInput)
       list.reduce((sum, deposit) => sum + Math.min(Math.max(0, deposit.reimbursement_amount), defaultAmount(deposit)), 0)
     );
     const sortedDeposits = [...list].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
-    if (kind !== 'regular') {
-      paychecks.push({ pay_date: payDate, kind, deposits: sortedDeposits, received, expected: null, difference: null, reimbursement, status: 'extra' });
+    const base = { pay_date: payDate, kind, deposits: sortedDeposits, received, reimbursement };
+    if (kind !== 'regular' || expected == null) {
+      paychecks.push({
+        ...base,
+        expected: null,
+        expectedCovered: null,
+        untracked: 0,
+        pending: [],
+        difference: null,
+        status: kind !== 'regular' ? 'extra' : 'as_expected',
+      });
       continue;
     }
-    if (expected == null) {
-      paychecks.push({ pay_date: payDate, kind, deposits: sortedDeposits, received, expected: null, difference: null, reimbursement, status: 'as_expected' });
-      continue;
-    }
-    const difference = roundCents(received - reimbursement - expected);
-    const tolerance = paycheckTolerance(expected);
+    const compared = expectation(payDate, new Set(list.map((deposit) => deposit.account_id)));
+    const difference = roundCents(received - reimbursement - (compared.expectedCovered ?? 0));
+    const tolerance = paycheckTolerance(compared.expectedCovered ?? 0);
     const status = Math.abs(difference) <= tolerance ? 'as_expected' : difference > 0 ? 'above' : 'below';
-    paychecks.push({ pay_date: payDate, kind, deposits: sortedDeposits, received, expected, difference, reimbursement, status });
+    paychecks.push({ ...base, expected, ...compared, difference, status });
   }
 
-  const regularDates = paychecks.filter((paycheck) => paycheck.kind === 'regular').map((paycheck) => paycheck.pay_date).sort();
+  const regular = paychecks.filter((paycheck) => paycheck.kind === 'regular').sort((a, b) => a.pay_date.localeCompare(b.pay_date));
+  const regularDates = regular.map((paycheck) => paycheck.pay_date);
   // A paycheck the user re-labelled (a regular payday that carried a bonus,
   // say) was still that payday's pay: it covers the payday.
   const coveringDates = paychecks
     .filter((paycheck) => paycheck.kind === 'regular' || paycheck.deposits.some((deposit) => deposit.kind_source === 'manual'))
     .map((paycheck) => paycheck.pay_date);
   if (regularDates.length > 0 && source.is_active === 1 && source.frequency) {
+    // Where the pay is looked for: the split's accounts, else (no split) the
+    // accounts the newest regular paycheck came into.
+    const splitAccounts = [...shares.tracked].filter(([, amount]) => amount > 0).map(([accountId]) => accountId);
+    const payAccounts = splitAccounts.length > 0
+      ? splitAccounts
+      : [...new Set(regular[regular.length - 1].deposits.map((deposit) => deposit.account_id))];
     // Missed paydays come from the schedule that fits the paychecks, from the
     // first one on (never before the start date, never after the end date).
     const until = addDaysISO(today, -MISSING_GRACE_DAYS);
@@ -515,9 +590,21 @@ export function buildPaychecks({ source, deposits, today }: BuildPaychecksInput)
     const schedule = fitSchedule(source, regularDates);
     for (const payday of from <= last ? paydaysAround(schedule, from, last) ?? [] : []) {
       const covered = coveringDates.some((date) => Math.abs(daysBetween(payday, date)) <= PAYDAY_WINDOW_DAYS);
-      if (!covered) {
-        paychecks.push({ pay_date: payday, kind: 'regular', deposits: [], received: 0, expected, difference: expected == null ? null : -expected, reimbursement: 0, status: 'missing' });
-      }
+      if (covered) continue;
+      // Nothing is known to be missed while no account's data reaches the payday.
+      if (payAccounts.length > 0 && !payAccounts.some((accountId) => reaches(accountId, payday))) continue;
+      const compared = expectation(payday, new Set());
+      paychecks.push({
+        pay_date: payday,
+        kind: 'regular',
+        deposits: [],
+        received: 0,
+        expected,
+        ...compared,
+        difference: compared.expectedCovered == null ? null : -compared.expectedCovered,
+        reimbursement: 0,
+        status: 'missing',
+      });
     }
   }
   return paychecks.sort((a, b) => b.pay_date.localeCompare(a.pay_date) || a.kind.localeCompare(b.kind));
@@ -530,12 +617,15 @@ export function summarizePaychecks(sourceId: number, expectedAmount: number | nu
   const extra = received.filter((paycheck) => paycheck.kind !== 'regular');
   let suggestedAmount: number | null = null;
   const recent = regular.slice(0, SUGGESTION_PAYCHECKS);
-  if (expectedAmount != null && recent.length === SUGGESTION_PAYCHECKS) {
+  // Only from paychecks seen in full: one with a share still pending says
+  // nothing about the net pay. The share that goes to an account not in this
+  // app is added back, because the expected amount is the whole net pay.
+  if (expectedAmount != null && recent.length === SUGGESTION_PAYCHECKS && recent.every((paycheck) => paycheck.pending.length === 0)) {
     const allAbove = recent.every((paycheck) => paycheck.status === 'above');
     const allBelow = recent.every((paycheck) => paycheck.status === 'below');
     if (allAbove || allBelow) {
       suggestedAmount = roundCents(
-        recent.reduce((sum, paycheck) => sum + paycheck.received - paycheck.reimbursement, 0) / recent.length
+        recent.reduce((sum, paycheck) => sum + paycheck.received - paycheck.reimbursement + paycheck.untracked, 0) / recent.length
       );
     }
   }

@@ -45,7 +45,9 @@ export interface PaycheckHistoryDialogProps {
 /**
  * The paychecks matched to a salary source, newest first: each payday's
  * deposits across the split accounts, compared with the expected net pay,
- * with the missed paydays. The user can say what a paycheck was (a bonus is
+ * with the missed paydays. A share that goes to an account not in this app,
+ * or to an account whose data ends before the payday, is listed and left
+ * out of the comparison. The user can say what a paycheck was (a bonus is
  * extra pay, not a raise) or take a deposit that is not this pay off it.
  */
 export function PaycheckHistoryDialog({ source, accountLabels, onClose, getPaychecks, setPaycheckKind, excludeDeposit }: PaycheckHistoryDialogProps) {
@@ -110,7 +112,30 @@ export function PaycheckHistoryDialog({ source, accountLabels, onClose, getPaych
                     )}
                   </Stack>
                   {paycheck.expected != null && paycheck.status !== 'missing' && (
-                    <Typography variant="body2" color="text.secondary">{t('incomeSources.history.expected', { amount: money(paycheck.expected) })}</Typography>
+                    <Typography variant="body2" color="text.secondary" data-testid="paycheck-expected">
+                      {paycheck.expectedCovered != null && paycheck.expectedCovered !== paycheck.expected
+                        ? t('incomeSources.history.expectedOfNet', { amount: money(paycheck.expectedCovered), net: money(paycheck.expected) })
+                        : t('incomeSources.history.expected', { amount: money(paycheck.expected) })}
+                    </Typography>
+                  )}
+                  {paycheck.pending.map((share) => (
+                    <Typography key={share.account_id} variant="body2" color="text.secondary" data-testid="paycheck-pending-share">
+                      {share.data_through
+                        ? t('incomeSources.history.pendingShare', {
+                          amount: money(share.amount),
+                          account: accountLabelText(accountLabels, share.account_id, t('incomeSources.unknownAccount')),
+                          date: date(share.data_through),
+                        })
+                        : t('incomeSources.history.pendingShareNoData', {
+                          amount: money(share.amount),
+                          account: accountLabelText(accountLabels, share.account_id, t('incomeSources.unknownAccount')),
+                        })}
+                    </Typography>
+                  ))}
+                  {paycheck.untracked > 0 && paycheck.status !== 'missing' && (
+                    <Typography variant="body2" color="text.secondary" data-testid="paycheck-untracked-share">
+                      {t('incomeSources.history.untrackedShare', { amount: money(paycheck.untracked) })}
+                    </Typography>
                   )}
                   {paycheck.reimbursement > 0 && (
                     <Typography variant="body2" color="text.secondary">{t('incomeSources.history.includesReimbursement', { amount: money(paycheck.reimbursement) })}</Typography>

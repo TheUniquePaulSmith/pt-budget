@@ -41,6 +41,22 @@ export interface IncomePaycheckDeposit extends IncomeDepositRow {
  */
 export type IncomePaycheckStatus = 'as_expected' | 'above' | 'below' | 'extra' | 'missing';
 
+/**
+ * How far each account's data is known to reach, by account id: its newest
+ * transaction, or a later date a statement or the user gave at import. Null
+ * when the account has no data at all.
+ */
+export type AccountDataThrough = ReadonlyMap<number, string | null>;
+
+/** A split account's share of a paycheck that its data does not reach yet. */
+export interface IncomePaycheckPendingShare {
+  account_id: number;
+  /** What the split sends to the account from one expected paycheck. */
+  amount: number;
+  /** How far the account's data reaches (null: it has none). */
+  data_through: string | null;
+}
+
 export interface IncomePaycheck {
   /** The group's key: the date of its first deposit (the scheduled payday for a missing one). */
   pay_date: string;
@@ -49,7 +65,16 @@ export interface IncomePaycheck {
   received: number;
   /** The expected net pay (regular and missing paychecks only). */
   expected: number | null;
-  /** received − reimbursement − expected (regular paychecks only). */
+  /**
+   * The part of `expected` the deposits are compared with: without the share
+   * of accounts not in this app and without the pending shares.
+   */
+  expectedCovered: number | null;
+  /** The part of `expected` the split sends to accounts not in this app (never seen). */
+  untracked: number;
+  /** Shares of split accounts whose data does not reach this payday yet. */
+  pending: IncomePaycheckPendingShare[];
+  /** received − reimbursement − expectedCovered (regular paychecks only). */
   difference: number | null;
   reimbursement: number;
   status: IncomePaycheckStatus;

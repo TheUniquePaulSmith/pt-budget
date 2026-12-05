@@ -152,6 +152,56 @@ describe.skipIf(!sqlite)('income sources on SQLite', () => {
     expect(summaries[id]).toMatchObject({ regularCount: 3, extraCount: 1, extraTotal: 1500, missingCount: 0 });
   });
 
+  it('compares a paycheck with the shares of the accounts whose data reaches the payday', async () => {
+    // $200 of the $3,400 net goes to an account not in this app; the rest is split as the deposits are.
+    const id = await service.addIncomeSource({
+      ...acme,
+      amount: 3400,
+      splits: [
+        { account_id: SAVINGS, allocation: 'fixed', value: 500 },
+        { account_id: JOINT, allocation: 'fixed', value: 320 },
+        { account_id: null, allocation: 'fixed', value: 200 },
+        { account_id: CHECKING, allocation: 'remainder', value: null },
+      ],
+    });
+    insertPaychecks();
+    // The last payday is in checking only: savings and joint were last imported two weeks before.
+    db.prepare(`DELETE FROM transactions WHERE date = '2026-04-03' AND account_id IN (?, ?)`).run(SAVINGS, JOINT);
+    await incomeSources.applyMatching();
+    const [source] = await service.getIncomeSources();
+    const newest = async () => (await incomeSources.getPaychecks(source, '2026-04-10'))[0];
+
+    const complete = (await incomeSources.getPaychecks(source, '2026-04-10')).find((paycheck) => paycheck.pay_date === '2026-03-20');
+    expect(complete).toMatchObject({ received: 3200, expected: 3400, expectedCovered: 3200, untracked: 200, pending: [], status: 'as_expected' });
+
+    expect(await newest()).toMatchObject({
+      pay_date: '2026-04-03',
+      received: 2380,
+      expectedCovered: 2380,
+      status: 'as_expected',
+      pending: [
+        { account_id: SAVINGS, amount: 500, data_through: '2026-03-20' },
+        { account_id: JOINT, amount: 320, data_through: '2026-03-20' },
+      ],
+    });
+    const summaries = await incomeSources.getPaycheckSummaries([source], '2026-04-10');
+    expect(summaries[id]).toMatchObject({ missingCount: 0, suggestedAmount: null });
+    expect(summaries[id].last?.pending).toHaveLength(2);
+
+    // The day a file was imported says nothing about the paydays since...
+    const checkpoint = db.prepare(`INSERT INTO account_data_checkpoints (account_id, data_through, through_source) VALUES (?, ?, ?)`);
+    checkpoint.run(SAVINGS, '2026-04-09', 'import_date');
+    expect((await newest()).pending).toHaveLength(2);
+    // ...a statement that ends after the payday does: the savings share is short now.
+    checkpoint.run(SAVINGS, '2026-04-08', 'statement_end');
+    expect(await newest()).toMatchObject({
+      expectedCovered: 2880,
+      difference: -500,
+      status: 'below',
+      pending: [{ account_id: JOINT, amount: 320, data_through: '2026-03-20' }],
+    });
+  });
+
   it('keeps a kind and an exclusion the user chose when it matches again', async () => {
     await service.addIncomeSource(acme);
     const ids = insertPaychecks();

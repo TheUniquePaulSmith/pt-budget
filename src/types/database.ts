@@ -227,6 +227,32 @@ export interface AccountCheckpointInput {
 }
 
 /**
+ * What the app can say about an account's current balance from the data it
+ * holds (`src/lib/accountBalances.ts`). `balance` is in the account's own
+ * currency, signed like transactions: negative on a credit card or loan is
+ * what is owed. Null when the app knows nothing to base it on.
+ *
+ * - `transactions`: the starting balance plus every transaction since its date
+ * - `statement`: the newest statement balance (`account_balance_snapshots`)
+ * - `statementAndTransactions`: that statement balance plus later transactions
+ */
+export type AccountBalanceSource = 'transactions' | 'statement' | 'statementAndTransactions' | 'none';
+
+export interface AccountBalance {
+  accountId: number;
+  balance: number | null;
+  /** The newest date the balance reflects (a transaction or the statement date). */
+  asOf: string | null;
+  source: AccountBalanceSource;
+  /** Transactions added on top of the starting or statement balance. */
+  transactionCount: number;
+  /** The date of the starting or statement balance it starts from. */
+  anchorDate: string | null;
+  /** No starting balance or statement: the figure is only the sum of the transactions the app has. */
+  startingBalanceMissing: boolean;
+}
+
+/**
  * How recent an account's data is (schema v8). `dataThrough` decides whether a
  * missing payment is confirmed overdue; `latestTransactionDate` (manual
  * entries included) is shown for information only.

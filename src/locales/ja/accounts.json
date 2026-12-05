@@ -79,7 +79,6 @@
     "columnOwner": "名義人",
     "columnCards": "カード",
     "columnCurrency": "通貨",
-    "columnOpening": "期首残高",
     "columnActive": "有効",
     "columnNetWorth": "純資産",
     "ownerJoint": "{{owner}}（共同）",
@@ -91,7 +90,23 @@
     "columnDataThrough": "データの終了日",
     "importedOn": "{{date}} にインポート",
     "neverImported": "未インポート",
-    "dataThroughLine": "{{date}} までのデータ"
+    "dataThroughLine": "{{date}} までのデータ",
+    "columnBalance": "残高",
+    "balanceAsOf": "{{date}} 時点",
+    "balanceUnknown": "不明"
+  },
+  "balance": {
+    "title": "現在の残高",
+    "titleAsOf": "{{date}} 時点の残高",
+    "owed": "{{amount}} の未払い",
+    "none": "まだ分かりません。下で期首残高を設定するか、取引をインポートしてください。",
+    "basis": {
+      "statement": "{{date}} の明細書残高です。",
+      "statementAndTransactions_other": "{{date}} の明細書残高に、その後の {{count}} 件の取引を加えた額です。",
+      "startingBalance_other": "{{date}} の期首残高に、それ以降の {{count}} 件の取引を加えた額です。",
+      "startingBalanceNoDate_other": "期首残高に {{count}} 件の取引を加えた額です。",
+      "noStartingBalance_other": "期首残高が未設定のため、{{count}} 件の取引の合計にすぎません。正確な額にするには下で期首残高を設定してください。"
+    }
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",

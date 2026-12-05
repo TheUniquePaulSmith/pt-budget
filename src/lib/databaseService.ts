@@ -71,6 +71,7 @@ import { IncomeSourcesService, mapToIncomeSource, type IncomeSourceSaveInput } f
 import { scheduledPaydays } from './incomeMatching';
 import { PreferencesService } from './databaseServicePreferences';
 import { DEFAULT_CURRENCY } from './currencies';
+import { resolveAccountBalance, type AccountBalanceRow } from './accountBalances';
 import { CLASSIFICATION_QUERIES } from './sqlQueriesClassification';
 import { tripSharePredicate, tripShareSpendExpr } from './sqlQueriesTripExpenses';
 import { logger } from './logging';
@@ -79,6 +80,7 @@ import {
   Category,
   Company,
   Account,
+  AccountBalance,
   AccountCard,
   BudgetPeriod,
   BudgetPlan,
@@ -1727,6 +1729,17 @@ export class DatabaseService {
       });
     } catch (error) {
       log.error('Failed to get accounts', { operation: 'getAccounts', error });
+      throw error;
+    }
+  }
+
+  /** Every account's current balance from its starting balance, statements and transactions. */
+  async getAccountBalances(): Promise<AccountBalance[]> {
+    try {
+      const rows = (await this.workerService.query(ACCOUNT_QUERIES.GET_BALANCES)) as AccountBalanceRow[];
+      return rows.map(resolveAccountBalance);
+    } catch (error) {
+      log.error('Failed to get account balances', { operation: 'getAccountBalances', error });
       throw error;
     }
   }

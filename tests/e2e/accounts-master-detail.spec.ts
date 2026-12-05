@@ -23,6 +23,24 @@ test('edits an account and its cards through the master-detail form', async ({ p
   await expect(form.getByTestId('account-detail-title')).toHaveText('Rewards Visa');
   await expect(form.getByTestId('account-save-button')).toBeDisabled();
 
+  // The grid spans the page above the form, and the card's current balance is
+  // worked out from its opening balance and transactions and reads as owed.
+  await expect(layout).toHaveAttribute('data-orientation', 'stacked');
+  const gridBox = await page.getByTestId('master-detail-master').boundingBox();
+  const formBox = await form.boundingBox();
+  expect(gridBox && formBox && formBox.y >= gridBox.y + gridBox.height).toBeTruthy();
+  await expect(form.getByTestId('account-balance-amount')).toContainText(/^\$[\d,]+\.\d{2} owed$/);
+  await expect(form.getByTestId('account-balance-basis')).toContainText('Opening balance on');
+  const computed = await runQueryAndReadFirstCell(
+    page,
+    `SELECT printf('%.2f', -(a.opening_balance + COALESCE(SUM(t.amount), 0))) FROM accounts a LEFT JOIN transactions t ON t.account_id = a.id AND t.date >= a.opening_balance_date WHERE a.name = 'Rewards Visa' GROUP BY a.id;`
+  );
+  await navigateToPage(page, 'accounts');
+  await grid.getByRole('row').filter({ hasText: 'Rewards Visa' }).first().click();
+  await expect(form.getByTestId('account-balance-amount')).toHaveText(
+    `$${Number(computed).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} owed`
+  );
+
   // Edit the institution and the credit limit (a credit-card-only field).
   const institution = `Metro Credit Union ${Date.now()}`;
   await form.getByLabel('Institution (Optional)').fill(institution);

@@ -19,6 +19,7 @@ function createServiceMock() {
     deleteAccount: vi.fn().mockResolvedValue(undefined),
     updateAccount: vi.fn().mockResolvedValue(undefined),
     getAccountCards: vi.fn().mockResolvedValue([]),
+    getAccountBalances: vi.fn().mockResolvedValue([]),
     addAccountCard: vi.fn().mockResolvedValue(7),
     deleteAccountCard: vi.fn().mockResolvedValue(undefined),
     updateAccountCard: vi.fn().mockResolvedValue(undefined),

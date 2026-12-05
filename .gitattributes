@@ -7,3 +7,6 @@ tests/fixtures/statements/layouts/** -text
 # byte for byte with what it writes (see tests/fixtures/documents/README.md).
 tests/fixtures/documents/*.pdf binary
 tests/fixtures/documents/*.csv -text
+# Its first line is a #! line: with CRLF after it Vitest cannot load the file, so
+# documentFixtures.test.ts fails on a Windows checkout. Keep it LF everywhere.
+tests/fixtures/documents/generate-documents.mjs text eol=lf

@@ -117,7 +117,7 @@ For a new feature also check: its chip is in the feature dock, the tabs switch, 
   differently. `main` deploys on push, so **push only when the user has said to publish**; otherwise leave the commit
   local and say so.
 - **App repo**: capture-spec and app fixes are ordinary app changes: they go through this repo's normal flow
-  (`/ship`), separately from the site commit. `git status` here must show nothing from the capture itself
+  (`/shipit`), separately from the site commit. `git status` here must show nothing from the capture itself
   (`test-results/.last-run.json` restored, no stray PNGs or logs).
 - Report: which screenshots changed and why, what copy changed, what `qa` checked, and anything you saw in the app
   that looked wrong but did not fix.

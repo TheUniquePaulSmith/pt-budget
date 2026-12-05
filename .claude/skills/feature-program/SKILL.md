@@ -51,7 +51,7 @@ Squash-merge it into `devel/latest`, and only then start the agents.
 - Every agent runs `node scripts/prepare-worktree.mjs` first. That gives it its own Playwright port with
   `reuseExistingServer: false`. In October, sibling dev servers occupied ports 3000 to 3400, and shared-port runs
   silently tested other branches.
-- Each agent finishes with the `ship` skill's gates and opens its PR against `devel/latest`. Agents don't merge.
+- Each agent finishes with the `shipit` skill's gates and opens its PR against `devel/latest`. Agents don't merge.
 
 ## Phase 4: supervise
 
@@ -65,7 +65,7 @@ Squash-merge it into `devel/latest`, and only then start the agents.
 
 For each PR in the merge order:
 1. The user squash-merges it (merging is their call).
-2. The next agent rebases onto the new `devel/latest` (`ship` §6 has the `rebase --onto` recipe for stacks), reruns its
+2. The next agent rebases onto the new `devel/latest` (`shipit` §7 has the `rebase --onto` recipe for stacks), reruns its
    gates on its own port, and pushes.
 3. Repeat until every PR is in.
 

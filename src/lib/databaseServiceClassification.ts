@@ -364,12 +364,37 @@ export class ClassificationService {
     const result = classifyTransactions({ rules, rows, mode: 'scan', newGroupId });
     await this.applyDecisions(result.decisions);
 
+    // What holds after the scan, so a run that changed nothing can still say
+    // what is in place. Mirrors applyDecisions: an unlocked row takes the whole
+    // decision, a locked transfer only gains its group.
+    const after = new Map(
+      rows.map((row) => [row.key, { source: row.type_source, group: row.transfer_group_id, locked: row.type_locked }])
+    );
+    for (const decision of result.decisions) {
+      const state = after.get(decision.key);
+      if (!state) continue;
+      if (!state.locked) {
+        state.source = decision.source;
+        state.group = decision.transferGroupId;
+      } else if (decision.type === 'transfer' && decision.transferGroupId) {
+        state.group = decision.transferGroupId;
+      }
+    }
+    const groupSizes = new Map<string, number>();
+    let ruleTyped = 0;
+    for (const state of after.values()) {
+      if (state.group) groupSizes.set(state.group, (groupSizes.get(state.group) ?? 0) + 1);
+      if (state.source === 'rule') ruleTyped++;
+    }
+
     const summary: ClassificationScanSummary = {
       scanned: rows.length,
       rulesApplied: result.decisions.filter((decision) => decision.source === 'rule').length,
       transfersPaired: result.pairs.length,
       refundsInferred: result.decisions.filter((decision) => decision.source === 'inferred').length,
       reverted: result.decisions.filter((decision) => decision.source === 'sign').length,
+      transfersLinked: [...groupSizes.values()].filter((size) => size >= 2).length,
+      ruleTyped,
     };
     log.info('Classification scan finished', { operation: 'runScan', ...summary });
     return summary;
@@ -393,9 +418,12 @@ export class ClassificationService {
     return Number(rows[0]?.count ?? 0);
   }
 
-  /** Keeps the automatic type and marks it as the user's decision. */
+  /**
+   * Keeps the automatic type and marks it as the user's decision. Confirming
+   * one leg of a paired transfer confirms the other leg too.
+   */
   async confirmType(id: number): Promise<void> {
-    await this.worker.query(CLASSIFICATION_QUERIES.CONFIRM_TYPE, [id]);
+    await this.worker.query(CLASSIFICATION_QUERIES.CONFIRM_TYPE, [id, id]);
   }
 
   /**
@@ -437,7 +465,10 @@ export class ClassificationService {
     await this.worker.query(CLASSIFICATION_QUERIES.CLEAR_TRANSFER_GROUP, [row.transfer_group_id]);
   }
 
-  /** Opposite-direction rows in other accounts near the row's date, exact amount first. */
+  /**
+   * Opposite-direction rows in other accounts near the row's date: the leg it
+   * is linked to now first, then exact amounts, then the nearest dates.
+   */
   async getTransferCandidates(id: number): Promise<TransferCandidate[]> {
     const row = await this.linkRow(id);
     const rows = await this.worker.query(CLASSIFICATION_QUERIES.GET_TRANSFER_CANDIDATES, [
@@ -446,6 +477,8 @@ export class ClassificationService {
       row.amount,
       row.date,
       row.date,
+      row.transfer_group_id,
+      row.transfer_group_id,
       Math.abs(row.amount),
       row.date,
     ]);

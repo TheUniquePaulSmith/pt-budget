@@ -1,14 +1,13 @@
 ---
-name: ship
-description: Takes finished budgetApp-v2 work to a pull request on devel/latest — runs the same gates as CI locally, cleans the tracked files the tools rewrite, checks repo rules (i18n, logging, frozen hubs, docs), commits, pushes and opens the PR with gh, and handles rebasing stacked PRs after a squash merge. Invoke with /ship when the work is done and the user wants it committed and PR'd.
+name: shipit
+description: Takes finished budgetApp-v2 work to a pull request on devel/latest — runs the same gates as CI locally, cleans the tracked files the tools rewrite, checks repo rules (i18n, logging, frozen hubs, docs), commits, pushes and opens the PR with gh, and handles rebasing stacked PRs after a squash merge. Invoke with /shipit when the work is done and the user wants it committed and PR'd.
 disable-model-invocation: true
 argument-hint: "[--draft] [--skip-e2e]"
 ---
 
 # Ship to devel/latest
 
-Invoking this skill is the user's request to commit, push and open a PR for the current work. Stop and ask before
-going further if any gate fails, or if the diff contains files you didn't expect.
+Invoking this skill is the user's request to perform final validation and bug identification and then  commiting, pushing and open a PR for the current work. Stop and ask before going further if any gate fails, or if the diff contains files you didn't expect.
 
 ## 1. Pre-flight
 
@@ -63,7 +62,13 @@ git checkout -- test-results/.last-run.json
 Report real numbers: test counts, coverage percentages, and any skipped step. If something fails, say what failed and
 include the relevant output. Never describe a failing gate as passing.
 
-## 4. Commit
+## 4. Regression Checking & Bug Validation
+
+- Validate the new features don't introduce regressions or new bugs, if something doesn't quite make sense, ask the user
+- Validate that the new features being implemented follow the core design of the program
+- If there is a "Better" way or design, ask the user first whether that design or change would be better than the current state
+
+## 5. Commit
 
 - Stage specific paths, not `git add -A`.
 - Message: a sentence-case summary of what users or developers get, with the schema version or phase in parentheses
@@ -73,7 +78,7 @@ include the relevant output. Never describe a failing gate as passing.
 - Body: what changed and why, grouped by area. End with the attribution line the session's instructions give.
 - Never `--no-verify`, never amend a commit that's already pushed, and never `git stash` (the stash is shared across worktrees).
 
-## 5. Push and open the PR
+## 6. Push and open the PR
 
 `gh` isn't on PATH in these shells. Call it by its full path:
 
@@ -96,7 +101,7 @@ Afterwards, in the Claude desktop app, bind the PR (`get_status`, then `bind_pr`
 
 **Merging is squash-only** and is the user's call. Never enable auto-merge unless asked.
 
-## 6. Stacked PRs after a squash merge
+## 7. Stacked PRs after a squash merge
 
 When the base PR of a stack is squash-merged, GitHub retargets the next PR to `devel/latest`, and it shows CONFLICTING
 because it still carries the pre-squash commit. No manual conflict resolution is needed:
@@ -114,3 +119,9 @@ remains afterwards, that's a review or branch-protection rule, not a conflict.
 If a real conflict comes from a sibling worktree's PR, read that PR's intent (`gh pr view`, `git show`) and re-implement
 it against the merged base. Then grep for symbols the merge left behind, because clean auto-merged insertions don't show up
 as conflict markers.
+
+## 8. Udpate "ptbudget-site" repo via PR
+  Call the "/landing-site" skill when UI with features need to be included into the public website
+  Automatically submit the PR and let the user know that they have to merge it
+  Don't call this skill if there is very minor changes (example, re-order of a column, or new modal in a setting)
+  

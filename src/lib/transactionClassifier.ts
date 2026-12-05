@@ -363,6 +363,8 @@ export function classifyTransactions(options: ClassifyOptions): ClassifyResult {
 
   // Grouped rows keep their pairing unless the counterpart is gone (scan mode
   // re-evaluates the orphan; import mode leaves existing rows as they are).
+  // The one thing a scan still changes on a kept pair is its source, when a
+  // transfer rule now matches the row (step 4).
   const groupMembers = new Map<string, number>();
   for (const row of options.rows) {
     if (row.transfer_group_id) {
@@ -429,7 +431,27 @@ export function classifyTransactions(options: ClassifyOptions): ClassifyResult {
   const decisions: TypeDecision[] = [];
   for (const row of options.rows) {
     if (row.type_locked && !pairedKeys.has(row.key)) continue;
-    if (keepsGroup(row)) continue;
+    if (keepsGroup(row)) {
+      // A rule written after its rows were paired (at import, or by an earlier
+      // scan) takes over as the reason for the type; the pairing stays. Scan
+      // only: an import changes stored rows by pairing and nothing else.
+      if (options.mode === 'scan' && !row.type_locked && row.type === 'transfer' && row.type_source !== 'rule') {
+        const rule = matchClassificationRule(row, normalizedByKey.get(row.key) ?? '', rules);
+        if (rule?.type === 'transfer') {
+          decisions.push({
+            key: row.key,
+            type: 'transfer',
+            source: 'rule',
+            confidence: 1,
+            transferGroupId: row.transfer_group_id,
+            ruleId: rule.id,
+            pairedWithKey: null,
+            reasons: [`matches your rule "${rule.pattern}"`],
+          });
+        }
+      }
+      continue;
+    }
 
     const paired = pairedKeys.get(row.key);
     let decision: TypeDecision;

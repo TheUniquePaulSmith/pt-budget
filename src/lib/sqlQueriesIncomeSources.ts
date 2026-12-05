@@ -93,6 +93,19 @@ export const INCOME_SOURCE_QUERIES = {
       kind_source = excluded.kind_source,
       match_source = excluded.match_source
   `,
+  /**
+   * How far each account's data is known to reach: its newest transaction,
+   * and the latest date a statement's own end date or the user gave at
+   * import. The import day of a file is left out on purpose: importing an
+   * old statement today says nothing about the paydays since.
+   */
+  ACCOUNT_DATA_THROUGH: `
+    SELECT a.id AS account_id,
+           (SELECT MAX(t.date) FROM transactions t WHERE t.account_id = a.id) AS latest_transaction_date,
+           (SELECT MAX(c.data_through) FROM account_data_checkpoints c
+             WHERE c.account_id = a.id AND c.through_source IN ('statement_end', 'user')) AS stated_through
+    FROM accounts a
+  `,
   GET_DEPOSITS_FOR_SOURCE: `${DEPOSIT_SELECT} WHERE d.income_source_id = ? AND ${LIVE_DEPOSIT} ORDER BY t.date DESC, t.id DESC`,
   GET_ALL_DEPOSITS: `${DEPOSIT_SELECT} WHERE ${LIVE_DEPOSIT} ORDER BY d.income_source_id, t.date DESC, t.id DESC`,
   /** The user's kind for one paycheck (its deposits of one payday and kind). */

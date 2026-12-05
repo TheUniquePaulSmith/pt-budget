@@ -118,6 +118,8 @@ export function IncomeSourcesManager({
 
   const renderSalaryDetails = (source: IncomeSource) => {
     const summary = summaries[source.id];
+    // The newest paycheck's shares for accounts whose data ends before it.
+    const pendingTotal = (summary?.last?.pending ?? []).reduce((sum, share) => sum + share.amount, 0);
     const splits = orderedSplits(source.splits ?? []);
     const hasRules = (source.match_rules ?? []).some((rule) => rule.enabled);
     return (
@@ -156,6 +158,11 @@ export function IncomeSourcesManager({
           </Stack>
         ) : (
           <Typography variant="body2" color="text.secondary">{t('incomeSources.noPaychecksYet')}</Typography>
+        )}
+        {hasRules && pendingTotal > 0 && (
+          <Typography variant="body2" color="text.secondary" data-testid="income-source-pending">
+            {t('incomeSources.pendingSummary', { amount: money(pendingTotal) })}
+          </Typography>
         )}
         {summary && summary.extraCount > 0 && (
           <Typography variant="body2" color="text.secondary">

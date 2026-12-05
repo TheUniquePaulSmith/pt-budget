@@ -33,8 +33,9 @@ interface TransferLinkDialogProps {
 
 /**
  * Links a transaction to the other leg of a transfer by hand. Candidates are
- * opposite-direction rows in other accounts within two weeks, exact amount
- * matches first; both rows become locked transfers.
+ * opposite-direction rows in other accounts within two weeks: the leg it is
+ * linked to now first (marked, and selected), then exact amount matches;
+ * both rows become locked transfers.
  */
 export default function TransferLinkDialog({ open, transaction, onClose }: TransferLinkDialogProps) {
   const { t } = useTranslation(['transactions', 'common']);
@@ -164,6 +165,9 @@ export default function TransferLinkDialog({ open, transaction, onClose }: Trans
                   primary={
                     <Box display="flex" alignItems="center" gap={1} flexWrap="wrap">
                       <span>{candidate.description}</span>
+                      {candidate.id === transaction.transfer_counterpart_id && (
+                        <Chip label={t('transferLink.linkedNow')} size="small" color="info" data-testid="transfer-candidate-linked" />
+                      )}
                       {candidate.amountMatches && <Chip label={t('transferLink.sameAmount')} size="small" color="success" variant="outlined" />}
                       {candidate.transfer_group_id && candidate.id !== transaction.transfer_counterpart_id && (
                         <Chip label={t('transferLink.alreadyPaired')} size="small" color="warning" variant="outlined" />

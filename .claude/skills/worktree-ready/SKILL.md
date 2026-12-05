@@ -59,7 +59,7 @@ and it exits 1 if anything fails. Options:
   Reading it is fine. Ask before editing it.
 - `port WARN … currently in use`: probably this worktree's own dev server from an earlier run. Stop it, or pass `--port`.
 - `hygiene WARN`: `test-results/.last-run.json` and the committed fixtures are rewritten by tools. Restore them before
-  committing unless the change is intentional (the `ship` skill does this too).
+  committing unless the change is intentional (the `shipit` skill does this too).
 
 ## After it says READY
 

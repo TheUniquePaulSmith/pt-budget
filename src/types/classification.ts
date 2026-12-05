@@ -128,11 +128,16 @@ export interface ImportClassificationPreview {
 
 export interface ClassificationScanSummary {
   scanned: number;
+  /** What this run changed: rows a rule typed (or took over), pairs made, refunds inferred. */
   rulesApplied: number;
   transfersPaired: number;
   refundsInferred: number;
   /** Rows whose earlier automatic type no longer holds and reverted to the sign default. */
   reverted: number;
+  /** What holds after the run, earlier runs and imports included: transfers with both legs linked. */
+  transfersLinked: number;
+  /** ...and rows whose type comes from one of the user's rules. */
+  ruleTyped: number;
 }
 
 /** A candidate counterpart for linking a transfer by hand. */

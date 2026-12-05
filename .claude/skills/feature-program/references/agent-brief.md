@@ -24,7 +24,7 @@ If you need a change in one of these, stop and report it. Don't work around it.
 
 **Done means:**
 - Unit tests for <…>, an e2e spec `tests/e2e/<feature>.spec.ts`, and strings in all nine languages under `src/locales/*/<ns>.json`.
-- The `ship` skill's gates pass on your port: lint, unit coverage, build, smoke, and your spec.
+- The `shipit` skill's gates pass on your port: lint, unit coverage, build, smoke, and your spec.
 - A PR is open against `devel/latest`, with test numbers in the body.
 - Your final message gives the PR URL, the gate results and anything left over, plus the CLAUDE.md bullet text for the integration pass.
 

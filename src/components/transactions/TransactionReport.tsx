@@ -141,6 +141,9 @@ export default function TransactionReport() {
   const [scanSummary, setScanSummary] = useState<ClassificationScanSummary | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [reviewCount, setReviewCount] = useState(0);
+  const scanChangedNothing =
+    scanSummary !== null &&
+    scanSummary.transfersPaired + scanSummary.refundsInferred + scanSummary.rulesApplied + scanSummary.reverted === 0;
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -1023,16 +1026,28 @@ export default function TransactionReport() {
           {scanError ? (
             <Alert severity="error" variant="filled" onClose={() => setScanError(null)}>{scanError}</Alert>
           ) : (
-            <Alert severity="success" variant="filled" onClose={() => setScanSummary(null)} data-testid="auto-classify-summary">
-              {scanSummary
-                ? t(scanSummary.reverted > 0 ? 'report.scanSummaryReverted' : 'report.scanSummary', {
-                    scanned: scanSummary.scanned,
-                    transfers: t('report.scanTransfers', { count: scanSummary.transfersPaired }),
-                    refunds: t('report.scanRefunds', { count: scanSummary.refundsInferred }),
-                    rulesApplied: scanSummary.rulesApplied,
-                    reverted: scanSummary.reverted,
-                  })
-                : ''}
+            <Alert
+              severity={scanChangedNothing ? 'info' : 'success'}
+              variant="filled"
+              onClose={() => setScanSummary(null)}
+              data-testid="auto-classify-summary"
+            >
+              {!scanSummary
+                ? ''
+                : scanChangedNothing
+                  // Zeros alone read as "the rules did nothing": say what is already in place.
+                  ? t('report.scanNothingNew', {
+                      scanned: scanSummary.scanned,
+                      transfers: t('report.scanLinkedTransfers', { count: scanSummary.transfersLinked }),
+                      rules: t('report.scanRuleTyped', { count: scanSummary.ruleTyped }),
+                    })
+                  : t(scanSummary.reverted > 0 ? 'report.scanSummaryReverted' : 'report.scanSummary', {
+                      scanned: scanSummary.scanned,
+                      transfers: t('report.scanTransfers', { count: scanSummary.transfersPaired }),
+                      refunds: t('report.scanRefunds', { count: scanSummary.refundsInferred }),
+                      rulesApplied: scanSummary.rulesApplied,
+                      reverted: scanSummary.reverted,
+                    })}
             </Alert>
           )}
         </Snackbar>

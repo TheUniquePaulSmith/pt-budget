@@ -277,7 +277,15 @@ describe('ClassificationService scans', () => {
 
     const summary = await service.runScan();
 
-    expect(summary).toEqual({ scanned: 5, rulesApplied: 1, transfersPaired: 1, refundsInferred: 1, reverted: 1 });
+    expect(summary).toEqual({
+      scanned: 5,
+      rulesApplied: 1,
+      transfersPaired: 1,
+      refundsInferred: 1,
+      reverted: 1,
+      transfersLinked: 1,
+      ruleTyped: 1,
+    });
     const applied = worker.batchQueryReturning.mock.calls.find((call) => call[0] === CLASSIFICATION_QUERIES.APPLY_CLASSIFICATION)!;
     const byId = new Map((applied[1] ?? []).map((params) => [params[4], params]));
     expect(byId.get(1)?.slice(0, 3)).toEqual(['transfer', expect.any(String), 'pair']);
@@ -293,11 +301,48 @@ describe('ClassificationService scans', () => {
     const service = new ClassificationService(worker, metadata);
 
     const first = await service.runInitialScanIfNeeded();
-    expect(first).toEqual({ scanned: 0, rulesApplied: 0, transfersPaired: 0, refundsInferred: 0, reverted: 0 });
+    expect(first).toEqual({
+      scanned: 0,
+      rulesApplied: 0,
+      transfersPaired: 0,
+      refundsInferred: 0,
+      reverted: 0,
+      transfersLinked: 0,
+      ruleTyped: 0,
+    });
     expect(metadata.set).toHaveBeenCalledWith(INITIAL_SCAN_METADATA_KEY, INITIAL_SCAN_VERSION);
 
     expect(await service.runInitialScanIfNeeded()).toBeNull();
     expect(worker.query.mock.calls.filter((call) => call[0] === CLASSIFICATION_QUERIES.GET_ALL_CLASSIFIABLE)).toHaveLength(1);
+  });
+
+  it('reports what is already in place when a scan has nothing to change', async () => {
+    const settled = [
+      classifiable({ id: 1, account_id: 1, amount: -500, date: '2026-03-10', description: 'INTERNET PMT TO CCD', type: 'transfer', type_source: 'rule', transfer_group_id: 'g1' }),
+      classifiable({ id: 2, account_id: 3, account_type: 'credit', amount: 500, date: '2026-03-10', description: 'PYMT BY FUNDS TRANSFER', type: 'transfer', type_source: 'rule', transfer_group_id: 'g1' }),
+      classifiable({ id: 3, account_id: 1, amount: -75, date: '2026-03-12', description: 'MOVE', type: 'transfer', type_locked: 1, type_source: 'manual', transfer_group_id: 'g2' }),
+      classifiable({ id: 4, account_id: 2, account_type: 'savings', amount: 75, date: '2026-03-12', description: 'MOVE', type: 'transfer', type_locked: 1, type_source: 'manual', transfer_group_id: 'g2' }),
+      classifiable({ id: 5, account_id: 1, amount: -20, date: '2026-03-14', description: 'KROGER' }),
+    ];
+    const worker = createWorker({
+      [CLASSIFICATION_QUERIES.GET_ALL_CLASSIFIABLE]: settled,
+      [CLASSIFICATION_QUERIES.GET_ENABLED_RULES]: [
+        { ...ruleRow, id: 1, rule_key: 'user:a', pattern: 'INTERNET PMT TO CCD', account_id: 1, counterpart_account_id: 3 },
+        { ...ruleRow, id: 2, rule_key: 'user:b', pattern: 'PYMT BY FUNDS TRANSFER', account_id: 3, counterpart_account_id: 1 },
+      ],
+    });
+    const service = new ClassificationService(worker, createMetadata());
+
+    expect(await service.runScan()).toEqual({
+      scanned: 5,
+      rulesApplied: 0,
+      transfersPaired: 0,
+      refundsInferred: 0,
+      reverted: 0,
+      transfersLinked: 2,
+      ruleTyped: 2,
+    });
+    expect(worker.batchQueryReturning).not.toHaveBeenCalled();
   });
 });
 
@@ -375,13 +420,14 @@ describe('ClassificationService manual decisions', () => {
     expect(worker.query.mock.calls.filter((call) => call[0] === CLASSIFICATION_QUERIES.CLEAR_TRANSFER_GROUP)).toHaveLength(1);
 
     await service.confirmType(2);
-    expect(worker.query).toHaveBeenCalledWith(CLASSIFICATION_QUERIES.CONFIRM_TYPE, [2]);
+    // The id is bound twice: the row itself, and the leg it is paired with.
+    expect(worker.query).toHaveBeenCalledWith(CLASSIFICATION_QUERIES.CONFIRM_TYPE, [2, 2]);
 
     expect(await service.countNeedsReview()).toBe(3);
 
     const candidates = await service.getTransferCandidates(1);
     expect(worker.query).toHaveBeenCalledWith(CLASSIFICATION_QUERIES.GET_TRANSFER_CANDIDATES, [
-      1, -500, -500, '2026-03-10', '2026-03-10', 500, '2026-03-10',
+      1, -500, -500, '2026-03-10', '2026-03-10', 'old-a', 'old-a', 500, '2026-03-10',
     ]);
     expect(candidates).toEqual([
       expect.objectContaining({ id: 2, account_name: 'Rewards Visa', dateGapDays: 1, amountMatches: true }),

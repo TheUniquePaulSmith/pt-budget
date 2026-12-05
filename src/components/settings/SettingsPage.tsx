@@ -62,6 +62,7 @@ import NotificationsSettingsTab from '@/components/notifications/NotificationsSe
 import DeveloperSettingsTab from '@/components/common/Console/DeveloperSettingsTab';
 import PreferencesSettingsTab from './PreferencesSettingsTab';
 import { useSettingsSlice } from '@/contexts/useDatabaseSlices';
+import TransactionLabelsSection from './TransactionLabelsSection';
 import { useFormatters } from '@/contexts/useFormatters';
 import { ThemeDensityPreference, ThemePresetId, useThemePreferences } from '@/theme/theme';
 import { isDebugMode } from '@/lib/debugMode';
@@ -945,6 +946,8 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ onClose }) => {
               </Box>
 
               <Divider />
+
+              <TransactionLabelsSection />
 
             </Stack>
           </TabPanel>

@@ -18,7 +18,7 @@ Step-by-step workflows live in `.claude/skills/`; use them instead of re-derivin
 | `new-domain` | Adding a database operation or a whole data domain through every layer |
 | `i18n` | Any user-facing string, translation, formatting; `scripts/audit-diff.mjs` finds hard-coded text |
 | `debug-app` | Debugging the running app: `dev-unlocked` server, logs, worker, SQL inspection, symptom table |
-| `ship` | `/ship` only: CI-equivalent gates, hygiene, commit, PR, stacked-PR rebases |
+| `shipit` | `/shipit` only: CI-equivalent gates, hygiene, regression check, commit, PR, stacked-PR rebases (`/ship` is Claude Code's own built-in command, not this skill) |
 | `sample-data` | Regenerating the Parker-household fixtures, validating income/expenses/transfers against `expectations.json` (Vitest on Node SQLite + Playwright), extending the household or seeding a new table |
 | `feature-program` | Building several features with parallel agents (foundation PR, ownership, merge order) |
 | `landing-site` | Updating ptbudget.com, the marketing site in the separate `ptbudget-site` repo: retaking its screenshots from the sample household, showing a new feature in its tour, copy and pricing edits, desktop/phone QA |
@@ -153,4 +153,4 @@ Shared entity contracts live in `src/types/database.ts`. The `@/` import alias m
 - **Branches**: `main` is the production branch; `devel/latest` is the latest integration branch for feature work and the GitHub default. Feature branches are named `feature/<short-description>`.
 - All PR merges must be squashed and rebased onto `devel/latest` (or `main` for hotfixes). Do not merge `main` into feature branches; rebase instead.
 - **Releases**: `main` deploys to app.ptbudget.com (a coming-soon placeholder until the first release), `devel/latest` to dev.ptbudget.com. A release pushes `devel/latest` to `main` and tags that commit `vX.Y.Z`. Push the tag in the same `git push` as the branch (or re-run the Cloudflare build after tagging): the footer shows the tag only if it exists when the build starts, otherwise the commit hash.
-- **Do not offer Auto-fix** (the desktop app's PR monitor) after `/ship` or opening a PR, until the owner says the app is live. Bind the PR and report CI as usual; leave Auto-fix and auto-merge off.
+- **Do not offer Auto-fix** (the desktop app's PR monitor) after `/shipit` or opening a PR, until the owner says the app is live. Bind the PR and report CI as usual; leave Auto-fix and auto-merge off.

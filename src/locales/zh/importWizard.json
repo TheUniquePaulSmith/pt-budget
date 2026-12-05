@@ -250,7 +250,8 @@
     "accounts": "请选择或确认账户。",
     "confirm": "请确认文件的读取方式。",
     "noRows": "此文件中没有可导入的内容了。",
-    "coversThrough": "请选择 {{from}} 至 {{to}} 之间的“数据完整至”日期。"
+    "coversThrough": "请选择 {{from}} 至 {{to}} 之间的“数据完整至”日期。",
+    "closingBalanceDate": "请选择对账单余额对应的日期，不得晚于 {{to}}。"
   },
   "summary": {
     "title": "摘要",
@@ -281,7 +282,14 @@
       "statement_end": "对账单自身的截止日期",
       "import_date": "今天，即导入当天",
       "user": "您选择的日期"
-    }
+    },
+    "closingBalance": "对账单期末余额",
+    "closingOwed": "对账单欠款金额",
+    "closingBalanceDate": "余额截至",
+    "closingBalanceFromFile": "来自文件",
+    "closingBalanceOptional": "可选",
+    "closingOwedHelp": "可选。有溢缴款时填负数。",
+    "closingBalanceHelp": "此对账单上所印的余额。填写后，账户余额从该日起即为准确值，并会与上一期对账单之后的交易进行核对。"
   },
   "done": {
     "title": "导入完成",

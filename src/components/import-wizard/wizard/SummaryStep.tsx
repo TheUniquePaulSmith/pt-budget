@@ -14,12 +14,21 @@ import { useTranslation } from 'react-i18next';
 import AccountLabel from '@/components/accounts/AccountLabel';
 import { useAccountLabels } from '@/components/accounts/useAccountLabels';
 import { useFormatters } from '@/contexts/useFormatters';
+import { OWED_ACCOUNT_TYPES } from '@/lib/accountBalances';
 
 import { useBlockerLine } from './blockerText';
 import { useIssueTexts } from './issueText';
 import type { ImportWizardController } from './useImportWizard';
 import { sharedCurrency } from './wizardFormat';
-import { accountIssueCode, coversThroughOf, importBlockers, isStagingFresh, summarize } from './wizardModel';
+import {
+  accountIssueCode,
+  closingBalanceOf,
+  coversThroughOf,
+  importBlockers,
+  isStagingFresh,
+  statementAccountType,
+  summarize,
+} from './wizardModel';
 
 interface SummaryStepProps {
   wizard: ImportWizardController;
@@ -63,6 +72,10 @@ export default function SummaryStep({ wizard }: SummaryStepProps) {
   const choices = (statement.accounts ?? []).filter((choice) => !choice.skipped && choice.accountId != null);
   const nothingNew = fresh && blockers.length === 0 && summary.toImport === 0;
   const covers = coversThroughOf(statement);
+  // Schema v12: the statement's closing balance, typed the way the statement prints it.
+  const accountType = statementAccountType(state, statement);
+  const closing = closingBalanceOf(statement, accountType);
+  const owedAccount = accountType != null && OWED_ACCOUNT_TYPES.has(accountType);
 
   return (
     <Stack spacing={2.5}>
@@ -233,6 +246,50 @@ export default function SummaryStep({ wizard }: SummaryStepProps) {
           </Typography>
         </Stack>
       </Paper>
+
+      {closing.available && (
+        <Paper variant="outlined" sx={{ p: 2 }} data-testid="import-summary-closing">
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'flex-start' } }}>
+            <TextField
+              type="number"
+              size="small"
+              label={owedAccount ? t('summary.closingOwed') : t('summary.closingBalance')}
+              value={closing.text}
+              onChange={(event) => dispatch({ type: 'closingBalanceSet', amount: event.target.value })}
+              helperText={
+                closing.source === 'file'
+                  ? t('summary.closingBalanceFromFile')
+                  : owedAccount
+                    ? t('summary.closingOwedHelp')
+                    : t('summary.closingBalanceOptional')
+              }
+              sx={{ width: { xs: '100%', sm: 220 }, flexShrink: 0 }}
+              slotProps={{
+                inputLabel: { shrink: true },
+                htmlInput: { step: 0.01, 'data-testid': 'import-summary-closing-balance' },
+              }}
+            />
+            <TextField
+              type="date"
+              size="small"
+              label={t('summary.closingBalanceDate')}
+              value={closing.date}
+              // A half-typed date reads as '': keep it (with a balance it blocks the import) rather than snapping back.
+              onChange={(event) => dispatch({ type: 'closingBalanceDateSet', date: event.target.value })}
+              error={!closing.valid}
+              helperText={closing.valid ? undefined : t('blockers.closingBalanceDate', { to: date(closing.max) })}
+              sx={{ width: { xs: '100%', sm: 200 }, flexShrink: 0 }}
+              slotProps={{
+                inputLabel: { shrink: true },
+                htmlInput: { max: closing.max, 'data-testid': 'import-summary-closing-date' },
+              }}
+            />
+            <Typography variant="body2" color="text.secondary" sx={{ pt: { sm: 1 } }}>
+              {t('summary.closingBalanceHelp')}
+            </Typography>
+          </Stack>
+        </Paper>
+      )}
 
       <Paper variant="outlined" sx={{ p: 2 }}>
         <FormControlLabel

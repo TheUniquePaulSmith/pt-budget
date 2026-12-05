@@ -110,7 +110,9 @@
       "startingBalanceNoDate_other": "Saldo iniziale più {{count}} transazioni.",
       "noStartingBalance_one": "Nessun saldo iniziale impostato, quindi è solo la somma di {{count}} transazione. Imposta il saldo iniziale qui sotto per renderlo esatto.",
       "noStartingBalance_other": "Nessun saldo iniziale impostato, quindi è solo la somma di {{count}} transazioni. Imposta il saldo iniziale qui sotto per renderlo esatto."
-    }
+    },
+    "reconciled": "Riconciliato con l’estratto conto del {{date}}.",
+    "notReconciled": "Le transazioni precedenti all’estratto conto del {{date}} presentano una differenza di {{amount}}. Vedi “Saldi degli estratti conto” qui sotto."
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",
@@ -192,5 +194,79 @@
     "none": "Nessuna",
     "help": "Gli avvisi di pagamento di questo conto diventano scaduti solo quando un’importazione ne copre la data di scadenza.",
     "helpNever": "Questo conto non è mai stato importato, quindi gli avvisi di pagamento seguono la data di oggi."
+  },
+  "statements": {
+    "title": "Saldi degli estratti conto",
+    "description": "Il saldo finale di ogni estratto conto. Il saldo attuale viene calcolato a partire dal più recente e ciascuno viene controllato rispetto alle transazioni successive a quello precedente.",
+    "descriptionValued": "Il saldo riportato su ogni estratto conto. Il più recente è il saldo di questo conto.",
+    "tableLabel": "Saldi degli estratti conto",
+    "columnDate": "Data dell’estratto conto",
+    "columnBalance": "Saldo",
+    "columnCheck": "Controllo",
+    "columnNote": "Nota",
+    "empty": "Nessun saldo di estratto conto ancora. Aggiungi il saldo finale di un estratto conto e il saldo sarà esatto da quel giorno in poi, per quanto indietro arrivino le tue transazioni.",
+    "add": "Aggiungi saldo dell’estratto conto",
+    "dateLabel": "Data dell’estratto conto",
+    "balanceLabel": "Saldo finale",
+    "owedLabel": "Importo dovuto",
+    "owedHelp": "Inserisci l’importo dovuto così come è riportato sull’estratto conto. Usa un numero negativo quando il conto è a credito.",
+    "noteLabel": "Nota (facoltativa)",
+    "saveNew": "Salva nuovo saldo dell’estratto conto",
+    "cancelNew": "Annulla nuovo saldo dell’estratto conto",
+    "edit": "Modifica saldo dell’estratto conto",
+    "save": "Salva saldo dell’estratto conto",
+    "cancelEdit": "Annulla la modifica del saldo dell’estratto conto",
+    "delete": "Elimina saldo dell’estratto conto",
+    "showAll": "Mostra tutti ({{count}})",
+    "showFewer": "Mostra meno",
+    "source": {
+      "import": "Da un’importazione",
+      "importFile": "Importato da {{file}}",
+      "loan": "Aggiornato dal prestito"
+    },
+    "check": {
+      "reconciled": "Riconciliato",
+      "difference": "Differenza di {{amount}}",
+      "baseline": "Punto di partenza",
+      "baselineHelp": "Non c’è nulla di precedente con cui confrontarlo. L’estratto conto successivo viene controllato rispetto a questo.",
+      "open": "Mostra le transazioni di questo periodo"
+    },
+    "deleteDialog": {
+      "title": "Elimina saldo dell’estratto conto",
+      "question": "Eliminare il saldo dell’estratto conto del {{date}}?",
+      "hint": "Il saldo e i controlli vengono ricalcolati a partire dagli estratti conto rimanenti."
+    },
+    "errors": {
+      "STATEMENT_BALANCE_ACCOUNT_REQUIRED": "Scegli prima un conto.",
+      "STATEMENT_BALANCE_DATE_INVALID": "Inserisci la data dell’estratto conto.",
+      "STATEMENT_BALANCE_DATE_IN_FUTURE": "La data dell’estratto conto non può essere nel futuro.",
+      "STATEMENT_BALANCE_AMOUNT_INVALID": "Inserisci il saldo come numero.",
+      "STATEMENT_BALANCE_DATE_TAKEN": "Questo conto ha già un saldo per quella data. Modifica quello.",
+      "STATEMENT_BALANCE_NOT_FOUND": "Questo saldo dell’estratto conto non esiste più.",
+      "saveFailed": "Impossibile salvare il saldo dell’estratto conto",
+      "deleteFailed": "Impossibile eliminare il saldo dell’estratto conto"
+    },
+    "period": {
+      "title": "Estratto conto del {{date}}",
+      "fromStatement": "Saldo dell’estratto conto al {{date}}",
+      "fromOpening": "Saldo iniziale al {{date}}",
+      "fromOpeningNoDate": "Saldo iniziale",
+      "transactions_one": "{{count}} transazione da allora",
+      "transactions_other": "{{count}} transazioni da allora",
+      "expected": "Totale calcolato",
+      "statement": "Saldo dell’estratto conto",
+      "reconciled": "Le transazioni portano esattamente al saldo dell’estratto conto.",
+      "more": "L’estratto conto riporta {{amount}} in più rispetto al totale calcolato da queste transazioni. Cerca un’entrata mancante o un’uscita registrata due volte.",
+      "less": "L’estratto conto riporta {{amount}} in meno rispetto al totale calcolato da queste transazioni. Cerca un’uscita mancante o un’entrata registrata due volte.",
+      "postingHint": "Confronta la colonna Saldo con il saldo progressivo del tuo estratto conto per trovare il punto in cui divergono. Un addebito effettuato prima della data di fine dell’estratto conto ma contabilizzato dopo compare qui e non sull’estratto conto.",
+      "tableLabel": "Transazioni di questo periodo",
+      "columnDate": "Data",
+      "columnDescription": "Descrizione",
+      "columnAmount": "Importo",
+      "columnBalance": "Saldo",
+      "empty": "Nessuna transazione in questo periodo.",
+      "truncated": "Sono mostrate le prime {{count}} transazioni di questo periodo.",
+      "loadFailed": "Impossibile caricare le transazioni di questo periodo."
+    }
   }
 }

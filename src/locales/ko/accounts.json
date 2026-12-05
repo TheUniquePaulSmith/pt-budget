@@ -106,7 +106,9 @@
       "startingBalance_other": "{{date}} 기초 잔액에 이후 거래 {{count}}건을 더한 금액입니다.",
       "startingBalanceNoDate_other": "기초 잔액에 거래 {{count}}건을 더한 금액입니다.",
       "noStartingBalance_other": "기초 잔액이 설정되지 않아 거래 {{count}}건의 합계일 뿐입니다. 정확한 금액을 보려면 아래에서 기초 잔액을 설정하세요."
-    }
+    },
+    "reconciled": "{{date}} 명세서와 잔액이 일치합니다.",
+    "notReconciled": "{{date}} 명세서 이전 거래에서 {{amount}} 차이가 납니다. 아래 ‘명세서 잔액’을 확인하세요."
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",
@@ -187,5 +189,78 @@
     "none": "없음",
     "help": "이 계좌의 결제 경고는 가져온 데이터가 납부일을 포함한 뒤에야 연체가 돼요.",
     "helpNever": "이 계좌는 가져온 적이 없어서 결제 경고가 오늘 날짜를 따라요."
+  },
+  "statements": {
+    "title": "명세서 잔액",
+    "description": "각 명세서의 최종 잔액입니다. 현재 잔액은 가장 최근 명세서부터 계산하고, 각 명세서는 직전 명세서 이후의 거래와 비교해 확인합니다.",
+    "descriptionValued": "각 명세서에 적힌 잔액입니다. 가장 최근 것이 이 계좌의 잔액입니다.",
+    "tableLabel": "명세서 잔액",
+    "columnDate": "명세서 날짜",
+    "columnBalance": "잔액",
+    "columnCheck": "확인",
+    "columnNote": "메모",
+    "empty": "아직 명세서 잔액이 없습니다. 명세서의 최종 잔액을 추가하면 거래 기록이 언제부터 시작되든 그날부터 잔액이 정확해집니다.",
+    "add": "명세서 잔액 추가",
+    "dateLabel": "명세서 날짜",
+    "balanceLabel": "최종 잔액",
+    "owedLabel": "미결제 금액",
+    "owedHelp": "명세서에 적힌 미결제 금액을 그대로 입력하세요. 초과 납부해 돌려받을 금액이 있으면 음수로 입력하세요.",
+    "noteLabel": "메모 (선택 사항)",
+    "saveNew": "새 명세서 잔액 저장",
+    "cancelNew": "새 명세서 잔액 취소",
+    "edit": "명세서 잔액 편집",
+    "save": "명세서 잔액 저장",
+    "cancelEdit": "명세서 잔액 편집 취소",
+    "delete": "명세서 잔액 삭제",
+    "showAll": "{{count}}개 모두 보기",
+    "showFewer": "간략히 보기",
+    "source": {
+      "import": "가져오기에서 입력됨",
+      "importFile": "{{file}}에서 가져옴",
+      "loan": "대출에서 관리함"
+    },
+    "check": {
+      "reconciled": "잔액 일치",
+      "difference": "{{amount}} 차이",
+      "baseline": "시작점",
+      "baselineHelp": "비교할 이전 잔액이 없습니다. 다음 명세서를 이 잔액과 비교해 확인합니다.",
+      "open": "이 기간의 거래 보기"
+    },
+    "deleteDialog": {
+      "title": "명세서 잔액 삭제",
+      "question": "{{date}} 명세서 잔액을 삭제할까요?",
+      "hint": "잔액과 확인 결과는 남은 명세서를 바탕으로 다시 계산됩니다."
+    },
+    "errors": {
+      "STATEMENT_BALANCE_ACCOUNT_REQUIRED": "먼저 계좌를 선택하세요.",
+      "STATEMENT_BALANCE_DATE_INVALID": "명세서 날짜를 입력하세요.",
+      "STATEMENT_BALANCE_DATE_IN_FUTURE": "명세서 날짜는 미래일 수 없습니다.",
+      "STATEMENT_BALANCE_AMOUNT_INVALID": "잔액을 숫자로 입력하세요.",
+      "STATEMENT_BALANCE_DATE_TAKEN": "이 계좌에는 해당 날짜의 잔액이 이미 있습니다. 그 잔액을 편집하세요.",
+      "STATEMENT_BALANCE_NOT_FOUND": "이 명세서 잔액은 더 이상 존재하지 않습니다.",
+      "saveFailed": "명세서 잔액을 저장하지 못했습니다",
+      "deleteFailed": "명세서 잔액을 삭제하지 못했습니다"
+    },
+    "period": {
+      "title": "{{date}} 명세서",
+      "fromStatement": "{{date}} 명세서 잔액",
+      "fromOpening": "{{date}} 기초 잔액",
+      "fromOpeningNoDate": "기초 잔액",
+      "transactions_other": "이후 거래 {{count}}건",
+      "expected": "계산된 잔액",
+      "statement": "명세서 잔액",
+      "reconciled": "거래를 더한 금액이 명세서 잔액과 일치합니다.",
+      "more": "명세서 잔액이 이 거래들을 더한 금액보다 {{amount}} 많습니다. 빠진 입금이 있는지, 두 번 입력된 출금이 있는지 확인하세요.",
+      "less": "명세서 잔액이 이 거래들을 더한 금액보다 {{amount}} 적습니다. 빠진 출금이 있는지, 두 번 입력된 입금이 있는지 확인하세요.",
+      "postingHint": "‘잔액’ 열을 명세서의 거래 후 잔액과 비교해 어디서부터 달라지는지 찾아보세요. 명세서 마감일 전에 결제했지만 그 후에 처리된 결제는 여기에는 나오지만 명세서에는 없습니다.",
+      "tableLabel": "이 기간의 거래",
+      "columnDate": "날짜",
+      "columnDescription": "설명",
+      "columnAmount": "금액",
+      "columnBalance": "잔액",
+      "empty": "이 기간에는 거래가 없습니다.",
+      "truncated": "이 기간의 거래 중 처음 {{count}}건만 표시합니다.",
+      "loadFailed": "이 기간의 거래를 불러오지 못했습니다."
+    }
   }
 }

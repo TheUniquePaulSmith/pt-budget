@@ -106,7 +106,9 @@
       "startingBalance_other": "{{date}} 的期初余额加上此后的 {{count}} 笔交易。",
       "startingBalanceNoDate_other": "期初余额加上 {{count}} 笔交易。",
       "noStartingBalance_other": "未设置期初余额，因此这只是 {{count}} 笔交易的合计。请在下方设置期初余额以获得准确金额。"
-    }
+    },
+    "reconciled": "已与 {{date}} 的对账单对平。",
+    "notReconciled": "{{date}} 对账单之前的交易相差 {{amount}}。请查看下方的“对账单余额”。"
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",
@@ -187,5 +189,78 @@
     "none": "无",
     "help": "只有当导入的数据覆盖到期日后，此账户的付款警报才会变为逾期。",
     "helpNever": "此账户从未导入，因此付款警报按今天的日期计算。"
+  },
+  "statements": {
+    "title": "对账单余额",
+    "description": "每期对账单的期末余额。当前余额从最新一期算起，每一期都会与上一期之后的交易进行核对。",
+    "descriptionValued": "每期对账单上的余额。最新一期即为此账户的余额。",
+    "tableLabel": "对账单余额",
+    "columnDate": "对账单日期",
+    "columnBalance": "余额",
+    "columnCheck": "核对",
+    "columnNote": "备注",
+    "empty": "还没有对账单余额。添加一期对账单的期末余额后，无论您的交易记录追溯到多早，从那一天起的余额都是准确的。",
+    "add": "添加对账单余额",
+    "dateLabel": "对账单日期",
+    "balanceLabel": "期末余额",
+    "owedLabel": "欠款金额",
+    "owedHelp": "请按对账单上所印的欠款金额输入。账户有溢缴款（多还的钱）时，请输入负数。",
+    "noteLabel": "备注（可选）",
+    "saveNew": "保存新对账单余额",
+    "cancelNew": "取消添加新对账单余额",
+    "edit": "编辑对账单余额",
+    "save": "保存对账单余额",
+    "cancelEdit": "取消编辑对账单余额",
+    "delete": "删除对账单余额",
+    "showAll": "显示全部 {{count}} 条",
+    "showFewer": "收起",
+    "source": {
+      "import": "来自导入",
+      "importFile": "从 {{file}} 导入",
+      "loan": "由贷款维护"
+    },
+    "check": {
+      "reconciled": "已对平",
+      "difference": "相差 {{amount}}",
+      "baseline": "起点",
+      "baselineHelp": "没有更早的记录可供比较。下一期对账单将对照这一期进行核对。",
+      "open": "显示此期间的交易"
+    },
+    "deleteDialog": {
+      "title": "删除对账单余额",
+      "question": "确定要删除 {{date}} 的对账单余额吗？",
+      "hint": "余额和核对结果将根据剩余的对账单重新计算。"
+    },
+    "errors": {
+      "STATEMENT_BALANCE_ACCOUNT_REQUIRED": "请先选择账户。",
+      "STATEMENT_BALANCE_DATE_INVALID": "请输入对账单日期。",
+      "STATEMENT_BALANCE_DATE_IN_FUTURE": "对账单日期不能是将来的日期。",
+      "STATEMENT_BALANCE_AMOUNT_INVALID": "请输入数字形式的余额。",
+      "STATEMENT_BALANCE_DATE_TAKEN": "此账户在该日期已有余额记录。请改为编辑那一条。",
+      "STATEMENT_BALANCE_NOT_FOUND": "此对账单余额已不存在。",
+      "saveFailed": "保存对账单余额失败",
+      "deleteFailed": "删除对账单余额失败"
+    },
+    "period": {
+      "title": "{{date}} 的对账单",
+      "fromStatement": "{{date}} 的对账单余额",
+      "fromOpening": "{{date}} 的期初余额",
+      "fromOpeningNoDate": "期初余额",
+      "transactions_other": "此后的 {{count}} 笔交易",
+      "expected": "合计",
+      "statement": "对账单余额",
+      "reconciled": "这些交易加起来正好等于对账单余额。",
+      "more": "对账单上的余额比这些交易加起来的结果多 {{amount}}。请查找漏记的入账，或重复录入的出账。",
+      "less": "对账单上的余额比这些交易加起来的结果少 {{amount}}。请查找漏记的出账，或重复录入的入账。",
+      "postingHint": "将“余额”列与对账单上每笔交易后的余额逐行比较，找出两者开始不一致的地方。在对账单截止日期之前发生、但之后才入账的消费会列在这里，但不在对账单上。",
+      "tableLabel": "此期间的交易",
+      "columnDate": "日期",
+      "columnDescription": "描述",
+      "columnAmount": "金额",
+      "columnBalance": "余额",
+      "empty": "此期间没有交易。",
+      "truncated": "仅显示此期间的前 {{count}} 笔交易。",
+      "loadFailed": "无法加载此期间的交易。"
+    }
   }
 }

@@ -109,6 +109,7 @@ const addUser = vi.fn(async () => 3);
 const updateUser = vi.fn(async () => undefined);
 const deleteUser = vi.fn(async () => undefined);
 const addAccountWithCard = vi.fn(async () => ({ accountId: 12, cardId: 120 }));
+const addStatementBalance = vi.fn(async () => 501);
 
 vi.mock('@/contexts/useDatabaseSlices', () => ({
   useAccountManagementSlice: () => {
@@ -142,6 +143,36 @@ vi.mock('@/contexts/useDatabaseSlices', () => ({
       [10, { accountId: 10, balance: 1234.5, asOf: '2026-11-18', source: 'transactions', transactionCount: 4, anchorDate: '2024-01-01', startingBalanceMissing: false }],
       [11, { accountId: 11, balance: -250, asOf: '2026-11-18', source: 'transactions', transactionCount: 2, anchorDate: null, startingBalanceMissing: true }],
     ]),
+  // Schema v12: the selected account's statement balances. Household Checking has one that reconciles.
+  useAccountStatementBalances: (accountId: number | null) => ({
+    entries:
+      accountId === 10
+        ? [
+            {
+              id: 500,
+              account_id: 10,
+              as_of_date: '2026-10-31',
+              balance: 1100,
+              note: null,
+              created_at: '',
+              source: 'manual',
+              import_batch_id: null,
+              import_file_name: null,
+              check: {
+                status: 'reconciled',
+                expected: 1100,
+                difference: 0,
+                from: { kind: 'opening', date: '2024-01-01', balance: 100 },
+                transactionCount: 3,
+              },
+            },
+          ]
+        : [],
+    addStatementBalance,
+    updateStatementBalance: vi.fn(async () => undefined),
+    removeStatementBalance: vi.fn(async () => undefined),
+    getStatementPeriodTransactions: vi.fn(async () => ({ rows: [], truncated: false })),
+  }),
 }));
 
 // The frozen dialogs are written for Next's automatic JSX runtime (no React
@@ -202,6 +233,26 @@ describe('AccountsPage', () => {
     // The current balance and what it is based on.
     expect(screen.getByTestId('account-balance-amount')).toHaveTextContent('$1,234.50');
     expect(screen.getByTestId('account-balance-basis')).toHaveTextContent('plus 4 transactions since');
+    // Its statement balances, and whether the newest one adds up.
+    expect(screen.getByTestId('account-balance-reconciliation')).toHaveTextContent('Reconciled with the statement of');
+    expect(within(screen.getByTestId('account-statement-balances')).getByTestId('statement-check-500')).toHaveTextContent('Reconciled');
+  });
+
+  it('adds a statement balance to the selected account', async () => {
+    render(<AccountsPage />);
+    fireEvent.click(await screen.findByTestId('grid-row-11'));
+    // No statement yet on the card: nothing is said about reconciliation.
+    expect(screen.queryByTestId('account-balance-reconciliation')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('add-statement-button'));
+    fireEvent.change(screen.getByTestId('statement-add-date'), { target: { value: '2026-10-31' } });
+    fireEvent.change(screen.getByTestId('statement-add-balance'), { target: { value: '250' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save new statement balance' }));
+
+    // What a card owes is typed as printed and stored as owed.
+    await waitFor(() =>
+      expect(addStatementBalance).toHaveBeenCalledWith({ account_id: 11, as_of_date: '2026-10-31', balance: -250, note: null })
+    );
   });
 
   it('shows the People panel with the primary star and owned / cardholder counts', async () => {

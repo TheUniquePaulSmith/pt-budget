@@ -250,7 +250,8 @@
     "accounts": "口座を選択または確認してください。",
     "confirm": "ファイルの読み取り方を確認してください。",
     "noRows": "このファイルにインポートできるものは残っていません。",
-    "coversThrough": "「データの対象期間（終了日）」は {{from}} から {{to}} の間で選んでください。"
+    "coversThrough": "「データの対象期間（終了日）」は {{from}} から {{to}} の間で選んでください。",
+    "closingBalanceDate": "明細の残高がいつの時点のものかを、{{to}} 以前の日付で選んでください。"
   },
   "summary": {
     "title": "概要",
@@ -281,7 +282,14 @@
       "statement_end": "明細自体の終了日",
       "import_date": "今日（インポートした日）",
       "user": "選択した日付"
-    }
+    },
+    "closingBalance": "明細の期末残高",
+    "closingOwed": "明細の未払い額",
+    "closingBalanceDate": "残高の基準日",
+    "closingBalanceFromFile": "ファイルから取得",
+    "closingBalanceOptional": "任意",
+    "closingOwedHelp": "任意。払い過ぎの場合はマイナスで入力します。",
+    "closingBalanceHelp": "この明細に記載されている残高です。入力すると、その日以降の口座残高が正確になり、1 つ前の明細以降の取引と照合されます。"
   },
   "done": {
     "title": "インポートが完了しました",

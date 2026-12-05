@@ -106,7 +106,9 @@
       "startingBalance_other": "{{date}} の期首残高に、それ以降の {{count}} 件の取引を加えた額です。",
       "startingBalanceNoDate_other": "期首残高に {{count}} 件の取引を加えた額です。",
       "noStartingBalance_other": "期首残高が未設定のため、{{count}} 件の取引の合計にすぎません。正確な額にするには下で期首残高を設定してください。"
-    }
+    },
+    "reconciled": "{{date}} の明細書と照合済みです。",
+    "notReconciled": "{{date}} の明細書までの取引に {{amount}} の差額があります。下の「明細書残高」を確認してください。"
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",
@@ -187,5 +189,78 @@
     "none": "なし",
     "help": "この口座の支払いアラートは、インポートが期日までをカバーしてから期限超過になります。",
     "helpNever": "この口座は一度もインポートされていないため、支払いアラートは今日の日付に従います。"
+  },
+  "statements": {
+    "title": "明細書残高",
+    "description": "各明細書の期末残高です。現在の残高は最新の明細書残高から計算し、それぞれの明細書残高は 1 つ前の明細書以降の取引と照合します。",
+    "descriptionValued": "各明細書に記載された残高です。最新のものがこの口座の残高になります。",
+    "tableLabel": "明細書残高",
+    "columnDate": "明細書の日付",
+    "columnBalance": "残高",
+    "columnCheck": "照合",
+    "columnNote": "メモ",
+    "empty": "明細書残高がまだありません。明細書の期末残高を追加すると、取引の記録がどこまでさかのぼっているかにかかわらず、その日以降の残高が正確になります。",
+    "add": "明細書残高を追加",
+    "dateLabel": "明細書の日付",
+    "balanceLabel": "期末残高",
+    "owedLabel": "未払い額",
+    "owedHelp": "明細書に記載されているとおりに未払い額を入力してください。払い過ぎで残高がプラスになっている場合は、マイナスの数値を入力してください。",
+    "noteLabel": "メモ（任意）",
+    "saveNew": "新しい明細書残高を保存",
+    "cancelNew": "新しい明細書残高をキャンセル",
+    "edit": "明細書残高を編集",
+    "save": "明細書残高を保存",
+    "cancelEdit": "明細書残高の編集をキャンセル",
+    "delete": "明細書残高を削除",
+    "showAll": "{{count}} 件すべてを表示",
+    "showFewer": "表示を減らす",
+    "source": {
+      "import": "インポートから取得",
+      "importFile": "{{file}} からインポート",
+      "loan": "ローンが管理"
+    },
+    "check": {
+      "reconciled": "照合済み",
+      "difference": "{{amount}} の差額",
+      "baseline": "起点",
+      "baselineHelp": "これより前に比較できるものがありません。次の明細書はこの残高と照合します。",
+      "open": "この期間の取引を表示"
+    },
+    "deleteDialog": {
+      "title": "明細書残高を削除",
+      "question": "{{date}} の明細書残高を削除してもよろしいですか？",
+      "hint": "残高と照合結果は、残りの明細書から計算し直します。"
+    },
+    "errors": {
+      "STATEMENT_BALANCE_ACCOUNT_REQUIRED": "先に口座を選択してください。",
+      "STATEMENT_BALANCE_DATE_INVALID": "明細書の日付を入力してください。",
+      "STATEMENT_BALANCE_DATE_IN_FUTURE": "明細書の日付に未来の日付は指定できません。",
+      "STATEMENT_BALANCE_AMOUNT_INVALID": "残高は数値で入力してください。",
+      "STATEMENT_BALANCE_DATE_TAKEN": "この口座には、その日付の残高がすでにあります。そちらを編集してください。",
+      "STATEMENT_BALANCE_NOT_FOUND": "この明細書残高はすでに存在しません。",
+      "saveFailed": "明細書残高の保存に失敗しました",
+      "deleteFailed": "明細書残高の削除に失敗しました"
+    },
+    "period": {
+      "title": "{{date}} の明細書",
+      "fromStatement": "{{date}} の明細書残高",
+      "fromOpening": "{{date}} の期首残高",
+      "fromOpeningNoDate": "期首残高",
+      "transactions_other": "その後の {{count}} 件の取引",
+      "expected": "合計",
+      "statement": "明細書残高",
+      "reconciled": "取引を合計すると明細書残高と一致します。",
+      "more": "明細書の残高は、これらの取引を合計した額より {{amount}} 多くなっています。記録されていない入金、または二重に登録された出金がないか確認してください。",
+      "less": "明細書の残高は、これらの取引を合計した額より {{amount}} 少なくなっています。記録されていない出金、または二重に登録された入金がないか確認してください。",
+      "postingHint": "「残高」列を明細書に記載された取引ごとの残高と見比べて、ずれ始める箇所を探してください。締め日より前に利用し、締め日より後に記帳された請求は、ここには表示されますが、明細書には載っていません。",
+      "tableLabel": "この期間の取引",
+      "columnDate": "日付",
+      "columnDescription": "説明",
+      "columnAmount": "金額",
+      "columnBalance": "残高",
+      "empty": "この期間に取引はありません。",
+      "truncated": "この期間の最初の {{count}} 件の取引を表示しています。",
+      "loadFailed": "この期間の取引を読み込めませんでした。"
+    }
   }
 }

@@ -804,6 +804,8 @@ export class SampleDataService {
             row.balance,
             row.note ?? null,
             row.created_at,
+            // Schema v12; fixtures written before it have no source.
+            row.source === 'import' || row.source === 'loan' ? row.source : 'manual',
           ],
         };
       default:

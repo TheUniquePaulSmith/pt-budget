@@ -25,6 +25,7 @@ export { INCOME_SOURCE_QUERIES } from './sqlQueriesIncomeSources';
 export { AI_CHANGE_LOG_QUERIES } from './sqlQueriesAiChangeLog';
 export { TRANSACTION_DETAIL_QUERIES } from './sqlQueriesTransactionDetails';
 export { LABELS_BACKUP_QUERIES } from './sqlQueriesLabelsBackup';
+export { STATEMENT_BALANCE_QUERIES } from './sqlQueriesStatementBalances';
 
 // Transaction Queries
 export const TRANSACTION_QUERIES = {
@@ -1013,7 +1014,7 @@ export const SAMPLE_DATA_QUERIES = {
   INSERT_LOAN: `INSERT OR REPLACE INTO loans (id, name, loan_type, status, owner_user_id, project_id, account_id, lender, opened_date, original_principal, interest_rate, term_months, expected_payment, payment_due_day, first_payment_date, allows_full_payoff, prepayment_terms, promo_end_date, deferred_interest_rate, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   INSERT_LOAN_MATCH_RULE: `INSERT OR REPLACE INTO loan_match_rules (id, loan_id, pattern, match_type, account_id, enabled, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   INSERT_CLASSIFICATION_RULE: `INSERT OR REPLACE INTO classification_rules (id, rule_key, source, pattern, match_type, priority, type, account_id, counterpart_account_id, enabled, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  INSERT_ACCOUNT_BALANCE_SNAPSHOT: `INSERT OR REPLACE INTO account_balance_snapshots (id, account_id, as_of_date, balance, note, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+  INSERT_ACCOUNT_BALANCE_SNAPSHOT: `INSERT OR REPLACE INTO account_balance_snapshots (id, account_id, as_of_date, balance, note, created_at, source) VALUES (?, ?, ?, ?, ?, ?, ?)`,
   
   // Reset auto-increment sequences after bulk insert
   RESET_SEQUENCE: `UPDATE sqlite_sequence SET seq = ? WHERE name = ?`,

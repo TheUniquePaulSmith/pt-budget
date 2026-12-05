@@ -175,10 +175,16 @@ export const LOAN_QUERIES = {
   `,
 
   // --- linked account balance ---
-  /** Keeps a tracked loan/credit account's statement balance in step with the computed balance. */
+  /**
+   * Keeps a tracked loan/credit account's statement balance in step with the
+   * computed balance. Marked `loan` (schema v12): it is the ledger's figure,
+   * not a statement to reconcile. A statement the user entered or an import
+   * captured for the same day stays: the bank's word beats the computed one.
+   */
   UPSERT_ACCOUNT_SNAPSHOT: `
-    INSERT INTO account_balance_snapshots (account_id, as_of_date, balance, note)
-    VALUES (?, ?, ?, ?)
+    INSERT INTO account_balance_snapshots (account_id, as_of_date, balance, note, source)
+    VALUES (?, ?, ?, ?, 'loan')
     ON CONFLICT(account_id, as_of_date) DO UPDATE SET balance = excluded.balance, note = excluded.note
+     WHERE account_balance_snapshots.source = 'loan'
   `,
 };

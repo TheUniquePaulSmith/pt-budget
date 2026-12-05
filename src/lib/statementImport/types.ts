@@ -13,7 +13,7 @@
  * written against these shapes: change one and all four move with it.
  */
 
-import type { AccountCheckpointInput, AccountType, ImportProfile } from '@/types/database';
+import type { AccountCheckpointInput, AccountType, ImportedStatementBalance, ImportProfile } from '@/types/database';
 import type { TypeDecision } from '@/types/classification';
 
 import type { CsvDateOrder } from '../dateOnly';
@@ -438,6 +438,8 @@ export interface CommitInput {
   existingDecisions: TypeDecision[];
   /** Schema v8: how far each account's data is complete after this import. */
   checkpoints?: AccountCheckpointInput[];
+  /** Schema v12: the file's closing balance, saved as a statement balance of its account. */
+  statementBalances?: ImportedStatementBalance[];
 }
 
 export interface CommitResult {

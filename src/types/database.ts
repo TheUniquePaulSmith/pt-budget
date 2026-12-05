@@ -316,7 +316,19 @@ export interface AccountIdentifierInput {
   source?: AccountIdentifier['source'];
 }
 
-/** Statement balance for accounts valued rather than transacted (investment, retirement, loan). */
+/**
+ * Where a statement balance came from (schema v12, `account_balance_snapshots.source`):
+ * entered on the Accounts page, captured from an imported statement, or
+ * computed by the loan ledger for a linked account.
+ */
+export type StatementBalanceSource = 'manual' | 'import' | 'loan';
+
+/**
+ * A statement balance: what an account held at the end of `as_of_date`,
+ * signed like transactions (negative on a card or loan is owed). The newest
+ * one anchors the account's current balance; on a transacted account two
+ * consecutive ones are checked against the transactions between them.
+ */
 export interface AccountBalanceSnapshot {
   id: number;
   account_id: number;
@@ -324,6 +336,75 @@ export interface AccountBalanceSnapshot {
   balance: number;
   note?: string | null;
   created_at: string;
+  source: StatementBalanceSource;
+  /** The import that captured it; undoing that import removes it. */
+  import_batch_id: number | null;
+  // Joined fields from SQL queries
+  import_file_name?: string | null;
+}
+
+/** A statement balance as the user enters it. `balance` is signed like transactions. */
+export interface StatementBalanceInput {
+  account_id: number;
+  /** `yyyy-MM-dd`, never in the future. */
+  as_of_date: string;
+  balance: number;
+  note?: string | null;
+}
+
+/** The closing balance an import captured for one account (`balance` signed like transactions). */
+export interface ImportedStatementBalance {
+  accountId: number;
+  asOfDate: string;
+  balance: number;
+}
+
+/**
+ * How a statement balance compares with the app's own data
+ * (`src/lib/statementReconciliation.ts`):
+ * - `reconciled`: the earlier balance plus the transactions since add up to it
+ * - `difference`: they do not; `difference` says by how much
+ * - `baseline`: nothing earlier to compare with (the first balance of an
+ *   account without an opening balance)
+ * - `notChecked`: an account that is valued, not transacted, or a balance the
+ *   loan ledger computed
+ */
+export type StatementCheckStatus = 'reconciled' | 'difference' | 'baseline' | 'notChecked';
+
+/** The balance a statement check starts from. */
+export interface StatementCheckStart {
+  kind: 'statement' | 'opening';
+  /**
+   * `statement`: that statement's date (the period starts the day after).
+   * `opening`: the opening balance date (the period starts on it); null when
+   * the opening balance has no date and every earlier transaction counts.
+   */
+  date: string | null;
+  balance: number;
+}
+
+export interface StatementBalanceCheck {
+  status: StatementCheckStatus;
+  /** The starting balance plus the transactions of the period; null when nothing was compared. */
+  expected: number | null;
+  /** The statement balance minus `expected`: positive when the statement holds more than the transactions explain. */
+  difference: number | null;
+  from: StatementCheckStart | null;
+  /** Transactions of the period. */
+  transactionCount: number;
+}
+
+export interface StatementBalanceEntry extends AccountBalanceSnapshot {
+  check: StatementBalanceCheck;
+}
+
+/** One transaction of a statement period, with the balance after it. */
+export interface StatementPeriodTransaction {
+  id: number;
+  date: string;
+  description: string;
+  amount: number;
+  runningBalance: number;
 }
 
 export interface BudgetPlan {

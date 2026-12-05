@@ -24,12 +24,14 @@ import {
   buildCommitInput,
   buildProfileInput,
   canGoNext,
+  closingBalanceOf,
   coversThroughOf,
   currentStatement,
   excludedTempIds,
   hasUnsavedWork,
   identifiersToSave,
   importBlockers,
+  importedStatementBalances,
   isStagingFresh,
   issuesBySeverity,
   keptPairs,
@@ -37,6 +39,7 @@ import {
   rowsToStage,
   settingsToConfirm,
   signNeedsConfirmation,
+  statementAccountType,
   statementIssues,
   summarize,
   type StatementResult,
@@ -936,5 +939,95 @@ describe('covers through (schema v8)', () => {
     expect(buildCommitInput(current(state), [], null).checkpoints).toEqual([
       { accountId: 1, dataThrough: '2030-02-25', throughSource: 'user', latestTransactionDate: '2030-02-03' },
     ]);
+  });
+});
+
+describe('closing balance (schema v12)', () => {
+  const withLedger = (ledgerBalance: { amount: number; asOf: string | null }) => {
+    const table = makeTable(SIMPLE_ROWS);
+    return makeTable(SIMPLE_ROWS, undefined, { meta: { ...table.meta, ledgerBalance } });
+  };
+
+  it('saves nothing for a file without a closing balance until the user types one', () => {
+    const state = readyForReview();
+    expect(closingBalanceOf(current(state), 'checking')).toEqual({
+      available: true,
+      accountId: 1,
+      text: '',
+      amount: null,
+      // The newest row of the file: by then the file shows everything that makes up the balance.
+      date: '2030-02-03',
+      source: 'none',
+      max: TODAY,
+      valid: true,
+    });
+    expect(buildCommitInput(current(staged(state)), [], null, 'checking').statementBalances).toEqual([]);
+
+    const typed = run(state, { type: 'closingBalanceSet', amount: '1234.56' });
+    expect(closingBalanceOf(current(typed), 'checking')).toMatchObject({ text: '1234.56', amount: 1234.56, source: 'user', valid: true });
+    expect(buildCommitInput(current(staged(typed)), [], null, 'checking').statementBalances).toEqual([
+      { accountId: 1, asOfDate: '2030-02-03', balance: 1234.56 },
+    ]);
+  });
+
+  it('reads what a card owes the way the statement prints it', () => {
+    const typed = run(readyForReview(), { type: 'closingBalanceSet', amount: '1234.56' });
+    expect(closingBalanceOf(current(typed), 'credit')).toMatchObject({ text: '1234.56', amount: -1234.56 });
+    expect(importedStatementBalances(current(typed), 'credit')).toEqual([{ accountId: 1, asOfDate: '2030-02-03', balance: -1234.56 }]);
+    // A card in credit is typed as a negative number.
+    const inCredit = run(readyForReview(), { type: 'closingBalanceSet', amount: '-20' });
+    expect(closingBalanceOf(current(inCredit), 'credit').amount).toBe(20);
+    // The type comes from what is known about the statement's one account.
+    expect(statementAccountType(typed, current(typed))).toBe('checking');
+    expect(statementAccountType({ accountFacts: {} }, current(typed))).toBeNull();
+  });
+
+  it("starts from the file's own closing balance and day", () => {
+    const fromFile = current(readyForReview(withLedger({ amount: -250.75, asOf: '2030-02-10' })));
+    expect(closingBalanceOf(fromFile, 'credit')).toMatchObject({ text: '250.75', amount: -250.75, date: '2030-02-10', source: 'file', valid: true });
+    expect(closingBalanceOf(fromFile, 'checking')).toMatchObject({ text: '-250.75', amount: -250.75 });
+    // A bank that writes what a card owes as a positive number means the same thing.
+    const positive = current(readyForReview(withLedger({ amount: 250.75, asOf: '2030-02-10' })));
+    expect(closingBalanceOf(positive, 'credit')).toMatchObject({ text: '250.75', amount: -250.75, source: 'file' });
+    expect(closingBalanceOf(positive, 'checking')).toMatchObject({ text: '250.75', amount: 250.75 });
+
+    // A day after the import day (a time zone ahead) is today; no day at all is the newest row.
+    expect(closingBalanceOf(current(readyForReview(withLedger({ amount: 10, asOf: '2030-04-01' }))), 'checking').date).toBe(TODAY);
+    expect(closingBalanceOf(current(readyForReview(withLedger({ amount: 10, asOf: null }))), 'checking').date).toBe('2030-02-03');
+  });
+
+  it('lets the user change it or clear it', () => {
+    const state = readyForReview(withLedger({ amount: 500, asOf: '2030-02-10' }));
+    const changed = run(state, { type: 'closingBalanceSet', amount: '480' }, { type: 'closingBalanceDateSet', date: '2030-02-28' });
+    expect(closingBalanceOf(current(changed), 'checking')).toMatchObject({ amount: 480, date: '2030-02-28', source: 'user' });
+
+    const cleared = run(state, { type: 'closingBalanceSet', amount: '' });
+    expect(closingBalanceOf(current(cleared), 'checking')).toMatchObject({ text: '', amount: null, source: 'none' });
+    expect(importedStatementBalances(current(cleared), 'checking')).toEqual([]);
+
+    const restored = run(cleared, { type: 'closingBalanceSet', amount: null });
+    expect(closingBalanceOf(current(restored), 'checking')).toMatchObject({ amount: 500, source: 'file' });
+  });
+
+  it('blocks the import while a balance has no day, or a day that has not come', () => {
+    const typed = run(readyForReview(), { type: 'closingBalanceSet', amount: '100' });
+    for (const date of ['2030-03-02', '']) {
+      const invalid = run(typed, { type: 'closingBalanceDateSet', date });
+      expect(closingBalanceOf(current(invalid), 'checking').valid).toBe(false);
+      expect(importBlockers(current(invalid))).toContainEqual({ kind: 'closingBalanceDate', max: TODAY });
+      expect(importedStatementBalances(current(invalid), 'checking')).toEqual([]);
+    }
+    // Without a balance the day does not matter.
+    const dateOnly = run(readyForReview(), { type: 'closingBalanceDateSet', date: '2030-03-02' });
+    expect(importBlockers(current(dateOnly)).some((blocker) => blocker.kind === 'closingBalanceDate')).toBe(false);
+    // An earlier day than the newest row is a real statement date.
+    const earlier = run(typed, { type: 'closingBalanceDateSet', date: '2030-01-31' });
+    expect(closingBalanceOf(current(earlier), 'checking')).toMatchObject({ date: '2030-01-31', valid: true });
+  });
+
+  it('is not offered before the statement has one account', () => {
+    const unplaced = activated(withFile(makeTable(SIMPLE_ROWS)), ['', {}]);
+    const closing = closingBalanceOf(current(run(unplaced, { type: 'closingBalanceSet', amount: '100' })), null);
+    expect(closing).toMatchObject({ available: false, accountId: null, amount: null, valid: true });
   });
 });

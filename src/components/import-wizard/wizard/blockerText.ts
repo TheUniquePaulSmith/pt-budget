@@ -45,6 +45,8 @@ export function useBlockerLine(): (blocker: ImportBlocker) => BlockerLine {
           return { text: t('blockers.confirm'), step: 'layout' };
         case 'coversThrough':
           return { text: t('blockers.coversThrough', { from: date(blocker.min), to: date(blocker.max) }), step: 'summary' };
+        case 'closingBalanceDate':
+          return { text: t('blockers.closingBalanceDate', { to: date(blocker.max) }), step: 'summary' };
         default:
           return { text: t('blockers.noRows'), step: 'review' };
       }

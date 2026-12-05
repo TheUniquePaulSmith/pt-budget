@@ -685,3 +685,77 @@ describe.skipIf(!sqlite)('ImportsService on SQLite: how far each account is impo
     expect(count('account_data_checkpoints', `import_batch_id = ${orphan.batchId}`)).toBe(0);
   });
 });
+
+describe.skipIf(!sqlite)('ImportsService on SQLite: the closing balance of a statement (schema v12)', () => {
+  const balances = (harness: Harness) =>
+    harness.all('SELECT account_id, as_of_date, balance, note, source, import_batch_id FROM account_balance_snapshots ORDER BY account_id, as_of_date');
+
+  it('saves the closing balance with the batch, and takes it back when the import is undone', async () => {
+    const harness = openDatabase({ foreignKeys: false });
+    const { imports, service } = harness;
+    // Entered by hand earlier: stays whatever happens to the import.
+    await service.statementBalances.add({ account_id: CHECKING, as_of_date: '2026-09-30', balance: 1000 }, '2026-12-05');
+    const { result } = await importRows(harness, [row(0, '2026-10-01', -4.5, 'COFFEE'), row(1, '2026-10-07', -80, 'GROCERY')], {
+      fileName: 'october.qfx',
+      statementBalances: [
+        { accountId: CHECKING, asOfDate: '2026-10-31', balance: 915.504 },
+        { accountId: CHECKING, asOfDate: '2026-11-30', balance: 1 }, // a second balance for the same account is ignored
+        { accountId: SAVINGS, asOfDate: 'not a date', balance: 5 }, // so is a malformed one
+        { accountId: CARD_ACCOUNT, asOfDate: '2026-10-31', balance: Number.NaN },
+      ],
+    });
+
+    expect(balances(harness)).toEqual([
+      { account_id: CHECKING, as_of_date: '2026-09-30', balance: 1000, note: null, source: 'manual', import_batch_id: null },
+      { account_id: CHECKING, as_of_date: '2026-10-31', balance: 915.5, note: null, source: 'import', import_batch_id: result.batchId },
+    ]);
+    // It reconciles against the earlier statement, and says which file it came from.
+    const [october] = await service.statementBalances.listForAccount(CHECKING);
+    expect(october).toMatchObject({ source: 'import', import_file_name: 'october.qfx' });
+    expect(october.check).toMatchObject({ status: 'reconciled', expected: 915.5, transactionCount: 2 });
+
+    await imports.undoBatch(result.batchId);
+    expect(balances(harness)).toEqual([
+      { account_id: CHECKING, as_of_date: '2026-09-30', balance: 1000, note: null, source: 'manual', import_batch_id: null },
+    ]);
+  });
+
+  it('replaces a balance already entered for that day, and records one for a file with nothing new', async () => {
+    const harness = openDatabase();
+    const { imports, service } = harness;
+    await service.statementBalances.add({ account_id: CHECKING, as_of_date: '2026-10-31', balance: 900, note: 'typed' }, '2026-12-05');
+    const { result } = await importRows(harness, [row(0, '2026-10-01', -4.5, 'COFFEE')], {
+      statementBalances: [{ accountId: CHECKING, asOfDate: '2026-10-31', balance: 995.5 }],
+    });
+    expect(balances(harness)).toEqual([
+      { account_id: CHECKING, as_of_date: '2026-10-31', balance: 995.5, note: null, source: 'import', import_batch_id: result.batchId },
+    ]);
+
+    // The same file again: no batch, but the file still says what the account held.
+    await imports.recordStatementBalances([
+      { accountId: CHECKING, asOfDate: '2026-11-30', balance: 400 },
+      { accountId: SAVINGS, asOfDate: '2999-01-01', balance: 5 }, // a day that has not come is not a statement
+    ]);
+    await imports.recordStatementBalances([]);
+    expect(balances(harness).at(-1)).toEqual({
+      account_id: CHECKING,
+      as_of_date: '2026-11-30',
+      balance: 400,
+      note: null,
+      source: 'import',
+      import_batch_id: null,
+    });
+    expect(harness.count('account_balance_snapshots')).toBe(2);
+  });
+
+  it('writes no balance when the commit fails', async () => {
+    const harness = openDatabase();
+    const { imports, db } = harness;
+    await imports.stageRows([row(0, '2026-10-01', -4.5, 'COFFEE')]);
+    db.exec(`CREATE TRIGGER refuse BEFORE INSERT ON transactions BEGIN SELECT RAISE(ABORT, 'insert refused'); END`);
+    await expect(
+      imports.commitStaged(commitInput({ totalRows: 1, statementBalances: [{ accountId: CHECKING, asOfDate: '2026-10-31', balance: 995.5 }] }))
+    ).rejects.toThrow(/insert refused/);
+    expect(harness.count('account_balance_snapshots')).toBe(0);
+  });
+});

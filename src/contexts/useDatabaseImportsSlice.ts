@@ -21,6 +21,7 @@ import type {
   AccountIdentifier,
   AccountIdentifierInput,
   ImportBatch,
+  ImportedStatementBalance,
 } from '../types/database';
 
 /**
@@ -30,7 +31,9 @@ import type {
  * until the wizard runs the loan rules and the subscription scan, which
  * refresh their own collections). An undo refreshes transactions too; when it
  * took loan payments with it, the loans' linked account balances are
- * recomputed and loans and accounts are refreshed as well.
+ * recomputed and loans and accounts are refreshed as well. A commit, an undo
+ * and a no-new-rows import can each write or remove statement balances
+ * (schema v12), so each tells the statement balances slice.
  */
 export interface DatabaseImportsSlice {
   listImportProfiles: () => Promise<SavedImportProfile[]>;
@@ -57,6 +60,8 @@ export interface DatabaseImportsSlice {
   undoImportBatch: (batchId: number) => Promise<ImportBatchImpact>;
   /** Schema v8: records an import that brought no new rows (no batch), so it still counts as fresh data. */
   recordAccountCheckpoints: (checkpoints: AccountCheckpointInput[]) => Promise<void>;
+  /** Schema v12: saves the closing balances of an import that brought no new rows (no batch). */
+  recordStatementBalances: (balances: ImportedStatementBalance[]) => Promise<void>;
   /** Schema v8: each account's last import, data-through date and newest transaction. */
   getAccountFreshness: () => Promise<AccountFreshness[]>;
   /** Bumps after every write that changes account freshness (commit, undo, a no-new-rows import). */
@@ -73,6 +78,8 @@ interface UseDatabaseImportsSliceOptions {
   refreshTransactions: () => Promise<void>;
   refreshAccounts: () => Promise<void>;
   refreshLoans: () => Promise<void>;
+  /** Statement balances were written or removed (`useDatabaseStatementBalancesSlice`). */
+  notifyStatementBalancesChanged?: () => void;
 }
 
 export function useDatabaseImportsSlice({
@@ -80,6 +87,7 @@ export function useDatabaseImportsSlice({
   refreshTransactions,
   refreshAccounts,
   refreshLoans,
+  notifyStatementBalancesChanged,
 }: UseDatabaseImportsSliceOptions): DatabaseImportsSlice {
   const requireDatabase = useCallback(() => {
     if (!databaseService) {
@@ -136,10 +144,11 @@ export function useDatabaseImportsSlice({
     async (input: CommitInput) => {
       const result = await requireService().commitStaged(input);
       bumpFreshness();
+      notifyStatementBalancesChanged?.();
       await refreshTransactions();
       return result;
     },
-    [bumpFreshness, refreshTransactions, requireService]
+    [bumpFreshness, notifyStatementBalancesChanged, refreshTransactions, requireService]
   );
 
   const recordAccountCheckpoints = useCallback(
@@ -148,6 +157,13 @@ export function useDatabaseImportsSlice({
       bumpFreshness();
     },
     [bumpFreshness, requireService]
+  );
+  const recordStatementBalances = useCallback(
+    async (balances: ImportedStatementBalance[]) => {
+      await requireService().recordStatementBalances(balances);
+      notifyStatementBalancesChanged?.();
+    },
+    [notifyStatementBalancesChanged, requireService]
   );
   const getAccountFreshness = useCallback(async () => requireService().getAccountFreshness(), [requireService]);
 
@@ -183,6 +199,7 @@ export function useDatabaseImportsSlice({
         }
       } finally {
         bumpFreshness();
+        notifyStatementBalancesChanged?.();
         await Promise.all([
           refreshTransactions(),
           ...(loanIds.length > 0 ? [refreshLoans(), refreshAccounts()] : []),
@@ -190,7 +207,7 @@ export function useDatabaseImportsSlice({
       }
       return impact;
     },
-    [bumpFreshness, refreshAccounts, refreshLoans, refreshTransactions, requireDatabase]
+    [bumpFreshness, notifyStatementBalancesChanged, refreshAccounts, refreshLoans, refreshTransactions, requireDatabase]
   );
 
   return useMemo(
@@ -212,6 +229,7 @@ export function useDatabaseImportsSlice({
       getImportBatchImpact,
       undoImportBatch,
       recordAccountCheckpoints,
+      recordStatementBalances,
       getAccountFreshness,
       freshnessVersion,
     }),
@@ -219,6 +237,7 @@ export function useDatabaseImportsSlice({
       freshnessVersion,
       getAccountFreshness,
       recordAccountCheckpoints,
+      recordStatementBalances,
       addAccountIdentifier,
       commitStagedImport,
       deleteImportProfile,

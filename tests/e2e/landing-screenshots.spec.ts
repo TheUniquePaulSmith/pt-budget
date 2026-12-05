@@ -539,6 +539,29 @@ test('capture landing-site screenshots', async ({ page }, testInfo) => {
     await shot(page, 'accounts');
   });
 
+  // Statement balances (schema v12): the household's checking account carries six monthly statements
+  // that reconcile with its rows. Read-only: the check opens the period, nothing is saved.
+  await step('accounts-statements', async () => {
+    await navigateToPage(page, 'accounts');
+    await page.getByText('Household Checking', { exact: true }).first().click();
+    const form = page.getByTestId('account-detail-form');
+    await expect(form.getByTestId('account-detail-title')).toHaveText('Household Checking', { timeout: 30_000 });
+    const section = form.getByTestId('account-statement-balances');
+    await expect(section.locator('[data-testid^="statement-check-"]').first()).toHaveText('Reconciled', { timeout: 30_000 });
+    // The balance, the line that says the newest statement adds up, and the statements under it.
+    await form.getByTestId('account-balance-summary').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await page.mouse.wheel(0, -70);
+    await settle(page, 800);
+    await shot(page, 'accounts-statements');
+    await section.locator('[data-testid^="statement-check-"]').first().click();
+    await expect(page.getByTestId('statement-period-dialog').locator('[data-testid^="statement-period-row-"]').first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await settle(page, 800);
+    await shot(page, 'accounts-statement-period');
+    await closeDialogs(page);
+  });
+
   // --- Loans ----------------------------------------------------------------
   await step('loans', async () => {
     await navigateToPage(page, 'loans');

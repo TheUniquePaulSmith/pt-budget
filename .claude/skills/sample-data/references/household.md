@@ -15,7 +15,7 @@ the window runs `--months` back from it. Offsets are calendar months relative to
 
 | Id | Account | Type | Owner | Balance tracking | Opening balance (at window start) |
 |---|---|---|---|---|---|
-| 1 | Household Checking | checking | Avery | rows | 4,250.00 |
+| 1 | Household Checking | checking | Avery | rows, plus the ending balance of its last six monthly statements (worked out from the rows, so each reconciles) | 4,250.00 |
 | 2 | Rainy Day Savings | savings | Avery | rows (+3.5% APY interest rows) | 12,600.00 |
 | 3 | Rewards Visa | credit, limit 12,000 | Avery (card 8 is Jordan's authorized card) | rows | −842.17 |
 | 4 | Household Joint | checking, joint | Jordan | rows | 2,380.00 |

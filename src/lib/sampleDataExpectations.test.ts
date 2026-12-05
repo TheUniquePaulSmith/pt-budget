@@ -308,6 +308,20 @@ describe.skipIf(skipReason !== null)(`sample-data expectations${skipReason ? ` (
     }
   });
 
+  it('the checking account reconciles with its monthly statements, and its balance stands on the newest one', async () => {
+    const checking = manifest.accounts.find((account) => account.name === 'Household Checking')!;
+    const statements = await service.statementBalances.listForAccount(checking.id);
+    expect(statements.length).toBeGreaterThan(0);
+    // Each statement adds up with the one before it (the oldest with the opening balance) and the rows between them.
+    expect(statements.map((entry) => `${entry.as_of_date} ${entry.check.status}`)).toEqual(
+      statements.map((entry) => `${entry.as_of_date} reconciled`)
+    );
+    expect(statements.every((entry) => entry.source === 'manual')).toBe(true);
+    const balance = (await service.getAccountBalances()).find((row) => row.accountId === checking.id)!;
+    expect(balance.anchorDate).toBe(statements[0].as_of_date);
+    expect(balance.balance).toBeCloseTo(checking.endingBalance, 2);
+  });
+
   it('loan rules claim exactly the payments the manifest expects and the ledgers compute', async () => {
     const summary = await service.loans.applyRules();
     for (const loan of manifest.loans) {

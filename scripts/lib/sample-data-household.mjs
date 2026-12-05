@@ -1007,10 +1007,15 @@ export function getHouseholdBaseRows(tableName, scenario) {
  * Statement balances for the accounts the app does not reconstruct from
  * transactions: the 401(k) and 529 grow a little every month, the two loan
  * accounts start at the borrowed amount (the loan rule scan keeps them in
- * step with the ledger afterwards). All of them are statements someone
- * entered (`source` manual, no import behind them): left to the generic
- * filler, `source` would cycle through its CHECK values.
+ * step with the ledger afterwards). Household Checking carries the ending
+ * balance of its last six monthly statements, worked out from its own rows,
+ * so each one reconciles to the cent with the one before it (schema v12).
+ * All of them are statements someone entered (`source` manual, no import
+ * behind them): left to the generic filler, `source` would cycle through its
+ * CHECK values.
  */
+const CHECKING_STATEMENT_MONTHS = 6;
+
 function buildBalanceSnapshots(scenario) {
   const random = createRandom(hashSeed(scenario.config.seed, 'snapshots'));
   const entered = { source: 'manual', import_batch_id: null };
@@ -1044,6 +1049,31 @@ function buildBalanceSnapshots(scenario) {
     college = roundCurrency(college * (1 + random.between(-0.01, 0.02)) + 250);
     rows.push({ id: nextId++, account_id: ACCOUNT_IDS.AVERY_401K, as_of_date: asOf, balance: retirement, note: 'Statement balance', ...entered });
     rows.push({ id: nextId++, account_id: ACCOUNT_IDS.BRIGHTFUTURE_529, as_of_date: asOf, balance: college, note: 'Statement balance', ...entered });
+  }
+
+  // The checking statements: what the account held at the end of each of the
+  // last complete months (the month of the reference day has no statement yet).
+  const checking = ACCOUNTS_BY_ID.get(ACCOUNT_IDS.HOUSEHOLD_CHECKING);
+  const checkingEntries = buildHouseholdTransactionEntries(scenario).filter(
+    (entry) => entry.accountId === ACCOUNT_IDS.HOUSEHOLD_CHECKING
+  );
+  const statementDays = scenario.months
+    .map((month) => buildMonthDateString(month.monthDate, month.daysInMonth))
+    .filter((asOf) => asOf > scenario.rangeStart && asOf < scenario.rangeEnd)
+    .slice(-CHECKING_STATEMENT_MONTHS);
+  for (const asOf of statementDays) {
+    const cents = checkingEntries.reduce(
+      (total, entry) => (entry.date <= asOf ? total + entry.amountCents : total),
+      toCents(checking.opening_balance)
+    );
+    rows.push({
+      id: nextId++,
+      account_id: ACCOUNT_IDS.HOUSEHOLD_CHECKING,
+      as_of_date: asOf,
+      balance: fromCents(cents),
+      note: 'Statement balance',
+      ...entered,
+    });
   }
 
   return rows;

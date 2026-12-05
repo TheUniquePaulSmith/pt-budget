@@ -20,7 +20,9 @@ import {
 // account's current balance, and is checked against the statement before it
 // and the transactions between them.
 
-const ACCOUNT = 'Household Checking';
+// The sample household's Household Checking already carries six monthly statements; Household Joint has none.
+const ENTERED_ACCOUNT = 'Household Joint';
+const IMPORT_ACCOUNT = 'Household Checking';
 // One checking statement for the account ending in 4821, with a closing
 // balance (LEDGERBAL) of 4231.25. Dated 2030, like every import fixture.
 const OFX_FIXTURE = path.join(__dirname, 'fixtures', 'sample-import.ofx');
@@ -37,12 +39,12 @@ function monthEnd(monthsBack: number): string {
 const usd = (value: number) => `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** Accounts page with the account selected; resolves with its Statement balances section. */
-async function openStatementBalances(page: Page) {
+async function openStatementBalances(page: Page, accountName: string) {
   await navigateToPage(page, 'accounts');
   const layout = page.getByTestId('accounts-master-detail');
-  await layout.getByRole('grid').getByRole('row').filter({ hasText: ACCOUNT }).first().click();
+  await layout.getByRole('grid').getByRole('row').filter({ hasText: accountName }).first().click();
   const form = page.getByTestId('account-detail-form');
-  await expect(form.getByTestId('account-detail-title')).toHaveText(ACCOUNT);
+  await expect(form.getByTestId('account-detail-title')).toHaveText(accountName);
   return { form, section: form.getByTestId('account-statement-balances') };
 }
 
@@ -50,7 +52,7 @@ test('two statement balances reconcile an account, and a difference opens the tr
   await bootstrapDatabase(page);
   const earlier = monthEnd(2);
   const later = monthEnd(1);
-  const periodWhere = `t.account_id = (SELECT id FROM accounts WHERE name = '${ACCOUNT}') AND t.date > '${earlier}' AND t.date <= '${later}'`;
+  const periodWhere = `t.account_id = (SELECT id FROM accounts WHERE name = '${ENTERED_ACCOUNT}') AND t.date > '${earlier}' AND t.date <= '${later}'`;
   const periodSum = Number(
     await runQueryAndReadFirstCell(page, `SELECT printf('%.2f', COALESCE(SUM(t.amount), 0)) FROM transactions t WHERE ${periodWhere}`)
   );
@@ -59,7 +61,7 @@ test('two statement balances reconcile an account, and a difference opens the tr
   const startBalance = 1000;
   const endBalance = Math.round((startBalance + periodSum) * 100) / 100;
 
-  const { form, section } = await openStatementBalances(page);
+  const { form, section } = await openStatementBalances(page, ENTERED_ACCOUNT);
   const rows = section.locator('[data-testid^="statement-row-"]');
   const add = async (date: string, balance: number) => {
     await section.getByTestId('add-statement-button').click();
@@ -123,16 +125,16 @@ test('two statement balances reconcile an account, and a difference opens the tr
     expect(
       await runQueryAndReadFirstCell(
         page,
-        `SELECT GROUP_CONCAT(s.as_of_date || ' ' || printf('%.2f', s.balance) || ' ' || s.source, ', ') FROM (SELECT * FROM account_balance_snapshots ORDER BY as_of_date) s JOIN accounts a ON a.id = s.account_id WHERE a.name = '${ACCOUNT}'`
+        `SELECT GROUP_CONCAT(s.as_of_date || ' ' || printf('%.2f', s.balance) || ' ' || s.source, ', ') FROM (SELECT * FROM account_balance_snapshots ORDER BY as_of_date) s JOIN accounts a ON a.id = s.account_id WHERE a.name = '${ENTERED_ACCOUNT}'`
       )
     ).toBe(`${earlier} ${startBalance.toFixed(2)} manual, ${later} ${(endBalance + 37.2).toFixed(2)} manual`);
     await reloadAndUnlock(page);
-    const reopened = await openStatementBalances(page);
+    const reopened = await openStatementBalances(page, ENTERED_ACCOUNT);
     await expect(reopened.section.locator('[data-testid^="statement-row-"]')).toHaveCount(2);
   });
 
   await test.step('deleting the newest one moves the anchor back', async () => {
-    const reopened = await openStatementBalances(page);
+    const reopened = await openStatementBalances(page, ENTERED_ACCOUNT);
     const current = reopened.section.locator('[data-testid^="statement-row-"]');
     await current.first().getByRole('button', { name: 'Delete statement balance' }).click();
     await page.getByTestId('statement-delete-confirm').click();
@@ -148,11 +150,20 @@ test('an import captures the closing balance of its statement, and undoing the i
   await bootstrapDatabase(page);
   const captured = `SELECT COALESCE(GROUP_CONCAT(printf('%.2f', balance) || ' ' || as_of_date), 'none') FROM account_balance_snapshots WHERE source = 'import'`;
 
+  await test.step('the sample household starts with statements that reconcile', async () => {
+    const { form, section } = await openStatementBalances(page, IMPORT_ACCOUNT);
+    const rows = section.locator('[data-testid^="statement-row-"]');
+    await expect(rows).toHaveCount(6);
+    // The newest two are a month apart, well inside the rows the test database holds.
+    await expect(rows.first().locator('[data-testid^="statement-check-"]')).toHaveText('Reconciled');
+    await expect(form.getByTestId('account-balance-reconciliation')).toContainText('Reconciled with the statement of');
+  });
+
   await test.step('the Summary shows the balance the file carries and lets the user correct it', async () => {
     await openImportWizard(page);
     await addStatementFiles(page, OFX_FIXTURE);
     if ((await startImport(page)) === 'account') {
-      await chooseImportAccount(page, 0, ACCOUNT);
+      await chooseImportAccount(page, 0, IMPORT_ACCOUNT);
       await nextWizardStep(page, 'layout');
       await confirmReadingSettings(page);
       await nextWizardStep(page, 'review');
@@ -174,7 +185,7 @@ test('an import captures the closing balance of its statement, and undoing the i
     await closeImport(page);
     expect(await runQueryAndReadFirstCell(page, captured)).toBe(`4000.00 ${isoDay(new Date())}`);
 
-    const { section } = await openStatementBalances(page);
+    const { section } = await openStatementBalances(page, IMPORT_ACCOUNT);
     const row = section.locator('[data-testid^="statement-row-"]').first();
     await expect(row).toContainText('$4,000.00');
     await expect(row).toContainText('Imported from sample-import.ofx');

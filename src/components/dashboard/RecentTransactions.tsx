@@ -112,7 +112,7 @@ const RecentTransactions: React.FC<RecentTransactionsProps> = ({
       valueFormatter: (value) => value ? date(String(value)) : '',
     },
     { field: 'description', headerName: t('common:fields.description'), flex: 1.4, minWidth: 220 },
-    categoryChipColumn<Transaction>(),
+    categoryChipColumn<Transaction>('category_name', { headerName: t('common:fields.category'), transfer: t('common:transactionType.transfer') }),
     { field: 'company_name', headerName: t('common:fields.company'), minWidth: 160, flex: 0.8, valueGetter: (_, row) => row.company_name || '' },
     userColumn<Transaction>(),
     accountColumn<Transaction>({ labels: accountLabels }),

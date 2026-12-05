@@ -61,9 +61,11 @@ export function dateColumn<R extends GridValidRowModel>(
   };
 }
 
-export function categoryChipColumn<R extends { category_name?: string; category_color?: string }>(
+// A transfer moves money between the household's own accounts and never has a
+// category: its cell says so in muted text instead of asking for one.
+export function categoryChipColumn<R extends { category_name?: string; category_color?: string; type?: string }>(
   field = 'category_name',
-  { headerName = 'Category', uncategorized = 'Uncategorized' }: { headerName?: string; uncategorized?: string } = {}
+  { headerName = 'Category', uncategorized = 'Uncategorized', transfer = 'Transfer' }: { headerName?: string; uncategorized?: string; transfer?: string } = {}
 ): GridColDef<R> {
   return {
     field,
@@ -71,6 +73,9 @@ export function categoryChipColumn<R extends { category_name?: string; category_
     minWidth: 160,
     renderCell: (params) => {
       const row = params.row;
+      if (row.type === 'transfer') {
+        return <Typography variant="body2" color="text.disabled" sx={{ lineHeight: 'inherit' }} data-testid="category-cell-transfer">{transfer}</Typography>;
+      }
       return row.category_name ? (
         <Chip
           label={row.category_name}
@@ -78,7 +83,7 @@ export function categoryChipColumn<R extends { category_name?: string; category_
           sx={{ bgcolor: row.category_color || 'action.selected', color: 'common.white' }}
         />
       ) : (
-        <Typography variant="body2" color="text.secondary">{uncategorized}</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 'inherit' }}>{uncategorized}</Typography>
       );
     },
   };

@@ -414,13 +414,15 @@ export default function TransactionReport() {
 
       const yesLabel = t('common:actions.yes');
       const noLabel = t('common:actions.no');
+      // A transfer has no category: say so rather than leave the cell blank.
+      const transferLabel = t('common:transactionType.transfer');
       const csvData = rows.map((t: Transaction) => {
         const row: string[] = [];
         if (visibleColumns.date) row.push(t.date);
         if (visibleColumns.description) row.push(t.description);
         if (visibleColumns.comment) row.push(t.comment || '');
         if (visibleColumns.commentIndicator) row.push(t.comment?.trim() ? yesLabel : noLabel);
-        if (visibleColumns.category) row.push(t.category_name || '');
+        if (visibleColumns.category) row.push(t.type === 'transfer' ? transferLabel : t.category_name || '');
         if (visibleColumns.company) row.push(t.company_name || '');
         if (visibleColumns.service) row.push(t.service_name || '');
         if (visibleColumns.project) row.push(t.project_name || '');
@@ -507,7 +509,7 @@ export default function TransactionReport() {
         return <Chip label={hasComment ? t('common:actions.yes') : t('common:actions.no')} color={hasComment ? 'success' : 'default'} size="small" variant="outlined" />;
       },
     },
-    categoryChipColumn<Transaction>('category_name', { headerName: t('common:fields.category'), uncategorized: t('report.uncategorized') }),
+    categoryChipColumn<Transaction>('category_name', { headerName: t('common:fields.category'), uncategorized: t('report.uncategorized'), transfer: t('common:transactionType.transfer') }),
     {
       field: 'company_name',
       headerName: t('common:fields.company'),

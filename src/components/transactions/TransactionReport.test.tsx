@@ -753,6 +753,32 @@ describe('TransactionReport', () => {
     await waitFor(() => expect(confirmTransactionType).toHaveBeenCalledWith(3));
   });
 
+  it('says a transfer has no category instead of calling it uncategorized, and offers no category to set', async () => {
+    const transfer: Transaction = {
+      ...baseTransactions[1],
+      id: 3,
+      description: 'ONLINE TRANSFER TO SAVINGS',
+      type: 'transfer',
+      type_source: 'rule',
+      type_confidence: 1,
+      type_locked: 0,
+      category_id: null,
+      category_name: undefined,
+    };
+    renderReport([transfer]);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+
+    await waitFor(() => {
+      expect(screen.getByText('ONLINE TRANSFER TO SAVINGS')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('category-cell-transfer')).toHaveTextContent(/^Transfer$/);
+    expect(screen.queryByText('Uncategorized')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTitle('More Actions'));
+    expect(await screen.findByTestId('row-action-set-company')).toBeInTheDocument();
+    expect(screen.queryByTestId('row-action-set-category')).not.toBeInTheDocument();
+  });
+
   it('does not ask about a transfer typed by a rule or matched with full confidence, and shows the leg it is linked to', async () => {
     const linked = {
       transfer_group_id: 'g1',

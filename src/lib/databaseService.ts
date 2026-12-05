@@ -974,7 +974,8 @@ export class DatabaseService {
       queryParams.push(params.maxAmount);
     }
     if (params.missingCategory) {
-      conditions.push('t.category_id IS NULL');
+      // A transfer never takes a category, so it is never missing one.
+      conditions.push("t.category_id IS NULL AND t.type <> 'transfer'");
     }
     if (params.missingCompany) {
       conditions.push('t.company_id IS NULL');

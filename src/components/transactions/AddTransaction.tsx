@@ -134,9 +134,10 @@ export default function AddTransaction({
         throw new Error(t('addTransaction.selectAccountError'));
       }
 
-      // Handle new category creation
-      let categoryId = formData.category_id;
-      if (!categoryId && categoryInput.trim()) {
+      // Handle new category creation. A transfer never has a category.
+      const isTransfer = formData.type === 'transfer';
+      let categoryId = isTransfer ? null : formData.category_id;
+      if (!isTransfer && !categoryId && categoryInput.trim()) {
         categoryId = await addCategory({
           name: categoryInput.trim(),
           type: categoryTypeFor(formData.type),
@@ -256,7 +257,7 @@ export default function AddTransaction({
                     setFormData({
                       ...formData,
                       type: nextType,
-                      category_id: categoryTypeFor(nextType) === categoryTypeFor(formData.type) ? formData.category_id : null,
+                      category_id: nextType !== 'transfer' && categoryTypeFor(nextType) === categoryTypeFor(formData.type) ? formData.category_id : null,
                       project_id: nextType === 'income' || nextType === 'transfer' ? null : formData.project_id,
                     });
                   }}
@@ -310,6 +311,7 @@ export default function AddTransaction({
                 slotProps={{ textField: { fullWidth: true } }}
               />
 
+              {formData.type !== 'transfer' && (
               <Autocomplete
                 freeSolo
                 options={filteredCategories}
@@ -339,7 +341,9 @@ export default function AddTransaction({
                     );
                   })
                 }
-              />              <Autocomplete
+              />
+              )}
+              <Autocomplete
                 freeSolo
                 options={companies}
                 getOptionLabel={(option) => typeof option === 'string' ? option : option.name}

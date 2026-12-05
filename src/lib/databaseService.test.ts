@@ -2038,7 +2038,7 @@ describe('DatabaseService transaction report aggregates', () => {
       missingProject: true,
     });
 
-    expect(countSql).toContain('t.category_id IS NULL');
+    expect(countSql).toContain("t.category_id IS NULL AND t.type <> 'transfer'");
     expect(countSql).toContain('t.company_id IS NULL');
     expect(countSql).toContain('t.project_id IS NULL');
   });

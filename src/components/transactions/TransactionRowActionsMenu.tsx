@@ -280,10 +280,13 @@ export default function TransactionRowActionsMenu({
         </MenuItem>
 
         <Divider />
-        <MenuItem onClick={() => openPicker('category')} data-testid="row-action-set-category">
-          <ListItemIcon><CategoryIcon fontSize="small" /></ListItemIcon>
-          <ListItemText>{t('rowActions.setCategory')}</ListItemText>
-        </MenuItem>
+        {/* A transfer moves money between the household's own accounts: no category. */}
+        {transaction?.type !== 'transfer' && (
+          <MenuItem onClick={() => openPicker('category')} data-testid="row-action-set-category">
+            <ListItemIcon><CategoryIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>{t('rowActions.setCategory')}</ListItemText>
+          </MenuItem>
+        )}
         <MenuItem onClick={() => openPicker('company')} data-testid="row-action-set-company">
           <ListItemIcon><BusinessIcon fontSize="small" /></ListItemIcon>
           <ListItemText>{t('rowActions.setCompany')}</ListItemText>

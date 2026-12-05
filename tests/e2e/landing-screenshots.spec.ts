@@ -548,8 +548,11 @@ test('capture landing-site screenshots', async ({ page }, testInfo) => {
     await expect(form.getByTestId('account-detail-title')).toHaveText('Household Checking', { timeout: 30_000 });
     const section = form.getByTestId('account-statement-balances');
     await expect(section.locator('[data-testid^="statement-check-"]').first()).toHaveText('Reconciled', { timeout: 30_000 });
-    // The balance, the line that says the newest statement adds up, and the statements under it.
-    await form.getByTestId('account-balance-summary').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    // The section from its heading down: the six statements, each with its check.
+    await form
+      .getByText('Statement balances', { exact: true })
+      .first()
+      .evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await page.mouse.wheel(0, -70);
     await settle(page, 800);
     await shot(page, 'accounts-statements');

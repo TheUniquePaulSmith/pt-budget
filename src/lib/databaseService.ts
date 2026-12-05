@@ -72,7 +72,7 @@ import { scheduledPaydays } from './incomeMatching';
 import { PreferencesService } from './databaseServicePreferences';
 import { DEFAULT_CURRENCY } from './currencies';
 import { resolveAccountBalance, type AccountBalanceRow } from './accountBalances';
-import { CLASSIFICATION_QUERIES } from './sqlQueriesClassification';
+import { CLASSIFICATION_QUERIES, needsTypeReviewCondition } from './sqlQueriesClassification';
 import { tripSharePredicate, tripShareSpendExpr } from './sqlQueriesTripExpenses';
 import { logger } from './logging';
 import {
@@ -971,9 +971,9 @@ export class DatabaseService {
     if (params.flaggedOnly) {
       conditions.push('t.is_flagged = 1');
     }
-    // Automatically typed (rule / pair / inferred) and not yet confirmed by the user.
+    // A guessed type (pairing or inference, below full confidence) the user has not confirmed.
     if (params.needsTypeReview) {
-      conditions.push("t.type_locked = 0 AND t.type_source != 'sign'");
+      conditions.push(needsTypeReviewCondition('t'));
     }
     // Rows excluded from reports stay out of the list too unless asked for.
     if (!params.includeExcluded) {

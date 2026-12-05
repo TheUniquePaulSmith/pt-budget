@@ -251,6 +251,58 @@ describe('classifyTransactions – transfer pairing', () => {
     expect(decisions.has(b.key)).toBe(false);
     expect(decisions.get(orphan.key)).toMatchObject({ type: 'expense', source: 'sign', transferGroupId: null });
   });
+
+  it('lets a rule written after the pairing take over as the source, keeping the pair', () => {
+    // The household's case: both legs were paired at import, the rules came later.
+    const out = row({ account_id: 1, amount: -1000, date: '2026-12-03', description: 'INTERNET PMT TO CCD', type: 'transfer', type_source: 'pair', transfer_group_id: 'g1' });
+    const into = row({ account_id: 3, amount: 1000, date: '2026-12-03', description: 'PYMT BY FUNDS TRANSFER', type: 'transfer', type_source: 'pair', transfer_group_id: 'g1' });
+    const rules = [
+      rule({ pattern: 'INTERNET PMT TO CCD', type: 'transfer', account_id: 1, counterpart_account_id: 3 }),
+      rule({ pattern: 'PYMT BY FUNDS TRANSFER', type: 'transfer', account_id: 3, counterpart_account_id: 1 }),
+    ];
+
+    const result = classify([out, into], { rules });
+    const decisions = byKey(result);
+    expect(decisions.get(out.key)).toMatchObject({ type: 'transfer', source: 'rule', confidence: 1, transferGroupId: 'g1', ruleId: rules[0].id });
+    expect(decisions.get(into.key)).toMatchObject({ type: 'transfer', source: 'rule', confidence: 1, transferGroupId: 'g1', ruleId: rules[1].id });
+    // The pair is kept, not made again.
+    expect(result.pairs).toHaveLength(0);
+
+    // Once the rule is the source, a second scan has nothing left to say.
+    const second = classify(
+      [
+        { ...out, type_source: 'rule' },
+        { ...into, type_source: 'rule' },
+      ],
+      { rules }
+    );
+    expect(second.decisions).toHaveLength(0);
+  });
+
+  it('keeps a paired row as it is when no transfer rule matches it, when it is confirmed, or during an import', () => {
+    const out = row({ account_id: 1, amount: -1000, date: '2026-12-03', description: 'INTERNET PMT TO CCD', type: 'transfer', type_source: 'pair', transfer_group_id: 'g1' });
+    const into = row({ account_id: 3, amount: 1000, date: '2026-12-03', description: 'PYMT BY FUNDS TRANSFER', type: 'transfer', type_source: 'pair', transfer_group_id: 'g1' });
+    const transferRule = rule({ pattern: 'INTERNET PMT TO CCD', type: 'transfer' });
+
+    // Only the leg its rule names changes; a rule for another type or another account does not take a pair over.
+    const oneLeg = classify([out, into], {
+      rules: [transferRule, rule({ pattern: 'PYMT BY FUNDS TRANSFER', type: 'refund' }), rule({ pattern: 'PYMT BY FUNDS', type: 'transfer', account_id: 4 })],
+    });
+    expect(oneLeg.decisions.map((decision) => decision.key)).toEqual([out.key]);
+
+    // A leg the user confirmed stays theirs.
+    const confirmed = classify([{ ...out, type_locked: true, type_source: 'manual' }, into], { rules: [transferRule] });
+    expect(confirmed.decisions).toHaveLength(0);
+
+    // An import leaves stored pairs alone.
+    const stagedOther = staged({ account_id: 4, amount: -5, date: '2026-12-03', description: 'SNACK' });
+    const duringImport = classify([out, into, stagedOther], {
+      rules: [transferRule],
+      mode: 'import',
+      newKeys: new Set([stagedOther.key]),
+    });
+    expect(duringImport.decisions).toHaveLength(0);
+  });
 });
 
 describe('classifyTransactions – rules and refunds', () => {

@@ -276,7 +276,10 @@ function createMockGetTransactionsPaginated(allTransactions: Transaction[]) {
 
 const trips = [{ id: 7, name: 'Client Summit', status: 'completed', expense_mode: 'mixed' }];
 
-function renderReport(transactions: Transaction[] = baseTransactions, options: { reviewCount?: number } = {}) {
+function renderReport(
+  transactions: Transaction[] = baseTransactions,
+  options: { reviewCount?: number; scanSummary?: Record<string, number>; transferCandidates?: unknown[] } = {}
+) {
   const getTransactionsPaginated = createMockGetTransactionsPaginated(transactions);
   const getTransactionsForExport = vi.fn().mockResolvedValue(transactions);
   const setTransactionComment = vi.fn().mockResolvedValue(undefined);
@@ -330,6 +333,9 @@ function renderReport(transactions: Transaction[] = baseTransactions, options: {
     transfersPaired: 1,
     refundsInferred: 0,
     reverted: 0,
+    transfersLinked: 1,
+    ruleTyped: 0,
+    ...options.scanSummary,
   });
   const countTypeReviews = vi.fn().mockResolvedValue(options.reviewCount ?? 0);
   mockedUseClassificationRulesSlice.mockReturnValue({
@@ -350,7 +356,7 @@ function renderReport(transactions: Transaction[] = baseTransactions, options: {
     confirmTransactionType,
     linkTransfer: vi.fn().mockResolvedValue(undefined),
     unlinkTransfer: vi.fn().mockResolvedValue(undefined),
-    getTransferCandidates: vi.fn().mockResolvedValue([]),
+    getTransferCandidates: vi.fn().mockResolvedValue(options.transferCandidates ?? []),
     addClassificationRule: vi.fn().mockResolvedValue(1),
     previewClassificationRuleMatches: vi.fn().mockResolvedValue(0),
   } as never);
@@ -686,6 +692,24 @@ describe('TransactionReport', () => {
     });
   });
 
+  it('says what is already in place when auto-classification has nothing to change', async () => {
+    renderReport(baseTransactions, {
+      scanSummary: { scanned: 4781, transfersPaired: 0, transfersLinked: 212, ruleTyped: 2 },
+    });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+
+    await waitFor(() => {
+      expect(screen.getByText('Monthly salary deposit')).toBeInTheDocument();
+    });
+    await user.click(screen.getByTestId('transactions-auto-classify'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auto-classify-summary')).toHaveTextContent(
+        'Checked 4781 transactions: nothing new to classify. Already in place: 212 linked transfers, 2 transactions typed by your rules.'
+      );
+    });
+  });
+
   it('shows the review banner and switches the list to rows needing type review', async () => {
     const { getTransactionsPaginated } = renderReport(baseTransactions, { reviewCount: 3 });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
@@ -727,6 +751,80 @@ describe('TransactionReport', () => {
     await user.click(await screen.findByTestId('row-action-confirm-type'));
 
     await waitFor(() => expect(confirmTransactionType).toHaveBeenCalledWith(3));
+  });
+
+  it('does not ask about a transfer typed by a rule or matched with full confidence, and shows the leg it is linked to', async () => {
+    const linked = {
+      transfer_group_id: 'g1',
+      transfer_counterpart_id: 9,
+      transfer_counterpart_account_name: 'Household Checking',
+      type: 'transfer' as const,
+      type_locked: 0,
+    };
+    const byRule: Transaction = {
+      ...baseTransactions[1],
+      ...linked,
+      id: 3,
+      amount: 1000,
+      description: 'PYMT BY FUNDS TRANSFER',
+      type_source: 'rule',
+      type_confidence: 1,
+    };
+    renderReport([byRule], {
+      transferCandidates: [
+        {
+          id: 9,
+          account_id: 1,
+          account_name: 'Household Checking',
+          date: '2026-12-03',
+          amount: -1000,
+          description: 'INTERNET PMT TO CCD',
+          type: 'transfer',
+          type_locked: 0,
+          transfer_group_id: 'g1',
+          dateGapDays: 0,
+          amountMatches: true,
+        },
+      ],
+    });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+
+    await waitFor(() => {
+      expect(screen.getByText('PYMT BY FUNDS TRANSFER')).toBeInTheDocument();
+    });
+    // A solid "Transfer" chip, and nothing to confirm in the menu.
+    expect(screen.getByTestId('indicator-transfer')).toHaveTextContent(/^Transfer$/);
+    await user.click(screen.getByTitle('More Actions'));
+    expect(screen.queryByTestId('row-action-confirm-type')).not.toBeInTheDocument();
+
+    // The link dialog lists the other leg, marked and already selected.
+    await user.click(await screen.findByTestId('row-action-link-transfer'));
+    const candidate = await screen.findByTestId('transfer-candidate-9');
+    expect(candidate).toHaveTextContent('INTERNET PMT TO CCD');
+    expect(within(candidate).getByTestId('transfer-candidate-linked')).toHaveTextContent('Linked');
+    expect(within(candidate).getByRole('radio')).toBeChecked();
+  });
+
+  it('still asks about a pair matched below full confidence, whatever its source says about rules', async () => {
+    const guess: Transaction = {
+      ...baseTransactions[1],
+      id: 4,
+      description: 'MOVE TO SAVINGS',
+      type: 'transfer',
+      type_source: 'pair',
+      type_confidence: 0.99,
+      type_locked: 0,
+      transfer_group_id: 'g2',
+      transfer_counterpart_id: 10,
+      transfer_counterpart_account_name: 'Savings',
+    };
+    const certain: Transaction = { ...guess, id: 5, description: 'CARD PAYMENT', type_confidence: 1 };
+    renderReport([guess, certain]);
+
+    await waitFor(() => {
+      expect(screen.getByText('MOVE TO SAVINGS')).toBeInTheDocument();
+    });
+    expect(screen.getAllByTestId('indicator-transfer').map((chip) => chip.textContent)).toEqual(['Transfer?', 'Transfer']);
   });
 
   it('marks a row that has document details and opens them from the chip and from the row menu', async () => {

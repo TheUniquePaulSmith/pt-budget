@@ -79,7 +79,6 @@
     "columnOwner": "Inhaber",
     "columnCards": "Karten",
     "columnCurrency": "Währung",
-    "columnOpening": "Anfangssaldo",
     "columnActive": "Aktiv",
     "columnNetWorth": "Nettovermögen",
     "ownerJoint": "{{owner}} (gemeinsam)",
@@ -91,7 +90,27 @@
     "columnDataThrough": "Daten bis",
     "importedOn": "Importiert am {{date}}",
     "neverImported": "Nie importiert",
-    "dataThroughLine": "Daten bis {{date}}"
+    "dataThroughLine": "Daten bis {{date}}",
+    "columnBalance": "Saldo",
+    "balanceAsOf": "Stand {{date}}",
+    "balanceUnknown": "Unbekannt"
+  },
+  "balance": {
+    "title": "Aktueller Saldo",
+    "titleAsOf": "Saldo am {{date}}",
+    "owed": "{{amount}} offen",
+    "none": "Noch unbekannt: Anfangssaldo unten eintragen oder Transaktionen importieren.",
+    "basis": {
+      "statement": "Kontoauszugssaldo am {{date}}.",
+      "statementAndTransactions_one": "Kontoauszugssaldo am {{date}} plus {{count}} spätere Transaktion.",
+      "statementAndTransactions_other": "Kontoauszugssaldo am {{date}} plus {{count}} spätere Transaktionen.",
+      "startingBalance_one": "Anfangssaldo am {{date}} plus {{count}} Transaktion seitdem.",
+      "startingBalance_other": "Anfangssaldo am {{date}} plus {{count}} Transaktionen seitdem.",
+      "startingBalanceNoDate_one": "Anfangssaldo plus {{count}} Transaktion.",
+      "startingBalanceNoDate_other": "Anfangssaldo plus {{count}} Transaktionen.",
+      "noStartingBalance_one": "Kein Anfangssaldo eingetragen, daher nur die Summe von {{count}} Transaktion. Trage unten den Anfangssaldo ein, damit der Betrag stimmt.",
+      "noStartingBalance_other": "Kein Anfangssaldo eingetragen, daher nur die Summe von {{count}} Transaktionen. Trage unten den Anfangssaldo ein, damit der Betrag stimmt."
+    }
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",

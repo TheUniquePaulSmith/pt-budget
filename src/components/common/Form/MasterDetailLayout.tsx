@@ -27,8 +27,15 @@ export interface MasterDetailLayoutProps {
   asideWidth?: number;
   /** localStorage key remembering the dragged master width. */
   storageKey?: string;
-  /** Height of the whole layout on desktop; the panes scroll inside it. */
+  /** Height of the whole layout on desktop; the panes scroll inside it (`columns` only). */
   height?: string | number;
+  /**
+   * Desktop arrangement. `columns`: master, resizable divider, detail and
+   * aside side by side, each scrolling inside `height`. `stacked`: the master
+   * full width on top, the detail and aside side by side under it, and the
+   * page scrolls; for a wide master such as a many-column grid.
+   */
+  orientation?: 'columns' | 'stacked';
   'data-testid'?: string;
 }
 
@@ -61,6 +68,7 @@ export function MasterDetailLayout({
   asideWidth = 260,
   storageKey,
   height = '100%',
+  orientation = 'columns',
   'data-testid': testId,
 }: MasterDetailLayoutProps) {
   const { t } = useTranslation('shell');
@@ -167,6 +175,50 @@ export function MasterDetailLayout({
     );
   }
 
+  const detailOrEmpty = detail ?? (
+    <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', p: 3 }}>
+      {emptyDetail ?? (
+        <Typography variant="body2" color="text.secondary">
+          {t('masterDetail.emptyDetail')}
+        </Typography>
+      )}
+    </Box>
+  );
+
+  if (orientation === 'stacked') {
+    return (
+      <Box
+        data-testid={testId}
+        data-layout="desktop"
+        data-orientation="stacked"
+        sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%', minWidth: 0 }}
+      >
+        <Paper variant="outlined" data-testid="master-detail-master" sx={{ overflow: 'hidden', minWidth: 0 }}>
+          {master}
+        </Paper>
+        {/* The aside wraps under the detail when the two do not fit side by side. */}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1.5, minWidth: 0 }}>
+          <Paper
+            variant="outlined"
+            data-testid="master-detail-detail"
+            sx={{ flex: `3 1 ${minDetailWidth}px`, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 160 }}
+          >
+            {detailOrEmpty}
+          </Paper>
+          {aside && (
+            <Paper
+              variant="outlined"
+              data-testid="master-detail-aside"
+              sx={{ flex: `1 1 ${asideWidth}px`, maxWidth: { lg: asideWidth + 80 }, minWidth: 0 }}
+            >
+              {aside}
+            </Paper>
+          )}
+        </Box>
+      </Box>
+    );
+  }
+
   return (
     <Box
       ref={containerRef}
@@ -244,15 +296,7 @@ export function MasterDetailLayout({
           flexDirection: 'column',
         }}
       >
-        {detail ?? (
-          <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', p: 3 }}>
-            {emptyDetail ?? (
-              <Typography variant="body2" color="text.secondary">
-                {t('masterDetail.emptyDetail')}
-              </Typography>
-            )}
-          </Box>
-        )}
+        {detailOrEmpty}
       </Paper>
       {aside && asideFits && (
         <Paper

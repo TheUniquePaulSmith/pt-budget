@@ -13,7 +13,7 @@ import { Delete as DeleteIcon, RestartAlt as ResetIcon, Save as SaveIcon } from 
 import { useTranslation } from 'react-i18next';
 
 import { FormGrid, FormSection } from '@/components/common/Form';
-import type { Account, AccountCard, AccountFreshness, User } from '@/types/database';
+import type { Account, AccountBalance, AccountCard, AccountFreshness, User } from '@/types/database';
 import { AccountFormFields } from './AccountFormFields';
 import {
   buildAccountDraft,
@@ -24,6 +24,7 @@ import {
 } from './accountFormModel';
 import { accountTypeLabel, ownerDisplayName } from './accountDisplay';
 import AccountCardsTable, { type AccountCardsTableProps } from './AccountCardsTable';
+import AccountBalanceSummary from './AccountBalanceSummary';
 import AccountImportStatus from './AccountImportStatus';
 import AccountLabelPreview from './AccountLabelPreview';
 import { useSuggestedAccountName } from './useAccountLabels';
@@ -41,6 +42,8 @@ export interface AccountDetailFormProps {
   onRequestDeleteCard: AccountCardsTableProps['onRequestDeleteCard'];
   /** Schema v8: the account's last import, data-through date and newest transaction. */
   freshness?: AccountFreshness;
+  /** The account's current balance (`useAccountBalances`); undefined until it is read. */
+  balance?: AccountBalance;
 }
 
 function isSameState(a: AccountFormState, b: AccountFormState): boolean {
@@ -58,6 +61,7 @@ export default function AccountDetailForm({
   onUpdateCard,
   onRequestDeleteCard,
   freshness,
+  balance,
 }: AccountDetailFormProps) {
   const { t } = useTranslation(['accounts', 'common']);
   const initial = useMemo(() => createAccountFormState(account), [account]);
@@ -144,6 +148,8 @@ export default function AccountDetailForm({
           </Button>
         </Stack>
       </Box>
+
+      <AccountBalanceSummary account={account} balance={balance} />
 
       {error && (
         <Alert severity="error" onClose={() => setError(null)}>

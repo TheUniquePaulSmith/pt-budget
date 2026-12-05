@@ -79,7 +79,6 @@
     "columnOwner": "소유자",
     "columnCards": "카드",
     "columnCurrency": "통화",
-    "columnOpening": "기초 잔액",
     "columnActive": "활성",
     "columnNetWorth": "순자산",
     "ownerJoint": "{{owner}} (공동)",
@@ -91,7 +90,23 @@
     "columnDataThrough": "데이터 기준일",
     "importedOn": "{{date}}에 가져옴",
     "neverImported": "가져온 적 없음",
-    "dataThroughLine": "{{date}}까지의 데이터"
+    "dataThroughLine": "{{date}}까지의 데이터",
+    "columnBalance": "잔액",
+    "balanceAsOf": "{{date}} 기준",
+    "balanceUnknown": "알 수 없음"
+  },
+  "balance": {
+    "title": "현재 잔액",
+    "titleAsOf": "{{date}} 기준 잔액",
+    "owed": "{{amount}} 미결제",
+    "none": "아직 알 수 없습니다. 아래에서 기초 잔액을 설정하거나 거래를 가져오세요.",
+    "basis": {
+      "statement": "{{date}} 명세서 잔액입니다.",
+      "statementAndTransactions_other": "{{date}} 명세서 잔액에 이후 거래 {{count}}건을 더한 금액입니다.",
+      "startingBalance_other": "{{date}} 기초 잔액에 이후 거래 {{count}}건을 더한 금액입니다.",
+      "startingBalanceNoDate_other": "기초 잔액에 거래 {{count}}건을 더한 금액입니다.",
+      "noStartingBalance_other": "기초 잔액이 설정되지 않아 거래 {{count}}건의 합계일 뿐입니다. 정확한 금액을 보려면 아래에서 기초 잔액을 설정하세요."
+    }
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",

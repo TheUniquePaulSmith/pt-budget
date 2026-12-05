@@ -79,7 +79,6 @@
     "columnOwner": "Titulaire",
     "columnCards": "Cartes",
     "columnCurrency": "Devise",
-    "columnOpening": "Ouverture",
     "columnActive": "Actif",
     "columnNetWorth": "Patrimoine net",
     "ownerJoint": "{{owner}} (joint)",
@@ -91,7 +90,27 @@
     "columnDataThrough": "Données jusqu’au",
     "importedOn": "Importé le {{date}}",
     "neverImported": "Jamais importé",
-    "dataThroughLine": "Données jusqu’au {{date}}"
+    "dataThroughLine": "Données jusqu’au {{date}}",
+    "columnBalance": "Solde",
+    "balanceAsOf": "au {{date}}",
+    "balanceUnknown": "Inconnu"
+  },
+  "balance": {
+    "title": "Solde actuel",
+    "titleAsOf": "Solde au {{date}}",
+    "owed": "{{amount}} dû",
+    "none": "Pas encore connu : indiquez un solde d’ouverture ci-dessous ou importez des transactions.",
+    "basis": {
+      "statement": "Solde du relevé au {{date}}.",
+      "statementAndTransactions_one": "Solde du relevé au {{date}} plus {{count}} transaction ultérieure.",
+      "statementAndTransactions_other": "Solde du relevé au {{date}} plus {{count}} transactions ultérieures.",
+      "startingBalance_one": "Solde d’ouverture au {{date}} plus {{count}} transaction depuis.",
+      "startingBalance_other": "Solde d’ouverture au {{date}} plus {{count}} transactions depuis.",
+      "startingBalanceNoDate_one": "Solde d’ouverture plus {{count}} transaction.",
+      "startingBalanceNoDate_other": "Solde d’ouverture plus {{count}} transactions.",
+      "noStartingBalance_one": "Aucun solde d’ouverture n’est défini : ce n’est que la somme de {{count}} transaction. Indiquez le solde d’ouverture ci-dessous pour un montant exact.",
+      "noStartingBalance_other": "Aucun solde d’ouverture n’est défini : ce n’est que la somme de {{count}} transactions. Indiquez le solde d’ouverture ci-dessous pour un montant exact."
+    }
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",

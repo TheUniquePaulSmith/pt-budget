@@ -323,6 +323,37 @@ export const USER_QUERIES = {
 
 // Account Queries
 export const ACCOUNT_QUERIES = {
+  // Everything resolveAccountBalance needs per account: the starting balance,
+  // the newest statement balance and the transactions after each. A
+  // statement's date is the end of that day, so later rows are date > as_of;
+  // the starting balance is the start of its day, so rows count from date >=.
+  // Excluded rows are left in: "exclude from reports" does not undo the money.
+  GET_BALANCES: `
+    SELECT
+      a.id AS account_id,
+      a.type AS account_type,
+      a.opening_balance,
+      a.opening_balance_date,
+      s.as_of_date AS snapshot_date,
+      s.balance AS snapshot_balance,
+      (SELECT COALESCE(SUM(t.amount), 0) FROM transactions t
+        WHERE t.account_id = a.id AND (a.opening_balance_date IS NULL OR t.date >= a.opening_balance_date)) AS total_since_opening,
+      (SELECT COUNT(*) FROM transactions t
+        WHERE t.account_id = a.id AND (a.opening_balance_date IS NULL OR t.date >= a.opening_balance_date)) AS count_since_opening,
+      (SELECT COALESCE(SUM(t.amount), 0) FROM transactions t
+        WHERE t.account_id = a.id AND s.as_of_date IS NOT NULL AND t.date > s.as_of_date) AS total_after_snapshot,
+      (SELECT COUNT(*) FROM transactions t
+        WHERE t.account_id = a.id AND s.as_of_date IS NOT NULL AND t.date > s.as_of_date) AS count_after_snapshot,
+      (SELECT MAX(t.date) FROM transactions t WHERE t.account_id = a.id) AS latest_transaction_date
+    FROM accounts a
+    LEFT JOIN account_balance_snapshots s ON s.id = (
+      SELECT s2.id FROM account_balance_snapshots s2
+      WHERE s2.account_id = a.id
+      ORDER BY s2.as_of_date DESC, s2.id DESC
+      LIMIT 1
+    )
+    ORDER BY a.id
+  `,
   GET_ALL: `
     SELECT 
       a.*, 

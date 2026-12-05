@@ -1,9 +1,11 @@
 'use client';
 
 /**
- * Accounts page: a master/detail ledger. The grid (or list on phones) on the
- * left, the selected account's form with its Cards sub-grid on the right and
- * a People panel beside it. "Add Account" opens the unchanged dialog.
+ * Accounts page: a master/detail ledger. On desktop the accounts grid spans
+ * the page on top (it has too many columns for a side pane), with the selected
+ * account's balance, form and Cards sub-grid below it and the People panel
+ * beside them; on phones a list that opens the form full-screen. "Add Account"
+ * opens the unchanged dialog.
  */
 
 import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -12,8 +14,7 @@ import { Add as AddIcon } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 
 import { MasterDetailLayout } from '@/components/common/Form';
-import { APP_BAR_HEIGHT, STATUS_BAR_HEIGHT } from '@/components/common/Layout/sidebarPreference';
-import { useAccountFreshness, useAccountManagementSlice } from '@/contexts/useDatabaseSlices';
+import { useAccountBalances, useAccountFreshness, useAccountManagementSlice } from '@/contexts/useDatabaseSlices';
 import { logger } from '@/lib/logging';
 import type { Account, AccountCard, User } from '@/types/database';
 import { AccountFormDialog, type AccountFormValues } from './AccountFormDialog';
@@ -26,7 +27,8 @@ import type { AccountCardInput } from './accountFormModel';
 
 const log = logger.child({ component: 'AccountsPage' });
 
-const MASTER_WIDTH_STORAGE_KEY = 'budgetTracker_accountsMasterWidth';
+/** Up to this many accounts the grid shows every row; beyond it, it scrolls inside a capped height. */
+const GRID_ROWS_BEFORE_SCROLL = 15;
 
 type DeleteTarget =
   | { type: 'user'; item: User }
@@ -52,6 +54,7 @@ export default function AccountsPage() {
 
   const { t } = useTranslation(['accounts', 'common']);
   const freshness = useAccountFreshness();
+  const balances = useAccountBalances();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
@@ -240,11 +243,9 @@ export default function AccountsPage() {
       onUpdateCard={handleUpdateCard}
       onRequestDeleteCard={(card) => requestDelete('card', card)}
       freshness={freshness.get(selectedAccount.id)}
+      balance={balances.get(selectedAccount.id)}
     />
   ) : null;
-
-  // Page padding + toolbar row, subtracted from the viewport so the split fills the page.
-  const layoutHeight = `calc(100vh - ${APP_BAR_HEIGHT + STATUS_BAR_HEIGHT + 8 + 2 * 16 + 44}px)`;
 
   return (
     <Box sx={{ p: { xs: 1.5, md: 2 }, display: 'flex', flexDirection: 'column', gap: 1.5 }} data-testid="accounts-page">
@@ -274,9 +275,7 @@ export default function AccountsPage() {
 
       <MasterDetailLayout
         data-testid="accounts-master-detail"
-        height={layoutHeight}
-        storageKey={MASTER_WIDTH_STORAGE_KEY}
-        initialMasterWidth={520}
+        orientation="stacked"
         detailOpen={selectedAccountId != null}
         onCloseDetail={() => setSelectedAccountId(null)}
         detailTitle={selectedAccount?.name}
@@ -288,7 +287,9 @@ export default function AccountsPage() {
             selectedAccountId={selectedAccountId}
             onSelect={setSelectedAccountId}
             variant={isMobile ? 'list' : 'grid'}
+            height={accounts.length > GRID_ROWS_BEFORE_SCROLL ? 'min(60vh, 720px)' : 'auto'}
             freshness={freshness}
+            balances={balances}
           />
         }
         detail={detail}

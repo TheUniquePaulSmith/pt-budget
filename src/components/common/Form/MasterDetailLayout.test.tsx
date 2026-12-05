@@ -54,6 +54,29 @@ describe('MasterDetailLayout', () => {
     expect(window.localStorage.getItem('test_masterWidth')).toBe('376');
   });
 
+  it('stacks the master full width above the detail and aside on desktop, without a divider', () => {
+    installMatchMedia(false);
+    render(
+      <MasterDetailLayout
+        data-testid="layout"
+        orientation="stacked"
+        master={<div>master</div>}
+        detail={null}
+        emptyDetail={<span>pick one</span>}
+        aside={<div>aside</div>}
+        detailOpen={false}
+      />
+    );
+
+    const layout = screen.getByTestId('layout');
+    expect(layout).toHaveAttribute('data-layout', 'desktop');
+    expect(layout).toHaveAttribute('data-orientation', 'stacked');
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+    expect(screen.getByTestId('master-detail-master')).toHaveTextContent('master');
+    expect(screen.getByTestId('master-detail-detail')).toHaveTextContent('pick one');
+    expect(screen.getByTestId('master-detail-aside')).toHaveTextContent('aside');
+  });
+
   it('shows the empty state when there is no detail', () => {
     installMatchMedia(false);
     render(<MasterDetailLayout master={<div>master</div>} detail={null} emptyDetail={<span>pick one</span>} detailOpen={false} />);

@@ -9,7 +9,8 @@ import { useTranslation } from 'react-i18next';
 import { AppDataGrid } from '@/components/common/DataGrid/AppDataGrid';
 import { useFormatters } from '@/contexts/useFormatters';
 import { storedTimestampToDate } from '@/lib/formatting';
-import type { Account, AccountCard, AccountFreshness, User } from '@/types/database';
+import { OWED_ACCOUNT_TYPES } from '@/lib/accountBalances';
+import type { Account, AccountBalance, AccountCard, AccountFreshness, User } from '@/types/database';
 import {
   accountInstitutionDisplay,
   accountTypeLabel,
@@ -27,7 +28,9 @@ export interface AccountsGridRow {
   owner: string;
   ownership: Account['ownership'];
   cards: AccountCard[];
-  openingBalance: number;
+  /** The current balance (`useAccountBalances`); null when unknown or not read yet. */
+  balance: number | null;
+  balanceAsOf: string | null;
   currency: string;
   isActive: boolean;
   includeInNetWorth: boolean;
@@ -49,6 +52,8 @@ export interface AccountsGridProps {
   height?: number | string;
   /** Schema v8: each account's last import and data-through date (`useAccountFreshness`). */
   freshness?: ReadonlyMap<number, AccountFreshness>;
+  /** Each account's current balance (`useAccountBalances`). */
+  balances?: ReadonlyMap<number, AccountBalance>;
 }
 
 export function buildAccountsGridRows(
@@ -56,7 +61,8 @@ export function buildAccountsGridRows(
   users: User[],
   cardsByAccountId: Record<number, AccountCard[]>,
   t: AccountsT,
-  freshness?: ReadonlyMap<number, AccountFreshness>
+  freshness?: ReadonlyMap<number, AccountFreshness>,
+  balances?: ReadonlyMap<number, AccountBalance>
 ): AccountsGridRow[] {
   return accounts.map((account) => ({
     id: account.id,
@@ -67,7 +73,8 @@ export function buildAccountsGridRows(
     owner: ownerDisplayName(account, users, t),
     ownership: account.ownership,
     cards: cardsByAccountId[account.id] ?? [],
-    openingBalance: Number(account.opening_balance ?? 0),
+    balance: balances?.get(account.id)?.balance ?? null,
+    balanceAsOf: balances?.get(account.id)?.asOf ?? null,
     currency: account.currency ?? 'USD',
     isActive: (account.is_active ?? 1) === 1,
     includeInNetWorth: (account.include_in_net_worth ?? 1) === 1,
@@ -110,7 +117,7 @@ function buildColumns(
   t: AccountsT
 ): GridColDef<AccountsGridRow>[] {
   return [
-  { field: 'name', headerName: t('grid.columnAccount'), flex: 1.2, minWidth: 160 },
+  { field: 'name', headerName: t('grid.columnAccount'), flex: 1.2, minWidth: 150 },
   {
     field: 'typeLabel',
     headerName: t('grid.columnType'),
@@ -143,23 +150,41 @@ function buildColumns(
     sortable: false,
     filterable: false,
     flex: 1,
-    minWidth: 140,
+    minWidth: 120,
     renderCell: (params) => <CardChips cards={params.row.cards} />,
   },
   {
     field: 'currency',
     headerName: t('grid.columnCurrency'),
-    width: 100,
+    width: 84,
     renderCell: (params) => <Chip size="small" variant="outlined" label={params.row.currency} />,
   },
   {
-    field: 'openingBalance',
-    headerName: t('grid.columnOpening'),
+    field: 'balance',
+    headerName: t('grid.columnBalance'),
     type: 'number',
     align: 'right',
     headerAlign: 'right',
-    minWidth: 110,
-    valueFormatter: (value, row) => money(Number(value), row.currency),
+    minWidth: 120,
+    renderCell: (params) =>
+      params.row.balance == null ? (
+        <Typography variant="caption" color="text.secondary">
+          {t('grid.balanceUnknown')}
+        </Typography>
+      ) : (
+        // One line, so it fits compact rows; the date it is as of is the tooltip.
+        <Typography
+          variant="body2"
+          noWrap
+          component="span"
+          sx={{ fontVariantNumeric: 'tabular-nums' }}
+          color={OWED_ACCOUNT_TYPES.has(params.row.type) && params.row.balance < 0 ? 'error.main' : 'text.primary'}
+          title={params.row.balanceAsOf ? t('grid.balanceAsOf', { date: date(params.row.balanceAsOf) }) : undefined}
+          data-testid={`account-balance-${params.row.id}`}
+        >
+          {money(params.row.balance, params.row.currency)}
+        </Typography>
+      ),
   },
   {
     field: 'dataThrough',
@@ -188,7 +213,7 @@ function buildColumns(
     field: 'isActive',
     headerName: t('grid.columnActive'),
     type: 'boolean',
-    width: 90,
+    width: 76,
     renderCell: (params) =>
       params.row.isActive ? (
         <CheckCircleOutline fontSize="small" color="success" titleAccess={t('grid.activeTitle')} />
@@ -200,7 +225,7 @@ function buildColumns(
     field: 'includeInNetWorth',
     headerName: t('grid.columnNetWorth'),
     type: 'boolean',
-    width: 100,
+    width: 96,
     renderCell: (params) =>
       params.row.includeInNetWorth ? (
         <StarIcon fontSize="small" color="warning" titleAccess={t('grid.countedInNetWorth')} />
@@ -222,13 +247,14 @@ export default function AccountsGrid({
   variant = 'grid',
   height = '100%',
   freshness,
+  balances,
 }: AccountsGridProps) {
   const { t } = useTranslation(['accounts', 'common']);
   const { money, date } = useFormatters();
   const columns = useMemo(() => buildColumns(money, date, t), [date, money, t]);
   const rows = useMemo(
-    () => buildAccountsGridRows(accounts, users, cardsByAccountId, t, freshness),
-    [accounts, users, cardsByAccountId, t, freshness]
+    () => buildAccountsGridRows(accounts, users, cardsByAccountId, t, freshness, balances),
+    [accounts, users, cardsByAccountId, t, freshness, balances]
   );
 
   if (variant === 'list') {
@@ -255,6 +281,18 @@ export default function AccountsGrid({
                     {row.name}
                   </Typography>
                   {!row.isActive && <Chip size="small" label={t('common:status.closed')} />}
+                  {row.balance != null && (
+                    <Typography
+                      variant="subtitle2"
+                      noWrap
+                      component="span"
+                      sx={{ ml: 'auto', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}
+                      color={OWED_ACCOUNT_TYPES.has(row.type) && row.balance < 0 ? 'error.main' : 'text.primary'}
+                      data-testid={`account-balance-${row.id}`}
+                    >
+                      {money(row.balance, row.currency)}
+                    </Typography>
+                  )}
                 </Box>
               }
               secondary={
@@ -285,6 +323,8 @@ export default function AccountsGrid({
       rows={rows}
       columns={columns}
       height={height}
+      // `auto`: as tall as its rows, so the page scrolls instead of the grid.
+      autoHeight={height === 'auto'}
       emptyMessage={t('grid.empty')}
       hideFooter={rows.length <= 25}
       disableRowSelectionOnClick={false}

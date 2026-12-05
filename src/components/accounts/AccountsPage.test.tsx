@@ -137,6 +137,11 @@ vi.mock('@/contexts/useDatabaseSlices', () => ({
   // Schema v8 import status: one imported account, the rest never imported.
   useAccountFreshness: () =>
     new Map([[1, { accountId: 1, lastImportAt: '2026-11-20 10:00:00', dataThrough: '2026-11-20', throughSource: 'import_date', latestTransactionDate: '2026-11-18' }]]),
+  useAccountBalances: () =>
+    new Map([
+      [10, { accountId: 10, balance: 1234.5, asOf: '2026-11-18', source: 'transactions', transactionCount: 4, anchorDate: '2024-01-01', startingBalanceMissing: false }],
+      [11, { accountId: 11, balance: -250, asOf: '2026-11-18', source: 'transactions', transactionCount: 2, anchorDate: null, startingBalanceMissing: true }],
+    ]),
 }));
 
 // The frozen dialogs are written for Next's automatic JSX runtime (no React
@@ -194,6 +199,9 @@ describe('AccountsPage', () => {
     expect(screen.getByTestId('grid-row-10')).toHaveAttribute('data-selected', 'true');
     expect(screen.getByTestId('account-detail-title')).toHaveTextContent('Household Checking');
     expect(screen.getByTestId('accounts-summary')).toHaveTextContent('2 accounts • 2 people');
+    // The current balance and what it is based on.
+    expect(screen.getByTestId('account-balance-amount')).toHaveTextContent('$1,234.50');
+    expect(screen.getByTestId('account-balance-basis')).toHaveTextContent('plus 4 transactions since');
   });
 
   it('shows the People panel with the primary star and owned / cardholder counts', async () => {
@@ -214,6 +222,9 @@ describe('AccountsPage', () => {
     fireEvent.click(await screen.findByTestId('grid-row-11'));
     expect(screen.getByTestId('account-detail-title')).toHaveTextContent('Rewards Visa');
     expect(screen.getByTestId('grid-row-11')).toHaveAttribute('data-selected', 'true');
+    // A card's negative balance reads as owed, and an estimate without an opening balance says so.
+    expect(screen.getByTestId('account-balance-amount')).toHaveTextContent('$250.00 owed');
+    expect(screen.getByTestId('account-balance-basis')).toHaveTextContent('No opening balance is set');
 
     const saveButton = screen.getByTestId('account-save-button');
     expect(saveButton).toBeDisabled();

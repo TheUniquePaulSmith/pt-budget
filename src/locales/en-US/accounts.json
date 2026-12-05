@@ -79,7 +79,6 @@
     "columnOwner": "Owner",
     "columnCards": "Cards",
     "columnCurrency": "Currency",
-    "columnOpening": "Opening",
     "columnActive": "Active",
     "columnNetWorth": "Net worth",
     "ownerJoint": "{{owner}} (joint)",
@@ -91,7 +90,27 @@
     "columnDataThrough": "Data through",
     "importedOn": "Imported {{date}}",
     "neverImported": "Never imported",
-    "dataThroughLine": "Data through {{date}}"
+    "dataThroughLine": "Data through {{date}}",
+    "columnBalance": "Balance",
+    "balanceAsOf": "as of {{date}}",
+    "balanceUnknown": "Unknown"
+  },
+  "balance": {
+    "title": "Current balance",
+    "titleAsOf": "Balance as of {{date}}",
+    "owed": "{{amount}} owed",
+    "none": "Not known yet: set an opening balance below or import transactions.",
+    "basis": {
+      "statement": "Statement balance on {{date}}.",
+      "statementAndTransactions_one": "Statement balance on {{date}} plus {{count}} later transaction.",
+      "statementAndTransactions_other": "Statement balance on {{date}} plus {{count}} later transactions.",
+      "startingBalance_one": "Opening balance on {{date}} plus {{count}} transaction since.",
+      "startingBalance_other": "Opening balance on {{date}} plus {{count}} transactions since.",
+      "startingBalanceNoDate_one": "Opening balance plus {{count}} transaction.",
+      "startingBalanceNoDate_other": "Opening balance plus {{count}} transactions.",
+      "noStartingBalance_one": "No opening balance is set, so this is only the sum of {{count}} transaction. Set the opening balance below to make it exact.",
+      "noStartingBalance_other": "No opening balance is set, so this is only the sum of {{count}} transactions. Set the opening balance below to make it exact."
+    }
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",

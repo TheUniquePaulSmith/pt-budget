@@ -79,7 +79,6 @@
     "columnOwner": "Titular",
     "columnCards": "Cartões",
     "columnCurrency": "Moeda",
-    "columnOpening": "Saldo inicial",
     "columnActive": "Ativa",
     "columnNetWorth": "Patrimônio líquido",
     "ownerJoint": "{{owner}} (conjunta)",
@@ -91,7 +90,27 @@
     "columnDataThrough": "Dados até",
     "importedOn": "Importada em {{date}}",
     "neverImported": "Nunca importada",
-    "dataThroughLine": "Dados até {{date}}"
+    "dataThroughLine": "Dados até {{date}}",
+    "columnBalance": "Saldo",
+    "balanceAsOf": "em {{date}}",
+    "balanceUnknown": "Desconhecido"
+  },
+  "balance": {
+    "title": "Saldo atual",
+    "titleAsOf": "Saldo em {{date}}",
+    "owed": "{{amount}} devido",
+    "none": "Ainda não se sabe: defina um saldo inicial abaixo ou importe transações.",
+    "basis": {
+      "statement": "Saldo do extrato em {{date}}.",
+      "statementAndTransactions_one": "Saldo do extrato em {{date}} mais {{count}} transação posterior.",
+      "statementAndTransactions_other": "Saldo do extrato em {{date}} mais {{count}} transações posteriores.",
+      "startingBalance_one": "Saldo inicial em {{date}} mais {{count}} transação desde então.",
+      "startingBalance_other": "Saldo inicial em {{date}} mais {{count}} transações desde então.",
+      "startingBalanceNoDate_one": "Saldo inicial mais {{count}} transação.",
+      "startingBalanceNoDate_other": "Saldo inicial mais {{count}} transações.",
+      "noStartingBalance_one": "Nenhum saldo inicial definido, então isto é só a soma de {{count}} transação. Defina o saldo inicial abaixo para que fique exato.",
+      "noStartingBalance_other": "Nenhum saldo inicial definido, então isto é só a soma de {{count}} transações. Defina o saldo inicial abaixo para que fique exato."
+    }
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",

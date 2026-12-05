@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from 'react';
 
 import type { DatabaseService } from '../lib/databaseService';
-import type { Account, AccountCard, AccountEditableFields, User } from '../types/database';
+import type { Account, AccountBalance, AccountCard, AccountEditableFields, User } from '../types/database';
 
 export interface DatabaseAccountSlice {
   addAccountWithCard: (
@@ -17,6 +17,7 @@ export interface DatabaseAccountSlice {
     updates: AccountEditableFields
   ) => Promise<void>;
   getAccountCards: (accountId: number) => Promise<any[]>;
+  getAccountBalances: () => Promise<AccountBalance[]>;
   addAccountCard: (card: {
     account_id: number;
     last_four: string;
@@ -50,6 +51,7 @@ type AccountManagementService = Pick<
   | 'deleteAccount'
   | 'updateAccount'
   | 'getAccountCards'
+  | 'getAccountBalances'
   | 'addAccountCard'
   | 'deleteAccountCard'
   | 'updateAccountCard'
@@ -117,6 +119,10 @@ export function useDatabaseAccountManagementSlices({
     },
     [requireService]
   );
+
+  const getAccountBalances = useCallback(async (): Promise<AccountBalance[]> => {
+    return requireService().getAccountBalances();
+  }, [requireService]);
 
   const addAccountCard = useCallback(
     async (card: {
@@ -201,6 +207,7 @@ export function useDatabaseAccountManagementSlices({
       deleteAccount,
       updateAccount,
       getAccountCards,
+      getAccountBalances,
       addAccountCard,
       deleteAccountCard,
       updateAccountCard,
@@ -212,6 +219,7 @@ export function useDatabaseAccountManagementSlices({
       deleteAccount,
       updateAccount,
       getAccountCards,
+      getAccountBalances,
       addAccountCard,
       deleteAccountCard,
       updateAccountCard,

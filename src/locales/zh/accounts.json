@@ -79,7 +79,6 @@
     "columnOwner": "所有者",
     "columnCards": "卡",
     "columnCurrency": "货币",
-    "columnOpening": "期初",
     "columnActive": "活跃",
     "columnNetWorth": "净资产",
     "ownerJoint": "{{owner}}（联名）",
@@ -91,7 +90,23 @@
     "columnDataThrough": "数据截至",
     "importedOn": "导入于 {{date}}",
     "neverImported": "从未导入",
-    "dataThroughLine": "数据截至 {{date}}"
+    "dataThroughLine": "数据截至 {{date}}",
+    "columnBalance": "余额",
+    "balanceAsOf": "截至 {{date}}",
+    "balanceUnknown": "未知"
+  },
+  "balance": {
+    "title": "当前余额",
+    "titleAsOf": "截至 {{date}} 的余额",
+    "owed": "欠款 {{amount}}",
+    "none": "暂无法得知：请在下方设置期初余额或导入交易。",
+    "basis": {
+      "statement": "{{date}} 的对账单余额。",
+      "statementAndTransactions_other": "{{date}} 的对账单余额加上之后的 {{count}} 笔交易。",
+      "startingBalance_other": "{{date}} 的期初余额加上此后的 {{count}} 笔交易。",
+      "startingBalanceNoDate_other": "期初余额加上 {{count}} 笔交易。",
+      "noStartingBalance_other": "未设置期初余额，因此这只是 {{count}} 笔交易的合计。请在下方设置期初余额以获得准确金额。"
+    }
   },
   "page": {
     "summary": "{{accounts}} • {{people}}",

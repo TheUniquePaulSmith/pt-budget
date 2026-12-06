@@ -256,4 +256,58 @@ describe('AddTransaction in edit mode', () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('offers no category for a transfer and saves one without it', async () => {
+    const updateTransaction = vi.fn().mockResolvedValue(undefined);
+    const categories: Category[] = [
+      { id: 5, name: 'Shopping', type: 'expense', color: '#f44336', created_at: '', updated_at: '' } as Category,
+    ];
+
+    mockedUseTransactionComposerSlice.mockReturnValue({
+      addTransaction: vi.fn(),
+      updateTransaction,
+      addCategory: vi.fn(),
+      addCompany: vi.fn(),
+      getAccountCards: vi.fn().mockResolvedValue([]),
+      categories,
+      companies: [] as Company[],
+      accounts: defaultAccounts,
+      projects: defaultProjects,
+    } as never);
+
+    // A transfer that still carries a category from before it was retyped.
+    const transaction: Transaction = {
+      id: 32,
+      date: '2026-04-22',
+      amount: -500,
+      description: 'ONLINE TRANSFER TO SAVINGS',
+      account_id: 1,
+      card_id: null,
+      category_id: 5,
+      company_id: null,
+      project_id: null,
+      trip_id: null,
+      type: 'transfer',
+      created_at: '2026-04-22T00:00:00.000Z',
+      updated_at: '2026-04-22T00:00:00.000Z',
+    };
+
+    render(
+      <ThemeProvider theme={createTheme()}>
+        <AddTransaction open mode="edit" transaction={transaction} onClose={vi.fn()} onSuccess={vi.fn()} />
+      </ThemeProvider>
+    );
+    const user = userEvent.setup();
+
+    expect(screen.queryByLabelText(/category/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => {
+      expect(updateTransaction).toHaveBeenCalledTimes(1);
+    });
+    expect(updateTransaction).toHaveBeenCalledWith(
+      32,
+      expect.objectContaining({ type: 'transfer', category_id: null })
+    );
+  });
 });

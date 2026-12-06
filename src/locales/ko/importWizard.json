@@ -303,6 +303,7 @@
     "transfers_other": "내 계좌 간 이체 {{count}}건",
     "refunds_other": "환불 {{count}}건 발견",
     "ruleTyped_other": "{{count}}개 행을 규칙으로 분류",
+    "labelsCarried_other": "거래 {{count}}건에 같은 설명의 이전 거래에 지정한 카테고리나 가맹점을 적용했어요.",
     "viewTransactions": "거래 보기",
     "importAnother": "다른 파일 가져오기",
     "undo": "실행 취소",

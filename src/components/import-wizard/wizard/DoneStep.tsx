@@ -41,6 +41,11 @@ export default function DoneStep({ wizard, onOpenHistory }: DoneStepProps) {
         <Typography color="text.secondary" data-testid="import-done-total">
           {inserted > 0 ? t('done.total', { count: inserted }) : t('done.totalNone')}
         </Typography>
+        {state.labelsCarried > 0 && (
+          <Typography color="text.secondary" data-testid="import-done-labels" data-count={state.labelsCarried}>
+            {t('done.labelsCarried', { count: state.labelsCarried })}
+          </Typography>
+        )}
       </Box>
 
       {finished.map((statement, index) => (

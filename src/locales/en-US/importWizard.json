@@ -320,6 +320,8 @@
     "refunds_other": "{{count}} refunds detected",
     "ruleTyped_one": "{{count}} row typed by your rules",
     "ruleTyped_other": "{{count}} rows typed by your rules",
+    "labelsCarried_one": "{{count}} transaction took the category or company you gave earlier ones with the same description.",
+    "labelsCarried_other": "{{count}} transactions took the category or company you gave earlier ones with the same description.",
     "viewTransactions": "View transactions",
     "importAnother": "Import another",
     "undo": "Undo",

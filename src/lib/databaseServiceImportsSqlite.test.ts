@@ -686,6 +686,69 @@ describe.skipIf(!sqlite)('ImportsService on SQLite: how far each account is impo
   });
 });
 
+describe.skipIf(!sqlite)('ImportsService on SQLite: labels carried to new rows', () => {
+  const SALARY = 1;
+  const GROCERIES = 2;
+  const EMPLOYER = 1;
+  const labels = ({ all }: Harness, description: string) =>
+    all('SELECT category_id, company_id FROM transactions WHERE description = ?', description)[0];
+
+  function openLabelled() {
+    const harness = openDatabase({ foreignKeys: false });
+    const { db } = harness;
+    db.exec(`INSERT INTO categories (id, name, type) VALUES (${SALARY}, 'Salary', 'income'), (${GROCERIES}, 'Groceries', 'expense')`);
+    db.exec(`INSERT INTO companies (id, name) VALUES (${EMPLOYER}, 'Cedar Valley')`);
+    // Two paychecks the user filed, each with its own reference number.
+    for (const [date, reference] of [['2026-10-02', 'RBR261120646100'], ['2026-10-16', 'RBR261120646101']]) {
+      const id = storeRow(harness, { accountId: CHECKING, date, amount: 2500, description: `CEDAR VALLEY PAYROLL ${reference}`, type: 'income' });
+      db.prepare('UPDATE transactions SET category_id = ?, company_id = ? WHERE id = ?').all(SALARY, EMPLOYER, id);
+    }
+    return harness;
+  }
+
+  it('gives an imported paycheck the category and company of the earlier ones and leaves other rows alone', async () => {
+    const harness = openLabelled();
+    const { imports } = harness;
+    await imports.stageRows([
+      row(0, '2026-10-30', 2500, 'CEDAR VALLEY PAYROLL RBR261120646102'),
+      row(1, '2026-10-30', -52.4, 'FRESH MARKET #214'),
+    ]);
+    await imports.commitStaged(commitInput({ totalRows: 2 }));
+    expect(labels(harness, 'CEDAR VALLEY PAYROLL RBR261120646102')).toEqual({ category_id: null, company_id: null });
+
+    expect(await imports.carryLabelsForward()).toEqual({ scanned: 2, labelled: 1, categories: 1, companies: 1 });
+    expect(labels(harness, 'CEDAR VALLEY PAYROLL RBR261120646102')).toEqual({ category_id: SALARY, company_id: EMPLOYER });
+    expect(labels(harness, 'FRESH MARKET #214')).toEqual({ category_id: null, company_id: null });
+
+    // Nothing left to carry: the next run writes nothing.
+    expect(await imports.carryLabelsForward()).toEqual({ scanned: 1, labelled: 0, categories: 0, companies: 0 });
+  });
+
+  it('never replaces a label the row already has', async () => {
+    const harness = openLabelled();
+    const { imports, db } = harness;
+    const id = storeRow(harness, { accountId: CHECKING, date: '2026-10-30', amount: 2500, description: 'CEDAR VALLEY PAYROLL RBR261120646102', type: 'income' });
+    db.exec(`INSERT INTO categories (id, name, type) VALUES (3, 'Bonus', 'income')`);
+    db.prepare('UPDATE transactions SET category_id = 3 WHERE id = ?').all(id);
+
+    expect(await imports.carryLabelsForward()).toMatchObject({ labelled: 1, categories: 0, companies: 1 });
+    expect(labels(harness, 'CEDAR VALLEY PAYROLL RBR261120646102')).toEqual({ category_id: 3, company_id: EMPLOYER });
+  });
+
+  it('files a merchant with no labels yet under the category of the rule it matches', async () => {
+    const harness = openLabelled();
+    const { imports, db } = harness;
+    storeRow(harness, { accountId: CHECKING, date: '2026-10-30', amount: -52.4, description: 'FRESH MARKET #214', type: 'expense' });
+    db.exec(`
+      INSERT INTO merchant_rules (rule_key, source, pattern, match_type, priority, merchant_name, default_kind, default_category_id)
+      VALUES ('user:market', 'user', 'FRESH MARKET', 'prefix', 50, 'Fresh Market', 'purchase', ${GROCERIES})
+    `);
+    expect(await imports.carryLabelsForward()).toEqual({ scanned: 1, labelled: 1, categories: 1, companies: 0 });
+    // The company is the subscription scan's to name from the same rule.
+    expect(labels(harness, 'FRESH MARKET #214')).toEqual({ category_id: GROCERIES, company_id: null });
+  });
+});
+
 describe.skipIf(!sqlite)('ImportsService on SQLite: the closing balance of a statement (schema v12)', () => {
   const balances = (harness: Harness) =>
     harness.all('SELECT account_id, as_of_date, balance, note, source, import_batch_id FROM account_balance_snapshots ORDER BY account_id, as_of_date');

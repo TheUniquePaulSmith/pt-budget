@@ -73,6 +73,7 @@ function makeSlice() {
     commitStagedImport: vi.fn(async () => ({ batchId: 5, inserted: 3, duplicates: 0 })),
     undoImportBatch: vi.fn(),
     applyLoanRules: vi.fn(async () => ({})),
+    carryLabelsForward: vi.fn(async () => ({ scanned: 0, labelled: 0, categories: 0, companies: 0 })),
     runSubscriptionScan: vi.fn(async () => ({})),
   };
 }
@@ -249,9 +250,13 @@ describe('ImportWizard', () => {
     expect(slice.recordImportProfileUse).toHaveBeenCalledWith(7, 1);
     // A file that names no account has nothing to remember it by.
     expect(slice.addAccountIdentifier).not.toHaveBeenCalled();
-    // Loan rules claim their payments before the subscription scan sees them.
+    // Loan rules claim their payments before the subscription scan sees them,
+    // and the user's own labels reach the new rows before it names companies.
     await waitFor(() => expect(slice.runSubscriptionScan).toHaveBeenCalledTimes(1));
-    expect(slice.applyLoanRules.mock.invocationCallOrder[0]).toBeLessThan(slice.runSubscriptionScan.mock.invocationCallOrder[0]);
+    expect(slice.applyLoanRules.mock.invocationCallOrder[0]).toBeLessThan(slice.carryLabelsForward.mock.invocationCallOrder[0]);
+    expect(slice.carryLabelsForward.mock.invocationCallOrder[0]).toBeLessThan(slice.runSubscriptionScan.mock.invocationCallOrder[0]);
+    // Nothing was carried here, so Done does not mention it.
+    expect(screen.queryByTestId('import-done-labels')).toBeNull();
 
     click('import-view-transactions');
     expect(props.onViewTransactions).toHaveBeenCalledTimes(1);
@@ -627,14 +632,20 @@ describe('ImportWizard', () => {
     expect(slice.resolveImportAccounts).toHaveBeenLastCalledWith([''], { profileAccountId: 1 });
 
     await waitFor(() => expect(screen.getByTestId('import-run')).toBeEnabled());
+    slice.carryLabelsForward.mockResolvedValueOnce({ scanned: 6, labelled: 2, categories: 2, companies: 1 });
     click('import-run');
     const done = await screen.findByTestId('import-done');
     expect(done).toHaveAttribute('data-inserted', '6');
+    // What the import filed by itself is said once, for the whole run.
+    expect(screen.getByTestId('import-done-labels')).toHaveTextContent(
+      '2 transactions took the category or company you gave earlier ones with the same description.'
+    );
     expect(screen.getByTestId('import-result-0')).toHaveAttribute('data-outcome', 'imported');
     expect(screen.getByTestId('import-result-1')).toHaveAttribute('data-outcome', 'imported');
     expect(slice.commitStagedImport).toHaveBeenCalledTimes(2);
     // One batch per file; the scans run once, after the last.
     expect(slice.applyLoanRules).toHaveBeenCalledTimes(1);
+    expect(slice.carryLabelsForward).toHaveBeenCalledTimes(1);
     expect(slice.runSubscriptionScan).toHaveBeenCalledTimes(1);
   });
 

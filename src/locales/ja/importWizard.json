@@ -303,6 +303,7 @@
     "transfers_other": "口座間の振替 {{count}} 件",
     "refunds_other": "返金を {{count}} 件検出",
     "ruleTyped_other": "{{count}} 行をルールで分類",
+    "labelsCarried_other": "{{count}} 件の取引に、同じ摘要の以前の取引に設定したカテゴリまたは取引先を引き継ぎました。",
     "viewTransactions": "取引を表示",
     "importAnother": "別のファイルをインポート",
     "undo": "元に戻す",

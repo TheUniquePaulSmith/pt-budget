@@ -22,7 +22,9 @@ import {
  * The Import Wizard: reading a file is pure (src/lib/statementImport); this
  * is everything the wizard needs from the database to place, stage and commit
  * it. After the last file is committed the wizard runs `applyLoanRules` (loan
- * rules claim their payments first) and then `runSubscriptionScan`.
+ * rules claim their payments first), `carryLabelsForward` (the user's own
+ * category and company on new rows of a known description) and then
+ * `runSubscriptionScan`.
  */
 export function useImportWizardSlice() {
   const collections = useDatabaseCollections();
@@ -60,6 +62,7 @@ export function useImportWizardSlice() {
     recordStatementBalances: imports.recordStatementBalances,
     undoImportBatch: imports.undoImportBatch,
     applyLoanRules: loans.applyLoanRules,
+    carryLabelsForward: imports.carryLabelsForward,
     runSubscriptionScan: subscriptions.runSubscriptionScan,
   };
 }

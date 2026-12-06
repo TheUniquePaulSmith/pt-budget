@@ -320,6 +320,8 @@
     "refunds_other": "{{count}} rimborsi rilevati",
     "ruleTyped_one": "{{count}} riga classificata dalle tue regole",
     "ruleTyped_other": "{{count}} righe classificate dalle tue regole",
+    "labelsCarried_one": "{{count}} transazione ha preso la categoria o l'esercente che hai dato a quelle precedenti con la stessa descrizione.",
+    "labelsCarried_other": "{{count}} transazioni hanno preso la categoria o l'esercente che hai dato a quelle precedenti con la stessa descrizione.",
     "viewTransactions": "Vedi le transazioni",
     "importAnother": "Importa un altro file",
     "undo": "Annulla",

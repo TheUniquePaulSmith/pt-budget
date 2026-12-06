@@ -320,6 +320,8 @@
     "refunds_other": "{{count}} reembolsos detectados",
     "ruleTyped_one": "{{count}} fila clasificada por sus reglas",
     "ruleTyped_other": "{{count}} filas clasificadas por sus reglas",
+    "labelsCarried_one": "{{count}} transacción tomó la categoría o el comercio que usted dio a otras anteriores con la misma descripción.",
+    "labelsCarried_other": "{{count}} transacciones tomaron la categoría o el comercio que usted dio a otras anteriores con la misma descripción.",
     "viewTransactions": "Ver transacciones",
     "importAnother": "Importar otro",
     "undo": "Deshacer",

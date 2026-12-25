@@ -39,7 +39,8 @@
     "overdue_other": "{{count}} days overdue",
     "noDate": "No date",
     "snoozedUntil": "Snoozed until {{date}}",
-    "notConfirmed": "Not confirmed"
+    "notConfirmed": "Not confirmed",
+    "possiblyStopped": "Possibly stopped"
   },
   "dueLabel": {
     "today": "due today",
@@ -56,7 +57,9 @@
       "bodyWithAmount": "Payment ({{amount}}) expected {{date}}. Mark the series as autopay to stop these alerts.",
       "unconfirmedTitle": "{{name}} was due {{date}}, not confirmed yet",
       "unconfirmedBody": "{{account}} is imported through {{through}}. Import a newer statement to see whether it was paid.",
-      "unconfirmedBodyNoAccount": "The account is imported through {{through}}. Import a newer statement to see whether it was paid."
+      "unconfirmedBodyNoAccount": "The account is imported through {{through}}. Import a newer statement to see whether it was paid.",
+      "stoppedTitle": "{{name}}: has it stopped?",
+      "stoppedBody": "No charge since {{date}}, although several were expected. Mark it as stopped, or keep it if it is still active."
     },
     "loanPromo": {
       "chargedTitle": "{{name}}: deferred interest charged",
@@ -118,6 +121,11 @@
     "snoozeAria": "Snooze {{title}}",
     "dismiss": "Dismiss",
     "dismissAria": "Dismiss {{title}}",
+    "stopped": "It stopped",
+    "stoppedAria": "Mark {{title}} as stopped",
+    "stillActive": "Still active",
+    "stillActiveAria": "Keep {{title}} as active",
+    "stoppedFailed": "Could not mark the charge as stopped",
     "snoozeDay": "Snooze 1 day",
     "snoozeWeek": "Snooze 1 week",
     "pickDate": "Pick a date…",

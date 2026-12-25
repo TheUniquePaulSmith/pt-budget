@@ -39,7 +39,8 @@
     "overdue_other": "{{count}} Tage überfällig",
     "noDate": "Kein Datum",
     "snoozedUntil": "Zurückgestellt bis {{date}}",
-    "notConfirmed": "Nicht bestätigt"
+    "notConfirmed": "Nicht bestätigt",
+    "possiblyStopped": "Möglicherweise beendet"
   },
   "dueLabel": {
     "today": "heute fällig",
@@ -56,7 +57,9 @@
       "bodyWithAmount": "Zahlung ({{amount}}) erwartet am {{date}}. Markieren Sie die Serie als Lastschrift, um diese Hinweise zu beenden.",
       "unconfirmedTitle": "{{name}} war am {{date}} fällig, noch nicht bestätigt",
       "unconfirmedBody": "{{account}} ist bis {{through}} importiert. Importieren Sie einen neueren Kontoauszug, um zu sehen, ob bezahlt wurde.",
-      "unconfirmedBodyNoAccount": "Das Konto ist bis {{through}} importiert. Importieren Sie einen neueren Kontoauszug, um zu sehen, ob bezahlt wurde."
+      "unconfirmedBodyNoAccount": "Das Konto ist bis {{through}} importiert. Importieren Sie einen neueren Kontoauszug, um zu sehen, ob bezahlt wurde.",
+      "stoppedTitle": "{{name}}: beendet?",
+      "stoppedBody": "Keine Abbuchung seit {{date}}, obwohl mehrere erwartet wurden. Als beendet markieren oder behalten, wenn sie noch aktiv ist."
     },
     "loanPromo": {
       "chargedTitle": "{{name}}: aufgeschobene Zinsen berechnet",
@@ -118,6 +121,11 @@
     "snoozeAria": "{{title}} zurückstellen",
     "dismiss": "Verwerfen",
     "dismissAria": "{{title}} verwerfen",
+    "stopped": "Ist beendet",
+    "stoppedAria": "{{title}} als beendet markieren",
+    "stillActive": "Noch aktiv",
+    "stillActiveAria": "{{title}} als aktiv behalten",
+    "stoppedFailed": "Die Abbuchung konnte nicht als beendet markiert werden",
     "snoozeDay": "1 Tag zurückstellen",
     "snoozeWeek": "1 Woche zurückstellen",
     "pickDate": "Datum wählen…",

@@ -28,6 +28,7 @@ import { useIssueTexts } from './issueText';
 import { rawAmountCell, rawDateCell } from './layoutExamples';
 import type { ImportWizardController } from './useImportWizard';
 import { listedRowsOf, type StatementSession } from './wizardModel';
+import { AmountField } from '@/components/common/Form';
 
 const ROWS_SHOWN = 5;
 
@@ -178,6 +179,7 @@ function IssueRow({ row, statement, currency, dispatch }: IssueRowProps) {
       {editing && (
         <RowEditor
           row={row}
+          currency={currency}
           onCancel={() => setEditing(false)}
           onSave={(patch) => {
             if (Object.keys(patch).length > 0) dispatch({ type: 'rowFixed', index: row.index, patch });
@@ -191,12 +193,13 @@ function IssueRow({ row, statement, currency, dispatch }: IssueRowProps) {
 
 interface RowEditorProps {
   row: NormalizedRow;
+  currency: string | null;
   onSave: (patch: Pick<RowOverride, 'date' | 'amount' | 'description'>) => void;
   onCancel: () => void;
 }
 
 /** Date, description and amount of one row, as the user wants them imported. */
-function RowEditor({ row, onSave, onCancel }: RowEditorProps) {
+function RowEditor({ row, currency, onSave, onCancel }: RowEditorProps) {
   const { t } = useTranslation(['importWizard', 'common']);
   const [dateValue, setDateValue] = useState(row.date ?? '');
   const [description, setDescription] = useState(row.description);
@@ -235,13 +238,13 @@ function RowEditor({ row, onSave, onCancel }: RowEditorProps) {
         onChange={(event) => setDescription(event.target.value)}
         slotProps={{ htmlInput: { 'data-testid': 'import-row-description' } }}
       />
-      <TextField
+      <AmountField
         size="small"
-        type="number"
         label={t('common:fields.amount')}
         value={amount}
-        onChange={(event) => setAmount(event.target.value)}
-        slotProps={{ htmlInput: { step: 0.01, min: 0, 'data-testid': 'import-row-amount' } }}
+        onValueChange={setAmount}
+        currency={currency}
+        slotProps={{ htmlInput: { 'data-testid': 'import-row-amount' } }}
       />
       <ToggleButtonGroup
         size="small"

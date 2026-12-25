@@ -39,7 +39,8 @@
     "overdue_other": "Vencida hace {{count}} días",
     "noDate": "Sin fecha",
     "snoozedUntil": "Pospuesta hasta el {{date}}",
-    "notConfirmed": "Sin confirmar"
+    "notConfirmed": "Sin confirmar",
+    "possiblyStopped": "Posiblemente terminado"
   },
   "dueLabel": {
     "today": "vence hoy",
@@ -56,7 +57,9 @@
       "bodyWithAmount": "Pago ({{amount}}) previsto el {{date}}. Marque la serie como pago automático para dejar de recibir estas alertas.",
       "unconfirmedTitle": "{{name}} vencía el {{date}}, aún sin confirmar",
       "unconfirmedBody": "{{account}} está importada hasta el {{through}}. Importe un extracto más reciente para ver si se pagó.",
-      "unconfirmedBodyNoAccount": "La cuenta está importada hasta el {{through}}. Importe un extracto más reciente para ver si se pagó."
+      "unconfirmedBodyNoAccount": "La cuenta está importada hasta el {{through}}. Importe un extracto más reciente para ver si se pagó.",
+      "stoppedTitle": "{{name}}: ¿ha terminado?",
+      "stoppedBody": "Sin cargos desde el {{date}}, aunque se esperaban varios. Márcalo como terminado o mantenlo si sigue activo."
     },
     "loanPromo": {
       "chargedTitle": "{{name}}: intereses diferidos cobrados",
@@ -118,6 +121,11 @@
     "snoozeAria": "Posponer {{title}}",
     "dismiss": "Descartar",
     "dismissAria": "Descartar {{title}}",
+    "stopped": "Ha terminado",
+    "stoppedAria": "Marcar {{title}} como terminado",
+    "stillActive": "Sigue activo",
+    "stillActiveAria": "Mantener {{title}} como activo",
+    "stoppedFailed": "No se pudo marcar el cargo como terminado",
     "snoozeDay": "Posponer 1 día",
     "snoozeWeek": "Posponer 1 semana",
     "pickDate": "Elegir una fecha…",

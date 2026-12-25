@@ -16,7 +16,8 @@
     "daysElapsed_one": "{{count}} giorno trascorso",
     "daysElapsed_other": "{{count}} giorni trascorsi",
     "topExpenseCategory": "Categoria di spesa principale",
-    "noSpendingData": "Nessun dato di spesa"
+    "noSpendingData": "Nessun dato di spesa",
+    "allUncategorized": "Tutto senza categoria"
   },
   "budgetStatusCard": {
     "title": "Budget del mese corrente",
@@ -43,6 +44,9 @@
   },
   "charts": {
     "tabsLabel": "Sezioni dei grafici della dashboard",
+    "hideUncategorized": "Nascondi senza categoria",
+    "uncategorizedHidden": "Le spese senza categoria sono nascoste qui: {{amount}} ({{percent}} delle spese). I totali le includono ancora.",
+    "allUncategorized": "Tutte le spese di questo periodo sono senza categoria",
     "tabs": {
       "spendingBreakdown": "Ripartizione delle spese",
       "budgetHealth": "Stato del budget",

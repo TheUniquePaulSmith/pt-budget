@@ -37,7 +37,8 @@
     "overdue_other": "已逾期{{count}}天",
     "noDate": "无日期",
     "snoozedUntil": "延后至{{date}}",
-    "notConfirmed": "未确认"
+    "notConfirmed": "未确认",
+    "possiblyStopped": "可能已停止"
   },
   "dueLabel": {
     "today": "今天到期",
@@ -52,7 +53,9 @@
       "bodyWithAmount": "预计{{date}}付款（{{amount}}）。将该系列标记为自动扣款可停止此类警报。",
       "unconfirmedTitle": "{{name}} 应于 {{date}} 付款，尚未确认",
       "unconfirmedBody": "{{account}} 已导入至 {{through}}。请导入更新的对账单，查看是否已付款。",
-      "unconfirmedBodyNoAccount": "该账户已导入至 {{through}}。请导入更新的对账单，查看是否已付款。"
+      "unconfirmedBodyNoAccount": "该账户已导入至 {{through}}。请导入更新的对账单，查看是否已付款。",
+      "stoppedTitle": "{{name}}：是否已停止？",
+      "stoppedBody": "自 {{date}} 起没有扣款，但本应有多笔。请标记为已停止；如仍在使用，请保留。"
     },
     "loanPromo": {
       "chargedTitle": "{{name}}：已收取递延利息",
@@ -114,6 +117,11 @@
     "snoozeAria": "稍后提醒{{title}}",
     "dismiss": "忽略",
     "dismissAria": "忽略{{title}}",
+    "stopped": "已停止",
+    "stoppedAria": "将{{title}}标记为已停止",
+    "stillActive": "仍在使用",
+    "stillActiveAria": "将{{title}}保留为有效",
+    "stoppedFailed": "无法将该扣款标记为已停止",
     "snoozeDay": "延后 1 天",
     "snoozeWeek": "延后 1 周",
     "pickDate": "选择日期…",

@@ -14,7 +14,8 @@
     "avgDailySpend": "日均支出",
     "daysElapsed_other": "已过{{count}}天",
     "topExpenseCategory": "最高支出分类",
-    "noSpendingData": "暂无支出数据"
+    "noSpendingData": "暂无支出数据",
+    "allUncategorized": "全部未分类"
   },
   "budgetStatusCard": {
     "title": "本月预算",
@@ -41,6 +42,9 @@
   },
   "charts": {
     "tabsLabel": "仪表盘图表分区",
+    "hideUncategorized": "隐藏未分类",
+    "uncategorizedHidden": "此处已隐藏未分类支出：{{amount}}（占支出的 {{percent}}）。总计仍包含该金额。",
+    "allUncategorized": "此期间的所有支出均未分类",
     "tabs": {
       "spendingBreakdown": "支出构成",
       "budgetHealth": "预算健康度",

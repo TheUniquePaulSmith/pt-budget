@@ -16,7 +16,8 @@
     "daysElapsed_one": "{{count}} jour écoulé",
     "daysElapsed_other": "{{count}} jours écoulés",
     "topExpenseCategory": "Principale catégorie de dépenses",
-    "noSpendingData": "Aucune donnée de dépenses"
+    "noSpendingData": "Aucune donnée de dépenses",
+    "allUncategorized": "Tout est sans catégorie"
   },
   "budgetStatusCard": {
     "title": "Budget du mois en cours",
@@ -43,6 +44,9 @@
   },
   "charts": {
     "tabsLabel": "Sections graphiques du tableau de bord",
+    "hideUncategorized": "Masquer sans catégorie",
+    "uncategorizedHidden": "Les dépenses sans catégorie sont masquées ici : {{amount}} ({{percent}} des dépenses). Les totaux les incluent toujours.",
+    "allUncategorized": "Toutes les dépenses de cette période sont sans catégorie",
     "tabs": {
       "spendingBreakdown": "Répartition des dépenses",
       "budgetHealth": "Santé du budget",

@@ -27,6 +27,7 @@ import CurrencySelect from '@/components/common/CurrencySelect';
 import type { AccountOwnership, AccountType, User } from '@/types/database';
 import { ACCOUNT_TYPE_OPTIONS, type AccountCardFormState, type AccountFormState } from './accountFormModel';
 import { useSuggestedAccountName } from './useAccountLabels';
+import { AmountField } from '@/components/common/Form';
 
 export interface AccountFormFieldsProps {
   state: AccountFormState;
@@ -107,15 +108,15 @@ export function AccountFormFields({ state, onChange, autoFocus = false, size = '
         </Select>
       </FormControl>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-        <TextField
+        <AmountField
           margin={margin}
           size={fieldSize}
           label={t('formFields.openingBalanceLabel')}
-          type="number"
           fullWidth
           value={state.openingBalance}
-          onChange={(e) => update({ openingBalance: e.target.value })}
-          inputProps={{ step: 0.01 }}
+          onValueChange={(openingBalance) => update({ openingBalance })}
+          currency={state.currency}
+          allowNegative
           helperText={t('formFields.openingBalanceHelp')}
         />
         <TextField
@@ -130,15 +131,14 @@ export function AccountFormFields({ state, onChange, autoFocus = false, size = '
         />
       </Stack>
       {state.type === 'credit' && (
-        <TextField
+        <AmountField
           margin={margin}
           size={fieldSize}
           label={t('formFields.creditLimitLabel')}
-          type="number"
           fullWidth
           value={state.creditLimit}
-          onChange={(e) => update({ creditLimit: e.target.value })}
-          inputProps={{ step: 1, min: 0 }}
+          onValueChange={(creditLimit) => update({ creditLimit })}
+          currency={state.currency}
           helperText={t('formFields.creditLimitHelp')}
         />
       )}

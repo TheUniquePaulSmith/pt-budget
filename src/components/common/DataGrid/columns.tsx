@@ -10,7 +10,12 @@ import type { GridColDef, GridValidRowModel } from '@mui/x-data-grid';
 import AccountLabel from '@/components/accounts/AccountLabel';
 import type { AccountLabels } from '@/lib/accountLabels';
 import type { Transaction } from '@/types/database';
-import { describeTypeDecision, needsTypeReview } from '@/components/transactions/typeSourcePresentation';
+import {
+  describeTypeDecision,
+  needsTypeReview,
+  presentAwaitingTransfer,
+  type AwaitingTransferText,
+} from '@/components/transactions/typeSourcePresentation';
 
 /** Formats an amount in a currency; callers pass `useFormatters().money`. */
 export type MoneyFormatter = (amount: number | null | undefined, currency?: string | null) => string;
@@ -200,6 +205,8 @@ export interface IndicatorLabels {
 export interface IndicatorActions {
   /** Makes the document-details chip a button that opens the row's details. */
   onDetailsClick?: (row: Transaction) => void;
+  /** Where each pending transfer's other side is expected (`useAwaitingTransfers`), for its tooltip. */
+  awaitingTransfers?: ReadonlyMap<number, AwaitingTransferText>;
 }
 
 export function indicatorsColumn(
@@ -270,9 +277,10 @@ export function indicatorsColumn(
         );
       }
       if (params.row.type === 'transfer') {
+        const awaiting = presentAwaitingTransfer(params.row, actions.awaitingTransfers?.get(params.row.id));
         chips.push(
-          <Tooltip key="transfer" title={describeTypeDecision(params.row)}>
-            <Chip size="small" color="info" variant="outlined" icon={<SwapHoriz />} label={unconfirmed ? text.transferUnconfirmed : text.transfer} sx={autoChipSx} data-testid="indicator-transfer" />
+          <Tooltip key="transfer" title={awaiting?.tooltip ?? describeTypeDecision(params.row)}>
+            <Chip size="small" color="info" variant="outlined" icon={<SwapHoriz />} label={awaiting?.label ?? (unconfirmed ? text.transferUnconfirmed : text.transfer)} sx={autoChipSx} data-testid="indicator-transfer" />
           </Tooltip>
         );
       }

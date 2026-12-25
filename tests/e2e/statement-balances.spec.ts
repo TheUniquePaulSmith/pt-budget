@@ -170,7 +170,7 @@ test('an import captures the closing balance of its statement, and undoing the i
       await nextWizardStep(page, 'summary');
     }
     const closing = page.getByTestId('import-summary-closing');
-    await expect(closing.getByTestId('import-summary-closing-balance')).toHaveValue('4231.25');
+    await expect(closing.getByTestId('import-summary-closing-balance')).toHaveValue('4,231.25');
     await expect(closing).toContainText('From the file');
     // The fixture's 2030 closing date has not come: it counts as today.
     await expect(closing.getByTestId('import-summary-closing-date')).toHaveValue(isoDay(new Date()));

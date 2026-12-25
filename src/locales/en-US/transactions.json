@@ -84,6 +84,8 @@
     "scanSummaryReverted": "Checked {{scanned}} transactions: {{transfers}}, {{refunds}}, {{rulesApplied}} typed by rules, {{reverted}} reverted to the amount sign.",
     "scanTransfers_one": "{{count}} transfer paired",
     "scanTransfers_other": "{{count}} transfers paired",
+    "scanAwaiting_one": "{{count}} pending transfer.",
+    "scanAwaiting_other": "{{count}} pending transfers.",
     "scanRefunds_one": "{{count}} refund detected",
     "scanRefunds_other": "{{count}} refunds detected",
     "scanNothingNew": "Checked {{scanned}} transactions: nothing new to classify. Already in place: {{transfers}}, {{rules}}.",
@@ -110,6 +112,7 @@
       "refundUnconfirmed": "Refund?",
       "transfer": "Transfer",
       "transferUnconfirmed": "Transfer?",
+      "transferPending": "Pending transfer",
       "budget": "Budget",
       "trip": "Trip",
       "project": "Project",
@@ -341,6 +344,11 @@
     "confidence": "{{percent}}% confidence",
     "otherLeg": "other leg: {{account}}",
     "reviewHint": "confirm or change it from the row menu",
+    "awaiting": {
+      "waiting": "The other side is expected in {{account}}, imported through {{date}} so far. It is linked when you import that account; confirm or change it from the row menu",
+      "unmatched": "{{account}} is imported through {{date}} and has no matching row. Confirm the transfer or change the type from the row menu",
+      "general": "looks like earlier transfers whose other side was found"
+    },
     "source": {
       "sign": "from the amount sign",
       "rule": "by one of your type rules",

@@ -171,6 +171,10 @@
       "title": "Filas que ya importó",
       "detail": "Estas transacciones ya están en la cuenta por una importación anterior, así que no se añaden de nuevo."
     },
+    "likelyImported": {
+      "title": "Filas que esta cuenta probablemente ya tiene",
+      "detail": "La fecha y el importe son los mismos que en una importación anterior y el texto dice lo mismo, solo que escrito de otra forma, así que estas filas quedan excluidas salvo que las conserve."
+    },
     "accountRecognised": {
       "title": "Cuenta reconocida",
       "detail": "El número de cuenta completo del archivo coincide con esta cuenta."
@@ -203,6 +207,10 @@
       "title": "No sabemos a qué cuenta corresponde este archivo",
       "detail": "Nada en el archivo coincide con una de sus cuentas. Elija una cuenta o añada una nueva.",
       "summary": "Nada en el archivo coincidía con una cuenta"
+    },
+    "rowsInOtherAccount": {
+      "title": "Otra cuenta ya tiene estas filas",
+      "detail": "La mayoría de las filas ya están en otra cuenta. Puede que este archivo, o el anterior, se haya importado en la cuenta equivocada."
     },
     "gapSinceLastImport": {
       "title_one": "{{count}} día sin cubrir",

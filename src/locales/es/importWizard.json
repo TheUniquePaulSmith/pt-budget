@@ -222,6 +222,17 @@
       "group": "{{copies}} filas idénticas: {{date}} · {{description}} · {{amount}}",
       "copy": "Importar la línea {{line}}"
     },
+    "likely": {
+      "title": "Probablemente ya importadas",
+      "help": "Estas filas tienen la misma fecha y el mismo importe que una transacción que esta cuenta ya tiene, y dicen lo mismo con otras palabras: un banco escribe una transacción de forma distinta en cada tipo de descarga. Quedan excluidas salvo que las marque.",
+      "storedAs": "Ya importada como «{{description}}»",
+      "keep": "Importarla de todos modos",
+      "keepAll": "Importar las {{total}} de todos modos"
+    },
+    "otherAccount": {
+      "text": "{{matched}} de las {{total}} filas de estas fechas ya están en {{account}}. Compruebe que este archivo pertenece a la cuenta que eligió y que la importación anterior fue a la cuenta correcta.",
+      "change": "Cambiar cuenta"
+    },
     "transfers": {
       "title": "Transferencias entre sus cuentas",
       "help": "Un par marcado se importa como transferencia, así que no cuenta como ingreso ni como gasto. Desmarque un par para importar ambas filas tal cual.",
@@ -232,6 +243,8 @@
       "possible": "Posible · {{percent}}",
       "refunds_one": "{{count}} reembolso detectado.",
       "refunds_other": "{{count}} reembolsos detectados.",
+      "awaiting_one": "{{count}} fila parece una transferencia cuyo otro extremo aún no está importado. Se importa como transferencia pendiente, así que no cuenta ni como ingreso ni como gasto, y se vincula cuando importe la otra cuenta.",
+      "awaiting_other": "{{count}} filas parecen transferencias cuyo otro extremo aún no está importado. Se importan como transferencias pendientes, así que no cuentan ni como ingreso ni como gasto, y se vinculan cuando importe la otra cuenta.",
       "ruleTyped_one": "{{count}} fila clasificada por sus reglas.",
       "ruleTyped_other": "{{count}} filas clasificadas por sus reglas."
     },
@@ -275,6 +288,9 @@
     "toImport": "Transacciones nuevas",
     "rowsInFile": "Filas del archivo",
     "alreadyImported": "Ya importadas",
+    "likelyImported_one": "Se excluye {{count}} fila porque esta cuenta probablemente ya la tiene, con otro texto.",
+    "likelyImported_other": "Se excluyen {{count}} filas porque esta cuenta probablemente ya las tiene, con otro texto.",
+    "reviewLikely": "Revisar",
     "leftOut": "Excluidas",
     "dates": "Fechas",
     "transfers": "Transferencias",

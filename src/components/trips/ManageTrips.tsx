@@ -46,6 +46,7 @@ import {
 import { BudgetFundSummary } from '@/components/budget/BudgetFundSummary';
 import { TripBudgetFields } from './TripBudgetFields';
 import TripDetailView from './detail/TripDetailView';
+import { AmountField } from '@/components/common/Form';
 
 const log = logger.child({ component: 'ManageTrips' });
 
@@ -334,13 +335,11 @@ export default function ManageTrips() {
                 />
               </Box>
 
-              <TextField
+              <AmountField
                 fullWidth
                 label={t('manage.estimatedCostField')}
-                type="number"
                 value={tripFormData.estimated_cost}
-                onChange={(e) => setTripFormData({ ...tripFormData, estimated_cost: e.target.value })}
-                inputProps={{ step: '0.01', min: '0' }}
+                onValueChange={(estimated_cost) => setTripFormData({ ...tripFormData, estimated_cost })}
               />
 
               <TextField

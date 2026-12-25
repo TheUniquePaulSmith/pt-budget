@@ -7,8 +7,8 @@
  * second dialog for each).
  */
 
-import React from 'react';
-import { Box, Checkbox, Chip, FormControlLabel, Stack, Tooltip, Typography } from '@mui/material';
+import React, { useState } from 'react';
+import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, Stack, Tooltip, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 import { useAccountLabels } from '@/components/accounts/useAccountLabels';
@@ -18,7 +18,9 @@ import type { TransferLegSummary } from '@/types/classification';
 import type { Account } from '@/types/database';
 
 import type { ImportWizardController } from './useImportWizard';
-import { excludedTempIds, type StatementSession } from './wizardModel';
+import { excludedTempIds, isStagingFresh, type StatementSession } from './wizardModel';
+
+const LIKELY_ROWS_SHOWN = 5;
 
 interface PanelProps {
   statement: StatementSession;
@@ -85,6 +87,107 @@ export function DuplicatesPanel({
         );
       })}
     </Stack>
+  );
+}
+
+/**
+ * Rows the account probably has already: same date and amount, and the same
+ * thing in other words, because the bank prints a transaction differently in
+ * each kind of download. Left out unless ticked.
+ */
+export function LikelyImportedPanel({
+  statement,
+  currency,
+  onKeep,
+}: Pick<PanelProps, 'statement'> & { currency: string | null; onKeep: ImportWizardController['keepLikelyRows'] }) {
+  const { t } = useTranslation(['importWizard', 'common']);
+  const { money, date } = useFormatters();
+  const [showAll, setShowAll] = useState(false);
+  const likely = statement.staging.result?.likelyImported ?? [];
+  const kept = new Set(statement.keptLikelyRows);
+  const rowsByIndex = new Map(statement.report.rows.map((row) => [row.index, row]));
+  const shown = showAll ? likely : likely.slice(0, LIKELY_ROWS_SHOWN);
+  const allKept = likely.every((row) => kept.has(row.rowIndex));
+
+  return (
+    <Stack spacing={1.5} data-testid="import-likely">
+      <Typography variant="body2" color="text.secondary">
+        {t('review.likely.help')}
+      </Typography>
+      {shown.map(({ rowIndex, storedDescription }, position) => {
+        const row = rowsByIndex.get(rowIndex);
+        if (!row) return null;
+        return (
+          <Box key={rowIndex} sx={{ p: 1, borderRadius: 1, bgcolor: 'action.hover', minWidth: 0 }} data-testid="import-likely-row">
+            <Box sx={{ display: 'flex', gap: 1, justifyContent: 'space-between' }}>
+              <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                {row.date ? date(row.date) : ''} · {row.description || t('review.noDescription')}
+              </Typography>
+              <Typography variant="body2" sx={{ flexShrink: 0 }}>
+                {row.amount !== null ? money(row.amount, currency) : ''}
+              </Typography>
+            </Box>
+            <Typography variant="caption" color="text.secondary" component="p" sx={{ overflowWrap: 'anywhere' }}>
+              {t('review.likely.storedAs', { description: storedDescription })}
+            </Typography>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  size="small"
+                  checked={kept.has(rowIndex)}
+                  onChange={(event) => onKeep([rowIndex], event.target.checked)}
+                  slotProps={{
+                    input: { 'data-testid': `import-likely-${position}` } as React.InputHTMLAttributes<HTMLInputElement>,
+                  }}
+                />
+              }
+              label={t('review.likely.keep')}
+            />
+          </Box>
+        );
+      })}
+      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+        {likely.length > LIKELY_ROWS_SHOWN && (
+          <Button size="small" onClick={() => setShowAll((current) => !current)}>
+            {showAll ? t('common:actions.showLess') : t('review.showAllRows', { total: likely.length })}
+          </Button>
+        )}
+        {likely.length > 1 && (
+          <Button
+            size="small"
+            onClick={() => onKeep(likely.map((row) => row.rowIndex), !allKept)}
+            data-testid="import-likely-all"
+          >
+            {allKept ? t('review.skipAll', { total: likely.length }) : t('review.likely.keepAll', { total: likely.length })}
+          </Button>
+        )}
+      </Box>
+    </Stack>
+  );
+}
+
+/** Another account already has most of this file: it, or the earlier import, went into the wrong account. */
+export function OtherAccountAlert({ statement, accounts, dispatch }: PanelProps) {
+  const { t } = useTranslation(['importWizard', 'common']);
+  const labels = useAccountLabels(accounts);
+  const other = isStagingFresh(statement) ? statement.staging.result?.otherAccount : null;
+  if (!other) return null;
+  return (
+    <Alert
+      severity="warning"
+      data-testid="import-other-account"
+      action={
+        <Button color="inherit" size="small" onClick={() => dispatch({ type: 'goToStep', step: 'account' })}>
+          {t('review.otherAccount.change')}
+        </Button>
+      }
+    >
+      {t('review.otherAccount.text', {
+        matched: other.count,
+        total: other.total,
+        account: accountLabelText(labels, other.accountId, ''),
+      })}
+    </Alert>
   );
 }
 
@@ -177,6 +280,11 @@ export function TransfersPanel({ statement, accounts, dispatch }: PanelProps) {
           </Box>
         );
       })}
+      {classification.summary.transfersAwaiting > 0 && (
+        <Typography variant="body2" data-testid="import-transfers-awaiting">
+          {t('review.transfers.awaiting', { count: classification.summary.transfersAwaiting })}
+        </Typography>
+      )}
       {classification.summary.refundsInferred > 0 && (
         <Typography variant="body2" data-testid="import-refunds">
           {t('review.transfers.refunds', { count: classification.summary.refundsInferred })}

@@ -171,6 +171,10 @@
       "title": "Rows you have already imported",
       "detail": "These transactions are already in the account from an earlier import, so they are not added again."
     },
+    "likelyImported": {
+      "title": "Rows this account probably has already",
+      "detail": "The date and the amount are the same as in an earlier import and the text says the same thing, only printed differently, so these rows are left out unless you keep them."
+    },
     "accountRecognised": {
       "title": "Account recognised",
       "detail": "The full account number in the file matches this account."
@@ -203,6 +207,10 @@
       "title": "We do not know which account this file is for",
       "detail": "Nothing in the file matches an account you have. Choose an account, or add a new one.",
       "summary": "Nothing in the file matched an account"
+    },
+    "rowsInOtherAccount": {
+      "title": "Another account already has these rows",
+      "detail": "Most of the rows are already in a different account. This file, or the earlier one, may have gone into the wrong account."
     },
     "gapSinceLastImport": {
       "title_one": "{{count}} day is not covered",

@@ -39,7 +39,7 @@ const EMPTY_CLASSIFICATION: ImportClassificationPreview = {
   pairs: [],
   rowDecisions: [],
   existingDecisions: [],
-  summary: { stagedRows: 0, ruleMatches: 0, refundsInferred: 0, transfersDetected: 0, transfersWithExisting: 0, possibleTransfers: 0 },
+  summary: { stagedRows: 0, ruleMatches: 0, refundsInferred: 0, transfersAwaiting: 0, transfersDetected: 0, transfersWithExisting: 0, possibleTransfers: 0 },
 };
 
 function unknown(value: string): AccountResolution {
@@ -65,6 +65,8 @@ function makeSlice() {
         tempIds: rows.map((_, index) => 100 + index),
         alreadyImported: [],
         duplicateGroups: [],
+        likelyImported: [],
+        otherAccount: null,
       })
     ),
     discardStagedImport: vi.fn(async () => undefined),
@@ -373,11 +375,44 @@ describe('ImportWizard', () => {
     expect(screen.getByTestId('import-next')).toBeDisabled();
   });
 
+  it('leaves out rows the account has under another text, warns about another account, and imports a kept row', async () => {
+    slice.stageImportRows.mockImplementation(async (rows) => ({
+      tempIds: rows.map((_, index) => 100 + index),
+      alreadyImported: [],
+      duplicateGroups: [],
+      likelyImported: [{ rowIndex: 0, storedDescription: 'COFFEE SHOP 300201' }, { rowIndex: 1, storedDescription: 'STORED TEXT' }],
+      otherAccount: { accountId: 2, count: 2, total: 3 },
+    }));
+    renderWizard();
+    await walkToReview();
+
+    const likely = await screen.findByTestId('import-review-likely');
+    expect(likely).toHaveTextContent('Already imported as “COFFEE SHOP 300201”');
+    expect(screen.getByTestId('import-other-account')).toHaveTextContent('2 of the 3 rows for these dates are already in Rewards Visa.');
+    expect(slice.previewImportClassification).toHaveBeenLastCalledWith([100, 101]);
+
+    expect(screen.getByTestId('import-likely-0')).not.toBeChecked();
+    click('import-likely-0');
+    await waitFor(() => expect(slice.previewImportClassification).toHaveBeenLastCalledWith([101]));
+
+    next();
+    await waitForStep('summary');
+    expect(screen.getByTestId('import-summary-likely')).toHaveTextContent('1 row is left out');
+    expect(screen.getByTestId('import-summary-already')).toHaveTextContent('1');
+    await waitFor(() => expect(screen.getByTestId('import-run')).toHaveTextContent('Import 2 transactions'));
+    click('import-run');
+    await waitFor(() =>
+      expect(slice.commitStagedImport).toHaveBeenCalledWith(expect.objectContaining({ excludedTempIds: [101], likelyDuplicates: 1 }))
+    );
+  });
+
   it('lists repeated rows, detected transfers and rows already imported, and commits what the user kept', async () => {
     slice.stageImportRows.mockImplementation(async (rows) => ({
       tempIds: rows.map((_, index) => 100 + index),
       alreadyImported: [1],
       duplicateGroups: [{ rowIndexes: [0, 2] }],
+      likelyImported: [],
+      otherAccount: null,
     }));
     slice.previewImportClassification.mockResolvedValue({
       ...EMPTY_CLASSIFICATION,
@@ -553,6 +588,8 @@ describe('ImportWizard', () => {
       tempIds: rows.map((_, index) => 100 + index),
       alreadyImported: rows.map((row) => row.rowIndex),
       duplicateGroups: [],
+      likelyImported: [],
+      otherAccount: null,
     }));
     renderWizard();
     await walkToSummary();

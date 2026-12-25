@@ -142,6 +142,8 @@ A **blocker** must be fixed or the rows skipped before Import is enabled. A **wa
 | row | `repeatedInFile` | warning | {{count}} rows repeat transactions already listed in this file |
 | row | `duplicateInFile` | warning | Rows that appear more than once in this file |
 | row | `alreadyImported` | info | Rows you have already imported |
+| row | `likelyImported` | info | Rows the account probably has already, worded differently |
+| account | `rowsInOtherAccount` | warning | The file's rows are already in another account |
 | account | `accountRecognised` | info | Account recognised |
 | account | `accountAssumedByLastFour` | warning | Account assumed from the last four digits |
 | account | `accountAssumedByProfile` | warning | Account assumed from last time |
@@ -155,7 +157,7 @@ A **blocker** must be fixed or the rows skipped before Import is enabled. A **wa
 
 The reader raises the first ten file codes and `raggedRows`. The wizard raises the account codes from
 `AccountResolution` (`accountValueMalformed` instead of `accountUnknown` when a spreadsheet shortened the number to
-something like `4.00E+14`) and `alreadyImported` (from staging). The analysis raises the rest, including
+something like `4.00E+14`) and `alreadyImported`, `likelyImported` and `rowsInOtherAccount` (from staging). The analysis raises the rest, including
 `accountTypeMismatch` when the file says what kind of account it is and the chosen account is another kind.
 
 The layout warnings `dateOrderAmbiguous`, `decimalAmbiguous` and `signAssumed` describe what the *file* leaves open,
@@ -204,6 +206,18 @@ cardholder). "Create a new account…" leaves the Account Name optional: empty, 
   variation seed so a later overlapping file matches each stored copy. A reference that repeats within an account in
   one file is not used. Rows the analysis recognised as one transaction listed again (`repeatedInFile`) never reach
   staging, so they are neither kept as copies nor cost the transaction its reference.
+- **Likely duplicates** (`src/lib/likelyDuplicates.ts`, pure): a bank words one transaction differently in each kind
+  of download (text repeated or reordered, the date appended, the end cut off), which the hash cannot see. A row with
+  the date and amount of a stored row of the same account and the same wording (`sameWording`) is left out and
+  counted as already imported; "Things to check" lists each one with the stored text and a tick to import it anyway.
+  A stored row answers for one row of the file, an exact match claims its row first, and two different bank
+  references or two different numbers in the text (cheques) keep rows apart. The same comparison against the other
+  accounts raises `rowsInOtherAccount` when at least three rows, and half of those in the dates it covers, are there.
+- **Pending transfers** (`src/lib/pendingTransfers.ts`, pure, used by the classifier): a row whose wording matches
+  earlier linked transfers to an account whose data does not reach its date yet is typed as a transfer without a
+  counterpart (`inferred`, below full confidence, so it awaits review) and stays out of income and spending.
+  Importing the other account links the two sides; when that import covers the date and has no match, the chip turns
+  into a question. The user can confirm or change the type at any time.
 - **Commit** (`commitStaged`): one statement is one batch, in one transaction: the batch row and its details, the
   type decisions of the staged rows, the insert, the decisions for existing transfer legs, the totals. A failure
   leaves nothing behind. When every row is already stored, nothing is committed. Loan rules and the subscription

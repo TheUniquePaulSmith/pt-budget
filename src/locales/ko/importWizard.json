@@ -219,6 +219,17 @@
       "group": "동일한 행 {{copies}}개: {{date}} · {{description}} · {{amount}}",
       "copy": "{{line}}번째 줄 가져오기"
     },
+    "likely": {
+      "title": "이미 가져왔을 가능성이 높은 행",
+      "help": "이 행들은 이 계좌에 이미 있는 거래와 날짜와 금액이 같고, 표기만 다를 뿐 내용도 같습니다. 은행은 다운로드 종류마다 같은 거래를 다르게 표기합니다. 선택하지 않으면 제외됩니다.",
+      "storedAs": "“{{description}}”(으)로 이미 가져옴",
+      "keep": "그래도 가져오기",
+      "keepAll": "{{total}}개 모두 그래도 가져오기"
+    },
+    "otherAccount": {
+      "text": "이 기간의 {{total}}개 행 중 {{matched}}개가 이미 {{account}}에 있습니다. 이 파일이 선택한 계좌의 것인지, 이전 가져오기가 올바른 계좌로 들어갔는지 확인하세요.",
+      "change": "계좌 변경"
+    },
     "transfers": {
       "title": "내 계좌 간 이체",
       "help": "선택한 쌍은 이체로 가져오므로 수입도 지출도 아닙니다. 선택을 해제하면 두 행을 그대로 가져옵니다.",
@@ -228,6 +239,7 @@
       "match": "일치도 {{percent}}",
       "possible": "가능성 있음 · {{percent}}",
       "refunds_other": "환불 {{count}}건을 찾았습니다.",
+      "awaiting_other": "{{count}}개 행은 상대편을 아직 가져오지 않은 이체로 보입니다. 대기 중인 이체로 가져오므로 수입에도 지출에도 포함되지 않으며, 다른 계좌를 가져오면 연결됩니다.",
       "ruleTyped_other": "{{count}}개 행을 규칙으로 분류했습니다."
     },
     "coverage": {
@@ -266,6 +278,8 @@
     "toImport": "새 거래",
     "rowsInFile": "파일의 행 수",
     "alreadyImported": "이미 가져옴",
+    "likelyImported_other": "이 계좌에 다른 표기로 이미 있을 가능성이 높아 {{count}}개 행을 제외합니다.",
+    "reviewLikely": "검토",
     "leftOut": "제외됨",
     "dates": "기간",
     "transfers": "이체",

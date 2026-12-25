@@ -198,7 +198,7 @@ test('applies a type rule created from the Transactions page on the next auto-cl
   await page.getByRole('button', { name: 'Add Transaction' }).first().click();
   const addDialog = page.getByRole('dialog', { name: 'Add New Transaction' });
   await addDialog.getByRole('textbox', { name: 'Description' }).fill('Playwright Zelle To Self 7731');
-  await addDialog.getByRole('spinbutton', { name: 'Amount' }).fill('40');
+  await addDialog.getByRole('textbox', { name: 'Amount' }).fill('40');
   await addDialog.getByRole('combobox', { name: 'Account' }).click();
   await page.getByRole('option', { name: new RegExp(CHECKING_ACCOUNT_NAME, 'i') }).click();
   await addDialog.getByRole('button', { name: 'Add Transaction' }).click();

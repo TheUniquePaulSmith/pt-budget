@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises';
+
 import { expect, test, type Page } from '@playwright/test';
 
 import {
@@ -6,6 +8,7 @@ import {
   reloadAndUnlock,
   runQueryAndReadFirstCell,
 } from './helpers/bootstrap';
+import { importStatementFile } from './helpers/importFlow';
 
 const SAMPLE_DATA_TRANSACTION_LIMIT = 500;
 /** CADENCE_HALF_WINDOW_DAYS.monthly in src/lib/notificationService.ts. */
@@ -81,7 +84,7 @@ async function addExpenseFromDashboard(page: Page, expense: { description: strin
 
   const dialog = page.getByRole('dialog', { name: 'Add New Transaction' });
   await dialog.getByRole('textbox', { name: 'Description' }).fill(expense.description);
-  await dialog.getByRole('spinbutton', { name: 'Amount' }).fill(expense.amount);
+  await dialog.getByRole('textbox', { name: 'Amount' }).fill(expense.amount);
   await dialog.getByRole('combobox', { name: 'Category' }).fill(expense.category);
   await dialog.getByRole('combobox', { name: 'Account' }).click();
   await page.getByRole('option', { name: new RegExp(SAMPLE_DATA_EXPENSE_ACCOUNT_NAME, 'i') }).click();
@@ -98,7 +101,7 @@ async function budgetCategoryThisMonth(page: Page, category: string, amount: str
   const firstRow = planDialog.getByTestId('budget-plan-row-0');
   await firstRow.getByRole('combobox', { name: 'Category', exact: true }).click();
   await page.getByRole('option', { name: category, exact: true }).click();
-  await firstRow.getByRole('spinbutton', { name: 'Amount' }).fill(amount);
+  await firstRow.getByRole('textbox', { name: 'Amount' }).fill(amount);
   await planDialog.getByRole('button', { name: 'Save' }).click();
   await expect(planDialog).toBeHidden();
 }
@@ -255,6 +258,46 @@ test('a manually paid series with a due day in range raises a payment alert, whi
   await expect(page.getByText(alertTitle, { exact: true })).toBeHidden();
   await expect(page.getByTestId('notifications-tab-due')).toHaveText(`Due (${dueBefore})`);
   await expectBadgeCount(page, dueBefore);
+});
+
+test('a monthly charge that stopped months ago is a question, and "It stopped" closes it for good', async ({ page }, testInfo) => {
+  await bootstrapDatabase(page);
+
+  // Eight monthly charges, the last about five months ago, and one of today.
+  const charges = Array.from({ length: 8 }, (_, index) => `${localDatePlusDays(-(150 + index * 30))},NIMBUS STORAGE PLAN,-9.99`);
+  const file = testInfo.outputPath('stopped-charge.csv');
+  await writeFile(file, ['Date,Description,Amount', `${localDatePlusDays(0)},HARBOR BAKERY,-12.40`, ...charges].join('\n'));
+  await importStatementFile(page, file, { accountName: SAMPLE_DATA_EXPENSE_ACCOUNT_NAME });
+
+  // The scan after the import finds the series; the user has confirmed it.
+  await navigateToPage(page, 'subscriptions');
+  const seriesRow = page.getByRole('row').filter({ hasText: /nimbus storage/i }).first();
+  await seriesRow.getByRole('button', { name: 'View transactions' }).click();
+  const dialog = page.getByRole('dialog');
+  const name = (await dialog.locator('h2').first().textContent())!.trim();
+  await dialog.getByRole('combobox', { name: 'Status' }).click();
+  await page.getByRole('option', { name: 'Active', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(seriesRow).toContainText('Possibly stopped');
+  await expect(seriesRow).not.toContainText('Overdue');
+
+  await rescanNotifications(page);
+  const title = `${name}: has it stopped?`;
+  await navigateToPage(page, 'dashboard');
+  const card = page.getByTestId('notifications-dashboard-card');
+  const question = card.getByRole('listitem').filter({ hasText: title });
+  await expect(question).toContainText('Possibly stopped');
+  await expect(question).not.toContainText('overdue');
+  await question.getByRole('button', { name: `Mark ${title} as stopped` }).click();
+  await expect(card.getByText(title)).toBeHidden();
+
+  // The series is inactive (still restorable), and a new scan does not ask again.
+  expect(
+    await runQueryAndReadFirstCell(page, `SELECT status FROM recurring_series WHERE name = '${name}';`)
+  ).toBe('inactive');
+  await rescanNotifications(page);
+  await expect(page.getByText(title, { exact: true })).toBeHidden();
 });
 
 test('spending past a category budget raises an overspend alert, and a budget that covers the spend clears it', async ({ page }) => {

@@ -48,7 +48,7 @@ function setup({ loanIds = [] as number[] } = {}) {
     removeAccountIdentifier: step('removeAccountIdentifier', undefined),
     resolveAccounts: step('resolveAccounts', []),
     getAccountCoverage: step('getAccountCoverage', []),
-    stageRows: step('stageRows', { tempIds: [], alreadyImported: [], duplicateGroups: [] }),
+    stageRows: step('stageRows', { tempIds: [], alreadyImported: [], duplicateGroups: [], likelyImported: [], otherAccount: null }),
     discardStaged: step('discardStaged', undefined),
     commitStaged: step('commitStaged', { batchId: 7, inserted: 3, duplicates: 0 }),
     listImportBatches: step('listImportBatches', []),

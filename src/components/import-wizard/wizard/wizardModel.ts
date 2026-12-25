@@ -196,6 +196,8 @@ export interface StatementSession {
   staging: StagingState;
   /** Rows of an in-file duplicate group the user chose to leave out. */
   excludedDuplicateRows: number[];
+  /** Rows that are probably stored already (`StageResult.likelyImported`) and that the user imports anyway. */
+  keptLikelyRows: number[];
   /** Detected transfer pairs the user keeps. */
   selectedPairIds: string[];
   rememberFormat: boolean;
@@ -279,6 +281,8 @@ export type WizardAction =
   | { type: 'rowsSkipped'; indexes: number[]; skip: boolean }
   | { type: 'rowReset'; index: number }
   | { type: 'duplicateExcluded'; index: number; excluded: boolean }
+  | { type: 'likelyKept'; indexes: number[]; kept: boolean }
+  | { type: 'reclassified'; statementId: string; version: number; classification: ImportClassificationPreview | null }
   | { type: 'pairToggled'; pairId: string; selected: boolean }
   | { type: 'rememberSet'; remember: boolean }
   | { type: 'formatNameSet'; name: string }
@@ -580,6 +584,36 @@ export function alreadyImportedIssue(statement: StatementSession): ImportIssue |
   };
 }
 
+/** Rows left out because the account probably has them already under another text. */
+export function likelyRowsLeftOut(statement: StatementSession): number[] {
+  if (!isStagingFresh(statement)) return [];
+  const kept = new Set(statement.keptLikelyRows);
+  return (statement.staging.result?.likelyImported ?? []).map((row) => row.rowIndex).filter((index) => !kept.has(index));
+}
+
+/** What staging says about rows printed differently and about another account, as catalog findings. */
+function comparisonIssues(statement: StatementSession): ImportIssue[] {
+  const issues: ImportIssue[] = [];
+  const likely = likelyRowsLeftOut(statement);
+  if (likely.length > 0) {
+    issues.push({
+      code: 'likelyImported',
+      severity: defaultSeverityOf('likelyImported'),
+      scope: scopeOf('likelyImported'),
+      rows: likely,
+      params: { count: likely.length },
+    });
+  }
+  if (isStagingFresh(statement) && statement.staging.result?.otherAccount) {
+    issues.push({
+      code: 'rowsInOtherAccount',
+      severity: defaultSeverityOf('rowsInOtherAccount'),
+      scope: scopeOf('rowsInOtherAccount'),
+    });
+  }
+  return issues;
+}
+
 /**
  * What a file leaves open about each reading setting. The analysis only sees the file, so it
  * repeats these on every run; the wizard knows when the question has been answered.
@@ -606,7 +640,7 @@ export function statementIssues(statement: StatementSession): ImportIssue[] {
   const fromAnalysis = statement.report.issues.filter(
     (issue) => !(already && issue.code === 'alreadyImported') && !isAnsweredSettingWarning(statement, issue)
   );
-  return [...statement.table.notes, ...fromAnalysis, ...(already ? [already] : [])];
+  return [...statement.table.notes, ...fromAnalysis, ...(already ? [already] : []), ...comparisonIssues(statement)];
 }
 
 /**
@@ -712,8 +746,10 @@ export interface StatementSummary {
   totalRows: number;
   /** Rows that will be written. */
   toImport: number;
-  /** Rows that are already stored and will be left out (known once staged). */
+  /** Rows that are already stored and will be left out (known once staged), the likely ones included. */
   alreadyImported: number;
+  /** ...of which recognised by date, amount and wording only, because the text differs. */
+  likelyImported: number;
   /** Rows left out by the user, the analysis or a skipped account. */
   skipped: number;
   /** Repeated rows the user left out. */
@@ -734,6 +770,8 @@ export function summarize(statement: StatementSession): StatementSummary {
   const staged = rowsToStage(statement);
   const fresh = isStagingFresh(statement);
   const already = new Set(fresh ? (statement.staging.result?.alreadyImported ?? []) : []);
+  const likely = likelyRowsLeftOut(statement);
+  for (const rowIndex of likely) already.add(rowIndex);
   const excluded = new Set(statement.excludedDuplicateRows);
   const importing = staged.filter((row) => !already.has(row.rowIndex) && !excluded.has(row.rowIndex));
   const excludedCount = staged.filter((row) => excluded.has(row.rowIndex) && !already.has(row.rowIndex)).length;
@@ -744,6 +782,7 @@ export function summarize(statement: StatementSession): StatementSummary {
     totalRows: stats.totalRows,
     toImport: importing.length,
     alreadyImported: staged.filter((row) => already.has(row.rowIndex)).length,
+    likelyImported: likely.length,
     skipped: stats.totalRows - staged.length - stats.blockedRows + excludedCount,
     excludedDuplicates: excludedCount,
     blockedRows: stats.blockedRows,
@@ -762,11 +801,11 @@ function roundMoney(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-/** Staging ids of the repeated rows the user left out. */
+/** Staging ids of the rows that stay out: repeated rows the user left out, and likely duplicates not kept. */
 export function excludedTempIds(statement: StatementSession): number[] {
   const { result, rowIndexes } = statement.staging;
   if (!result) return [];
-  const excluded = new Set(statement.excludedDuplicateRows);
+  const excluded = new Set([...statement.excludedDuplicateRows, ...likelyRowsLeftOut(statement)]);
   return rowIndexes.flatMap((rowIndex, position) => (excluded.has(rowIndex) ? [result.tempIds[position]] : []));
 }
 
@@ -828,6 +867,7 @@ export function buildCommitInput(
     skippedRows: summary.skipped,
     rejectedRows: summary.blockedRows,
     issues: issuesSummary(statement),
+    likelyDuplicates: summary.likelyImported,
     excludedTempIds: excluded,
     stagedDecisions: [...rowDecisions, ...pairDecisions.filter((decision) => decision.key.startsWith('tmp:'))],
     existingDecisions: pairDecisions.filter((decision) => decision.key.startsWith('tx:')),
@@ -1112,6 +1152,7 @@ export function createWizardReducer(deps: WizardDeps) {
       rowsVersion: 0,
       staging: IDLE_STAGING,
       excludedDuplicateRows: [],
+      keptLikelyRows: [],
       selectedPairIds: [],
       rememberFormat: true,
       formatName: defaultFormatName(prepared.table, profile),
@@ -1533,6 +1574,7 @@ export function createWizardReducer(deps: WizardDeps) {
             // Row indexes belong to the old table.
             overrides: {},
             excludedDuplicateRows: [],
+            keptLikelyRows: [],
             staging: IDLE_STAGING,
             fastPath: false,
           });
@@ -1572,6 +1614,31 @@ export function createWizardReducer(deps: WizardDeps) {
           return { ...statement, excludedDuplicateRows: [...excluded].sort((a, b) => a - b) };
         });
 
+      case 'likelyKept':
+        return updateCurrent(state, (statement) => {
+          const kept = new Set(statement.keptLikelyRows);
+          for (const index of action.indexes) {
+            if (action.kept) kept.add(index);
+            else kept.delete(index);
+          }
+          return { ...statement, keptLikelyRows: [...kept].sort((a, b) => a - b) };
+        });
+
+      case 'reclassified':
+        return updateStatement(state, action.statementId, (statement) => {
+          if (action.version !== statement.rowsVersion || !isStagingFresh(statement)) return statement;
+          // The user's ticks survive; a pair that is new follows the recommendation.
+          const known = new Set((statement.staging.classification?.pairs ?? []).map((pair) => pair.pairId));
+          const selected = new Set(statement.selectedPairIds);
+          return {
+            ...statement,
+            staging: { ...statement.staging, classification: action.classification },
+            selectedPairIds: (action.classification?.pairs ?? [])
+              .filter((pair) => (known.has(pair.pairId) ? selected.has(pair.pairId) : pair.recommended))
+              .map((pair) => pair.pairId),
+          };
+        });
+
       case 'pairToggled':
         return updateCurrent(state, (statement) => {
           const selected = new Set(statement.selectedPairIds);
@@ -1608,6 +1675,7 @@ export function createWizardReducer(deps: WizardDeps) {
             return { ...statement, staging: { ...IDLE_STAGING, version: action.version } };
           }
           const repeated = new Set(action.result.duplicateGroups.flatMap((group) => group.rowIndexes));
+          const likely = new Set(action.result.likelyImported.map((row) => row.rowIndex));
           return {
             ...statement,
             staging: {
@@ -1619,6 +1687,7 @@ export function createWizardReducer(deps: WizardDeps) {
               error: null,
             },
             excludedDuplicateRows: statement.excludedDuplicateRows.filter((index) => repeated.has(index)),
+            keptLikelyRows: statement.keptLikelyRows.filter((index) => likely.has(index)),
             // Recommended pairs start checked, weaker possibilities unchecked.
             selectedPairIds: (action.classification?.pairs ?? [])
               .filter((pair) => pair.recommended)

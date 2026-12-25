@@ -128,7 +128,7 @@ describe('AccountStatementBalances', () => {
 
     // Editing shows it the way it was typed.
     fireEvent.click(within(screen.getByTestId('statement-row-5')).getByRole('button', { name: 'Edit statement balance' }));
-    expect(screen.getByTestId('statement-edit-balance')).toHaveValue(250.75);
+    expect(screen.getByTestId('statement-edit-balance')).toHaveValue('250.75');
     change('statement-edit-balance', '300');
     fireEvent.click(screen.getByRole('button', { name: 'Save statement balance' }));
     await waitFor(() =>

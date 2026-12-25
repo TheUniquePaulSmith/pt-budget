@@ -268,6 +268,16 @@ export default function SubscriptionsPage({ onOpenAiPanel, onNavigateToLoans }: 
     [t, updateRecurringSeriesStatus]
   );
 
+  // A subscription that ended keeps its history; it moves to the hidden list, where it can be restored.
+  const handleStopped = useCallback(
+    (series: RecurringSeries) => {
+      updateRecurringSeriesStatus(series.id, 'inactive').catch((err) =>
+        setError(err instanceof Error ? err.message : t('page.stoppedFailed'))
+      );
+    },
+    [t, updateRecurringSeriesStatus]
+  );
+
   const handleRestore = useCallback(
     (series: RecurringSeries) => {
       updateRecurringSeriesStatus(series.id, 'active').catch((err) =>
@@ -565,6 +575,7 @@ export default function SubscriptionsPage({ onOpenAiPanel, onNavigateToLoans }: 
             series={activeSubscriptions}
             emptyMessage={t('page.noActiveSubscriptions')}
             onIgnore={handleIgnore}
+            onStopped={handleStopped}
             onEdit={openEditRuleForSeries}
             onViewTransactions={(series) => setDetailSeries(series)}
           />
@@ -575,6 +586,7 @@ export default function SubscriptionsPage({ onOpenAiPanel, onNavigateToLoans }: 
             series={activeBills}
             emptyMessage={t('page.noBills')}
             onIgnore={handleIgnore}
+            onStopped={handleStopped}
             onEdit={openEditRuleForSeries}
             onViewTransactions={(series) => setDetailSeries(series)}
           />

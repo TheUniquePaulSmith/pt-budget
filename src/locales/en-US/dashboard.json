@@ -16,7 +16,8 @@
     "daysElapsed_one": "{{count}} day elapsed",
     "daysElapsed_other": "{{count}} days elapsed",
     "topExpenseCategory": "Top Expense Category",
-    "noSpendingData": "No spending data"
+    "noSpendingData": "No spending data",
+    "allUncategorized": "All uncategorized"
   },
   "budgetStatusCard": {
     "title": "Current Month Budget",
@@ -43,6 +44,9 @@
   },
   "charts": {
     "tabsLabel": "Dashboard chart sections",
+    "hideUncategorized": "Hide uncategorized",
+    "uncategorizedHidden": "Uncategorized is hidden here: {{amount}} ({{percent}} of spending). Totals still include it.",
+    "allUncategorized": "All spending in this period is uncategorized",
     "tabs": {
       "spendingBreakdown": "Spending Breakdown",
       "budgetHealth": "Budget Health",

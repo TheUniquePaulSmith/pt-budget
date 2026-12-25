@@ -354,7 +354,7 @@ describe('ImportsService: staging', () => {
     expect(parameterSets[1][10]).toBe('income');
     expect(parameterSets[1].slice(12)).toEqual([null, 0]);
 
-    expect(result).toEqual({ tempIds: [100, 101], alreadyImported: [], duplicateGroups: [] });
+    expect(result).toEqual({ tempIds: [100, 101], alreadyImported: [], duplicateGroups: [], likelyImported: [], otherAccount: null });
   });
 
   it('keeps identical rows apart with variation seeds and reports them as a group', async () => {
@@ -403,7 +403,7 @@ describe('ImportsService: staging', () => {
     const worker = createWorker();
     const service = new ImportsService(worker);
 
-    expect(await service.stageRows([])).toEqual({ tempIds: [], alreadyImported: [], duplicateGroups: [] });
+    expect(await service.stageRows([])).toEqual({ tempIds: [], alreadyImported: [], duplicateGroups: [], likelyImported: [], otherAccount: null });
     expect(worker.query).toHaveBeenCalledTimes(1);
     expect(worker.query).toHaveBeenCalledWith(TRANSACTION_QUERIES.TRUNCATE_IMPORT_TABLE);
     expect(worker.batchQueryReturning).not.toHaveBeenCalled();

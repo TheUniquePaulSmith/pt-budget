@@ -171,6 +171,10 @@
       "title": "Zeilen, die Sie bereits importiert haben",
       "detail": "Diese Transaktionen sind durch einen früheren Import bereits im Konto und werden daher nicht erneut hinzugefügt."
     },
+    "likelyImported": {
+      "title": "Zeilen, die dieses Konto wahrscheinlich schon enthält",
+      "detail": "Datum und Betrag sind dieselben wie in einem früheren Import, und der Text sagt dasselbe, nur anders geschrieben. Diese Zeilen werden ausgelassen, außer Sie behalten sie."
+    },
     "accountRecognised": {
       "title": "Konto erkannt",
       "detail": "Die vollständige Kontonummer in der Datei stimmt mit diesem Konto überein."
@@ -203,6 +207,10 @@
       "title": "Wir wissen nicht, zu welchem Konto diese Datei gehört",
       "detail": "Nichts in der Datei passt zu einem Ihrer Konten. Wählen Sie ein Konto, oder legen Sie ein neues an.",
       "summary": "Nichts in der Datei passte zu einem Konto"
+    },
+    "rowsInOtherAccount": {
+      "title": "Ein anderes Konto enthält diese Zeilen bereits",
+      "detail": "Die meisten Zeilen sind bereits in einem anderen Konto. Diese Datei oder die frühere ist möglicherweise im falschen Konto gelandet."
     },
     "gapSinceLastImport": {
       "title_one": "{{count}} Tag ist nicht abgedeckt",

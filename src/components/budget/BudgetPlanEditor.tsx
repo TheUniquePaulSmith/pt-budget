@@ -26,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 import type { BudgetPlanInput } from '@/contexts/useDatabaseBudgetSlice';
 import { BUDGET_CARRY_MODES, currentMonthKey, isBudgetCarryMode } from '@/lib/budgetCarry';
 import type { BudgetCarryMode, BudgetPlanWithCategories, Category } from '@/types/database';
+import { AmountField } from '@/components/common/Form';
 
 interface BudgetPlanEditorProps {
   open: boolean;
@@ -94,7 +95,7 @@ export function BudgetPlanEditor({ open, onClose, categories, plans, onSave, onD
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <TextField label={t('planEditor.effectiveMonth')} type="month" value={effectiveMonth} onChange={(event) => setEffectiveMonth(event.target.value)} fullWidth />
-          <TextField label={t('planEditor.totalAmount')} type="number" value={totalAmount} onChange={(event) => setTotalAmount(event.target.value)} fullWidth />
+          <AmountField label={t('planEditor.totalAmount')} value={totalAmount} onValueChange={setTotalAmount} fullWidth />
           <Typography variant="body2" color="text.secondary">{t('planEditor.appliesHelp')}</Typography>
           {rows.map((row, index) => {
             const carryLabelId = `budget-plan-row-${index}-carry-label`;
@@ -111,12 +112,11 @@ export function BudgetPlanEditor({ open, onClose, categories, plans, onSave, onD
                     {expenseCategories.map((category) => <MenuItem key={category.id} value={category.id}>{category.name}</MenuItem>)}
                   </Select>
                 </FormControl>
-                <TextField
+                <AmountField
                   label={t('common:fields.amount')}
-                  type="number"
                   value={row.amount}
-                  onChange={(event) => updateRow(index, { amount: event.target.value })}
-                  sx={{ width: 140 }}
+                  onValueChange={(amount) => updateRow(index, { amount })}
+                  sx={{ width: 160 }}
                 />
                 <FormControl sx={{ width: 170 }}>
                   <InputLabel id={carryLabelId}>{t('planEditor.carryOver')}</InputLabel>

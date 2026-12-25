@@ -222,6 +222,17 @@
       "group": "{{copies}} righe identiche: {{date}} · {{description}} · {{amount}}",
       "copy": "Importa la riga {{line}}"
     },
+    "likely": {
+      "title": "Probabilmente già importate",
+      "help": "Queste righe hanno la stessa data e lo stesso importo di una transazione già presente in questo conto e dicono la stessa cosa con altre parole: una banca scrive una transazione in modo diverso in ogni tipo di download. Vengono escluse, a meno che tu non le selezioni.",
+      "storedAs": "Già importata come “{{description}}”",
+      "keep": "Importala comunque",
+      "keepAll": "Importa comunque tutte le {{total}}"
+    },
+    "otherAccount": {
+      "text": "{{matched}} delle {{total}} righe di queste date sono già in {{account}}. Controlla che questo file appartenga al conto scelto e che l'importazione precedente sia finita nel conto giusto.",
+      "change": "Cambia conto"
+    },
     "transfers": {
       "title": "Trasferimenti tra i tuoi conti",
       "help": "Una coppia selezionata viene importata come trasferimento, quindi non conta né come entrata né come spesa. Togli la spunta per importare entrambe le righe così come sono.",
@@ -232,6 +243,8 @@
       "possible": "Possibile · {{percent}}",
       "refunds_one": "{{count}} rimborso rilevato.",
       "refunds_other": "{{count}} rimborsi rilevati.",
+      "awaiting_one": "{{count}} riga sembra un trasferimento la cui altra parte non è ancora importata. Viene importata come trasferimento in sospeso, quindi non conta né come entrata né come spesa, e viene collegata quando importi l'altro conto.",
+      "awaiting_other": "{{count}} righe sembrano trasferimenti la cui altra parte non è ancora importata. Vengono importate come trasferimenti in sospeso, quindi non contano né come entrate né come spese, e vengono collegate quando importi l'altro conto.",
       "ruleTyped_one": "{{count}} riga classificata dalle tue regole.",
       "ruleTyped_other": "{{count}} righe classificate dalle tue regole."
     },
@@ -275,6 +288,9 @@
     "toImport": "Nuove transazioni",
     "rowsInFile": "Righe nel file",
     "alreadyImported": "Già importate",
+    "likelyImported_one": "{{count}} riga è esclusa perché questo conto probabilmente la contiene già, con un altro testo.",
+    "likelyImported_other": "{{count}} righe sono escluse perché questo conto probabilmente le contiene già, con un altro testo.",
+    "reviewLikely": "Controlla",
     "leftOut": "Escluse",
     "dates": "Date",
     "transfers": "Trasferimenti",

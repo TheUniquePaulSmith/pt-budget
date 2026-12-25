@@ -15,6 +15,7 @@ import { useFormatters } from '@/contexts/useFormatters';
 import {
   DASHBOARD_LOOKAHEAD_DAYS,
   classifyNotifications,
+  possiblyStoppedSince,
   selectDue,
   selectUpcomingWithin,
 } from '@/lib/notificationService';
@@ -29,7 +30,7 @@ const MAX_ROWS = 8;
 export default function NotificationsDashboardCard() {
   const { t } = useTranslation('notifications');
   const { money, date, month } = useFormatters();
-  const { notifications, accounts, users, completeNotification, snoozeNotification, dismissNotification } = useNotificationBadgeSlice();
+  const { notifications, accounts, users, completeNotification, snoozeNotification, dismissNotification, markSeriesStopped } = useNotificationBadgeSlice();
   const view = useNotificationsView();
   const accountName = useAccountNameLookup(accounts, users);
   const [error, setError] = useState<string | null>(null);
@@ -48,25 +49,29 @@ export default function NotificationsDashboardCard() {
   const renderRow = (entry: ClassifiedNotification) => {
     const text = describeNotification(entry.notification, t, (amount) => money(amount), { date, month, today: view.today, accountName });
     const offersImport = isUnconfirmedEntry(entry) || entry.notification.type === 'stale_account';
+    // "It stopped" / "Still active" are words, not icons: they go under the text instead of beside it.
+    const asksIfStopped = possiblyStoppedSince(entry.notification) !== null;
+    const actions = (
+      <NotificationRowActions
+        notification={entry.notification}
+        title={text.title}
+        onComplete={completeNotification}
+        onSnooze={snoozeNotification}
+        onDismiss={dismissNotification}
+        onSeriesStopped={markSeriesStopped}
+        onError={setError}
+        today={view.today}
+      />
+    );
     return (
       <ListItem
         key={entry.notification.id}
         disableGutters
         divider
         data-testid={`dashboard-notification-${entry.notification.id}`}
-        secondaryAction={
-          <NotificationRowActions
-            notification={entry.notification}
-            title={text.title}
-            onComplete={completeNotification}
-            onSnooze={snoozeNotification}
-            onDismiss={dismissNotification}
-            onError={setError}
-            today={view.today}
-          />
-        }
+        secondaryAction={asksIfStopped ? undefined : actions}
         // Room for the row actions: a fourth (import) on an unconfirmed payment or a stale account.
-        sx={{ pr: offersImport ? 19 : 15 }}
+        sx={{ pr: asksIfStopped ? 0 : offersImport ? 19 : 15 }}
       >
         <ListItemText
           primary={
@@ -78,13 +83,14 @@ export default function NotificationsDashboardCard() {
             </Box>
           }
           secondary={
-            <Box component="span" display="flex" alignItems="center" gap={1}>
+            <Box component="span" display="flex" alignItems="center" flexWrap="wrap" gap={1}>
               <Chip size="small" label={describeTiming(entry, t, date)} color={timingColor(entry)} variant="outlined" />
-              {entry.occurrence && (
+              {!asksIfStopped && entry.occurrence && (
                 <Typography component="span" variant="caption" color="text.secondary">
                   {date(entry.occurrence)}
                 </Typography>
               )}
+              {asksIfStopped && actions}
             </Box>
           }
           slotProps={{ secondary: { component: 'div' } }}

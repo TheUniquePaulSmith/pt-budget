@@ -37,6 +37,7 @@ import type {
   RecurringSeriesCompanyInput,
   RecurringSeriesUpdate,
 } from '@/contexts/useDatabaseSubscriptionsSlice';
+import { AmountField } from '@/components/common/Form';
 
 interface CompanyOption {
   id: number;
@@ -299,13 +300,12 @@ const SeriesDetailDialog: React.FC<SeriesDetailDialogProps> = ({
               </MenuItem>
             ))}
           </TextField>
-          <TextField
+          <AmountField
             label={t('seriesDetailDialog.expectedAmount')}
             value={expectedAmount}
-            onChange={(event) => setExpectedAmount(event.target.value)}
+            onValueChange={setExpectedAmount}
             sx={{ flex: '1 1 140px' }}
             size="small"
-            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
           />
           <TextField
             select

@@ -25,6 +25,7 @@ import { addDaysISO, toLocalDateOnly, todayLocalISO } from './dateOnly';
 import { DEFAULT_LOCALE, formatMoney, storedTimestampToDate } from './formatting';
 import { i18n, intlLocaleFor, isLanguageCode } from './i18n';
 import { logger } from './logging';
+import { seriesLapse } from './seriesLapse';
 import { DEFAULT_NOTIFICATION_SETTINGS } from './databaseServiceNotifications';
 import type {
   Account,
@@ -297,6 +298,11 @@ const CADENCE_HALF_WINDOW_DAYS: Record<RecurringSeries['cadence'], number> = {
   irregular: 15,
 };
 
+/** One question per last charge: an answer holds however many more charges do not come. */
+export function stoppedDedupeKey(seriesId: number, lastPaid: string): string {
+  return `overdue:series:${seriesId}:stopped:${lastPaid}`;
+}
+
 export function overdueDedupeKey(seriesId: number, dueDate: string): string {
   return `overdue:series:${seriesId}:${dueDate}`;
 }
@@ -422,6 +428,8 @@ export interface OverduePaymentText {
   dataThrough?: string | null;
   /** The account's label, when the caller can name it. */
   accountName?: string | null;
+  /** The last charge of a series that looks stopped (`seriesLapse`). */
+  stoppedSince?: string | null;
 }
 
 export function overduePaymentText(
@@ -430,6 +438,12 @@ export function overduePaymentText(
   money: (amount: number) => string,
   date: (iso: string) => string = (iso) => iso
 ): { title: string; body: string } {
+  if (input.stoppedSince) {
+    return {
+      title: t('alerts.overduePayment.stoppedTitle', { name: input.name }),
+      body: t('alerts.overduePayment.stoppedBody', { date: date(input.stoppedSince) }),
+    };
+  }
   if (input.confirmation === 'unconfirmed') {
     const title = t('alerts.overduePayment.unconfirmedTitle', { name: input.name, date: date(input.dueDate) });
     const through = input.dataThrough ? date(input.dataThrough) : '';
@@ -546,11 +560,14 @@ export function planPaymentAlerts(
   const t = notificationsT();
   const money = (amount: number) => formatCurrency(amount, format);
 
-  const upsertFor = (entry: RecurringSeries, dueDate: string, carried: boolean) => {
-    const key = overdueDedupeKey(entry.id, dueDate);
+  const throughOf = (entry: RecurringSeries) =>
+    entry.latest_account_id == null ? null : (freshnessByAccount.get(entry.latest_account_id)?.dataThrough ?? null);
+
+  const upsertFor = (entry: RecurringSeries, dueDate: string, carried: boolean, stoppedSince: string | null = null) => {
+    const key = stoppedSince ? stoppedDedupeKey(entry.id, stoppedSince) : overdueDedupeKey(entry.id, dueDate);
     wantedKeys.add(key);
     const accountId = entry.latest_account_id ?? null;
-    const dataThrough = accountId == null ? null : (freshnessByAccount.get(accountId)?.dataThrough ?? null);
+    const dataThrough = throughOf(entry);
     const payload: OverduePaymentPayload = {
       series_id: entry.id,
       series_name: entry.name,
@@ -560,6 +577,7 @@ export function planPaymentAlerts(
       data_through: dataThrough,
       grace_days: graceDays,
       ...(carried ? { carried: true } : {}),
+      ...(stoppedSince ? { stopped_since: stoppedSince } : {}),
     };
     const text = overduePaymentText(
       {
@@ -569,6 +587,7 @@ export function planPaymentAlerts(
         expectedAmount: entry.expected_amount,
         confirmation: overdueConfirmation(payload, today),
         dataThrough,
+        stoppedSince,
       },
       t,
       money
@@ -590,7 +609,15 @@ export function planPaymentAlerts(
   };
 
   const manualPay = enabled ? selectManualPaySeries(series) : [];
+  const lapsedIds = new Set<number>();
   for (const entry of manualPay) {
+    // A series that looks stopped is one question, not a new late payment every cycle.
+    const lapse = seriesLapse(entry, throughOf(entry), today, graceDays);
+    if (lapse) {
+      lapsedIds.add(entry.id);
+      upsertFor(entry, lapse.firstMissed, false, lapse.lastPaid);
+      continue;
+    }
     const dueDate = seriesDueDate(entry, today, leadDays);
     if (!dueDate) continue;
     const daysUntil = daysBetween(today, dueDate);
@@ -628,10 +655,12 @@ export function planPaymentAlerts(
     // The cycle moved on before an import said whether this one was paid: the
     // alert stays until an import covers its due date (then it is paid, or
     // kept as a confirmed miss until it is paid or put away).
-    const stillWatched = row.due_date ? manualPay.find((entry) => entry.id === seriesId) : undefined;
+    // A series that looks stopped has its one question instead.
+    const stillWatched = row.due_date
+      ? manualPay.find((entry) => entry.id === seriesId && !lapsedIds.has(entry.id))
+      : undefined;
     if (stillWatched && row.due_date) {
-      const accountId = stillWatched.latest_account_id ?? null;
-      const dataThrough = accountId == null ? null : (freshnessByAccount.get(accountId)?.dataThrough ?? null);
+      const dataThrough = throughOf(stillWatched);
       const now = dueConfirmation(row.due_date, { dataThrough }, today, graceDays);
       const wasOpenQuestion = payload?.carried === true || overdueConfirmation(payload, today) === 'unconfirmed';
       if (now === 'unconfirmed' || (now === 'confirmed' && wasOpenQuestion)) {
@@ -1186,6 +1215,8 @@ export function selectOsNotifiable(
     if (!setting?.os_notify) return false;
     // A payment whose due date the account's imports do not cover yet may well be paid: no pop-up until it is confirmed.
     if (isUnconfirmedOverdue(entry.notification, today)) return false;
+    // "Has it stopped?" is a question for when the user is in the app, not a reminder.
+    if (possiblyStoppedSince(entry.notification)) return false;
     if (firedThisSession.has(entry.notification.id)) return false;
     // `last_notified_at` is SQLite UTC text and `today` is the device's calendar day:
     // compare days in local time, not the first ten characters of the UTC text.
@@ -1198,6 +1229,12 @@ export function selectOsNotifiable(
 export function isUnconfirmedOverdue(notification: Pick<AppNotification, 'type' | 'payload_json'>, today: string): boolean {
   if (notification.type !== 'overdue_payment') return false;
   return overdueConfirmation(parsePayload<OverduePaymentPayload>(notification.payload_json), today) === 'unconfirmed';
+}
+
+/** The last charge of the series behind an overdue_payment alert that asks whether it stopped; null for any other row. */
+export function possiblyStoppedSince(notification: Pick<AppNotification, 'type' | 'payload_json'>): string | null {
+  if (notification.type !== 'overdue_payment') return null;
+  return parsePayload<OverduePaymentPayload>(notification.payload_json)?.stopped_since ?? null;
 }
 
 export function isTerminalStatus(status: NotificationStatus): boolean {

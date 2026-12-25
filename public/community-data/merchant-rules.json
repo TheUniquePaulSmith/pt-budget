@@ -1,10 +1,11 @@
 {
   "table": "merchant_rules",
-  "version": 3,
+  "version": 4,
   "note": "Patterns match NORMALIZED descriptions: uppercased, processor prefixes (TST*/SQ*/DD*/...) stripped, '*' converted to space, trailing reference codes and store numbers removed. priority: 1000 = service-level rule, 2000 = merchant catch-all; lower wins, ties broken by longer pattern. Priorities below 1000 are reserved for your own custom rules (Settings > Data & Backup > Merchant Rules), so a custom rule always outranks the community list unless you deliberately set it above 1000.",
   "data": [
     { "rule_key": "community:amazon-prime", "pattern": "AMAZON PRIME", "match_type": "prefix", "priority": 1000, "merchant_name": "Amazon", "service_name": "Amazon Prime", "default_kind": "subscription" },
     { "rule_key": "community:kindle-unlimited", "pattern": "KINDLE UNLTD", "match_type": "prefix", "priority": 1000, "merchant_name": "Amazon", "service_name": "Kindle Unlimited", "default_kind": "subscription" },
+    { "rule_key": "community:kindle-unlimited#kindle-plus", "pattern": "KINDLE+", "match_type": "prefix", "priority": 1000, "merchant_name": "Amazon", "service_name": "Kindle Unlimited", "default_kind": "subscription" },
     { "rule_key": "community:amazon-web-services", "pattern": "AMAZON WEB SERVICES", "match_type": "prefix", "priority": 1000, "merchant_name": "Amazon", "service_name": "AWS", "default_kind": "bill" },
     { "rule_key": "community:amazon-marketplace", "pattern": "AMAZON MKTPL", "match_type": "prefix", "priority": 1000, "merchant_name": "Amazon", "service_name": null, "default_kind": "purchase" },
     { "rule_key": "community:amazon-mktp-alt", "pattern": "AMZN MKTP", "match_type": "prefix", "priority": 1000, "merchant_name": "Amazon", "service_name": null, "default_kind": "purchase" },

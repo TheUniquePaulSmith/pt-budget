@@ -31,6 +31,7 @@ import { useOptionalLocale } from '@/contexts/LocaleContext';
 import { useTransactionComposerSlice } from '@/contexts/useDatabaseSlices';
 import { toLocalDateOnly } from '@/lib/dateOnly';
 import { Transaction, TransactionType, AccountCard } from '@/types/database';
+import { AmountField } from '@/components/common/Form';
 
 interface AddTransactionProps {
   open: boolean;
@@ -296,15 +297,16 @@ export default function AddTransaction({
                 fullWidth
               />
 
-              <TextField
+              <AmountField
                 label={t('common:fields.amount')}
-                type="number"
                 value={formData.amount}
-                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                onValueChange={(amount) => setFormData({ ...formData, amount })}
+                currency={accounts.find((account) => account.id === formData.account_id)?.currency}
                 required
                 fullWidth
-                inputProps={{ step: 0.01, min: 0 }}
-              />              <DatePicker
+              />
+
+              <DatePicker
                 label={t('common:fields.date')}
                 value={formData.date}
                 onChange={(date: Date | null) => setFormData({ ...formData, date: date || new Date() })}

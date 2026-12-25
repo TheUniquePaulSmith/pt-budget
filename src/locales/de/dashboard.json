@@ -16,7 +16,8 @@
     "daysElapsed_one": "{{count}} Tag vergangen",
     "daysElapsed_other": "{{count}} Tage vergangen",
     "topExpenseCategory": "Größte Ausgabenkategorie",
-    "noSpendingData": "Keine Ausgabendaten"
+    "noSpendingData": "Keine Ausgabendaten",
+    "allUncategorized": "Alles ohne Kategorie"
   },
   "budgetStatusCard": {
     "title": "Budget des aktuellen Monats",
@@ -43,6 +44,9 @@
   },
   "charts": {
     "tabsLabel": "Diagrammbereiche der Übersicht",
+    "hideUncategorized": "Ohne Kategorie ausblenden",
+    "uncategorizedHidden": "Ausgaben ohne Kategorie sind hier ausgeblendet: {{amount}} ({{percent}} der Ausgaben). Die Summen enthalten sie weiterhin.",
+    "allUncategorized": "Alle Ausgaben in diesem Zeitraum sind ohne Kategorie",
     "tabs": {
       "spendingBreakdown": "Ausgabenaufschlüsselung",
       "budgetHealth": "Budgetstatus",

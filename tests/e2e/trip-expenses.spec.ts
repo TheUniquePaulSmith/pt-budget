@@ -34,7 +34,7 @@ async function addTransactionFromDashboard(page: Page, description: string, amou
   await page.getByRole('button', { name: 'Add Transaction' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Add New Transaction' });
   await dialog.getByRole('textbox', { name: 'Description' }).fill(description);
-  await dialog.getByRole('spinbutton', { name: 'Amount' }).fill(amount);
+  await dialog.getByRole('textbox', { name: 'Amount' }).fill(amount);
   await dialog.getByRole('combobox', { name: 'Account' }).click();
   await page.getByRole('option', { name: /Household Checking/i }).click();
   await dialog.getByRole('button', { name: 'Add Transaction' }).click();

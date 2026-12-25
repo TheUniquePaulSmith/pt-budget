@@ -82,6 +82,7 @@
     "scanSummary": "已检查{{scanned}}笔交易：{{transfers}}，{{refunds}}，{{rulesApplied}}笔由规则判定类型。",
     "scanSummaryReverted": "已检查{{scanned}}笔交易：{{transfers}}，{{refunds}}，{{rulesApplied}}笔由规则判定类型，{{reverted}}笔恢复为按金额正负判定。",
     "scanTransfers_other": "配对{{count}}笔转账",
+    "scanAwaiting_other": "{{count}} 笔待匹配转账。",
     "scanRefunds_other": "检测到{{count}}笔退款",
     "scanNothingNew": "已检查{{scanned}}笔交易：没有需要新分类的内容。已有：{{transfers}}，{{rules}}。",
     "scanLinkedTransfers_other": "{{count}}笔已关联的转账",
@@ -105,6 +106,7 @@
       "refundUnconfirmed": "退款？",
       "transfer": "转账",
       "transferUnconfirmed": "转账？",
+      "transferPending": "待匹配转账",
       "budget": "预算",
       "trip": "旅行",
       "project": "项目",
@@ -328,6 +330,11 @@
     "confidence": "置信度 {{percent}}%",
     "otherLeg": "另一端：{{account}}",
     "reviewHint": "请从行菜单确认或更改",
+    "awaiting": {
+      "waiting": "另一端应在 {{account}} 中，该账户目前导入至 {{date}}。导入该账户后会自动关联；请从行菜单确认或更改",
+      "unmatched": "{{account}} 已导入至 {{date}}，但没有匹配的行。请从行菜单确认转账或更改类型",
+      "general": "与之前已找到另一端的转账相似"
+    },
     "source": {
       "sign": "按金额正负",
       "rule": "由您的某条类型规则",

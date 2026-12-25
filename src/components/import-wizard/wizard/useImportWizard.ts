@@ -32,6 +32,7 @@ import {
   buildProfileInput,
   createInitialState,
   currentStatement,
+  excludedTempIds,
   identifiersToSave,
   importBlockers,
   importedStatementBalances,
@@ -329,7 +330,12 @@ export function useImportWizard() {
         if (rows.length > 0) {
           try {
             // Transfers between the user's accounts, refunds and type rules among the staged rows.
-            classification = await sliceRef.current.previewImportClassification();
+            // Rows that stay out as likely duplicates must not claim the other leg of a transfer.
+            const kept = new Set(statement.keptLikelyRows);
+            const likely = new Set(result.likelyImported.map((row) => row.rowIndex).filter((index) => !kept.has(index)));
+            classification = await sliceRef.current.previewImportClassification(
+              rows.flatMap((row, position) => (likely.has(row.rowIndex) ? [result.tempIds[position]] : []))
+            );
           } catch (error) {
             log.warn('Could not detect transfers in the staged rows', { operation: 'stage', error });
           }
@@ -372,6 +378,25 @@ export function useImportWizard() {
     }, STAGING_DELAY_MS);
     return () => clearTimeout(timer);
   }, [enqueue, stageNow, stagingStatementId, stagingVersion, stagingWanted]);
+
+  /** Imports likely duplicates after all (or leaves them out again): what counts as a transfer is worked out anew. */
+  const keepLikelyRows = useCallback(
+    (indexes: number[], kept: boolean) => {
+      dispatch({ type: 'likelyKept', indexes, kept });
+      const statementId = currentStatement(stateRef.current)?.id;
+      void enqueue(async () => {
+        const statement = currentStatement(stateRef.current);
+        if (!statement || statement.id !== statementId || !isStagingFresh(statement)) return;
+        try {
+          const classification = await sliceRef.current.previewImportClassification(excludedTempIds(statement));
+          dispatch({ type: 'reclassified', statementId: statement.id, version: statement.rowsVersion, classification });
+        } catch (error) {
+          log.warn('Could not detect transfers in the staged rows', { operation: 'keepLikelyRows', error });
+        }
+      });
+    },
+    [dispatch, enqueue]
+  );
 
   const retryStaging = useCallback(() => {
     const statement = currentStatement(stateRef.current);
@@ -623,6 +648,7 @@ export function useImportWizard() {
       applyReadOptions,
       chooseAccount,
       applyAiProposal,
+      keepLikelyRows,
       retryStaging,
       importCurrent,
       skipCurrent,
@@ -638,6 +664,7 @@ export function useImportWizard() {
       current,
       dispatch,
       importCurrent,
+      keepLikelyRows,
       removeFile,
       reset,
       retryStaging,

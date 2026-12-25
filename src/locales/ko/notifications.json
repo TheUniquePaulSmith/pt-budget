@@ -37,7 +37,8 @@
     "overdue_other": "{{count}}일 연체",
     "noDate": "날짜 없음",
     "snoozedUntil": "{{date}}까지 다시 알림",
-    "notConfirmed": "확인 안 됨"
+    "notConfirmed": "확인 안 됨",
+    "possiblyStopped": "중단된 것으로 보임"
   },
   "dueLabel": {
     "today": "오늘 예정",
@@ -52,7 +53,9 @@
       "bodyWithAmount": "{{date}}에 결제({{amount}})가 예상돼요. 이 경고를 멈추려면 시리즈를 자동 결제로 표시하세요.",
       "unconfirmedTitle": "{{name}} 납부일 {{date}}, 아직 확인되지 않음",
       "unconfirmedBody": "{{account}}은(는) {{through}}까지 가져왔어요. 결제됐는지 보려면 더 최근 내역서를 가져오세요.",
-      "unconfirmedBodyNoAccount": "이 계좌는 {{through}}까지 가져왔어요. 결제됐는지 보려면 더 최근 내역서를 가져오세요."
+      "unconfirmedBodyNoAccount": "이 계좌는 {{through}}까지 가져왔어요. 결제됐는지 보려면 더 최근 내역서를 가져오세요.",
+      "stoppedTitle": "{{name}}: 중단되었나요?",
+      "stoppedBody": "{{date}} 이후 여러 번 예상되었지만 청구가 없습니다. 중단됨으로 표시하거나 아직 이용 중이면 유지하세요."
     },
     "loanPromo": {
       "chargedTitle": "{{name}}: 유예 이자 청구됨",
@@ -114,6 +117,11 @@
     "snoozeAria": "{{title}} 다시 알림",
     "dismiss": "무시",
     "dismissAria": "{{title}} 무시",
+    "stopped": "중단됨",
+    "stoppedAria": "{{title}} 중단됨으로 표시",
+    "stillActive": "아직 이용 중",
+    "stillActiveAria": "{{title}} 활성 상태로 유지",
+    "stoppedFailed": "청구를 중단됨으로 표시할 수 없습니다",
     "snoozeDay": "1일 후 다시 알림",
     "snoozeWeek": "1주 후 다시 알림",
     "pickDate": "날짜 선택…",

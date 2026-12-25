@@ -109,6 +109,15 @@ export function matchRule(
   return null;
 }
 
+/**
+ * The rule whose series a rule's charges belong to. A service that is billed
+ * under a second name has one more rule per name, keyed `<rule_key>#<name>`;
+ * all of them feed the one series of `<rule_key>`.
+ */
+export function seriesRuleKey(ruleKey: string): string {
+  return ruleKey.split('#')[0];
+}
+
 function ruleMatches(normalizedDescription: string, rule: MerchantRule): boolean {
   switch (rule.match_type) {
     case 'exact':

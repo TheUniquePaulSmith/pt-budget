@@ -84,6 +84,8 @@
     "scanSummaryReverted": "Controllate {{scanned}} transazioni: {{transfers}}, {{refunds}}, {{rulesApplied}} tipizzate dalle regole, {{reverted}} riportate al segno dell'importo.",
     "scanTransfers_one": "{{count}} trasferimento abbinato",
     "scanTransfers_other": "{{count}} trasferimenti abbinati",
+    "scanAwaiting_one": "{{count}} trasferimento in sospeso.",
+    "scanAwaiting_other": "{{count}} trasferimenti in sospeso.",
     "scanRefunds_one": "{{count}} rimborso rilevato",
     "scanRefunds_other": "{{count}} rimborsi rilevati",
     "scanNothingNew": "Controllate {{scanned}} transazioni: niente di nuovo da classificare. Già presenti: {{transfers}}, {{rules}}.",
@@ -110,6 +112,7 @@
       "refundUnconfirmed": "Rimborso?",
       "transfer": "Trasferimento",
       "transferUnconfirmed": "Trasferimento?",
+      "transferPending": "Trasferimento in sospeso",
       "budget": "Budget",
       "trip": "Viaggio",
       "project": "Progetto",
@@ -341,6 +344,11 @@
     "confidence": "{{percent}}% di affidabilità",
     "otherLeg": "altra parte: {{account}}",
     "reviewHint": "conferma o modifica dal menu della riga",
+    "awaiting": {
+      "waiting": "L'altra parte è attesa in {{account}}, importato finora fino al {{date}}. Viene collegata quando importi quel conto; conferma o modifica dal menu della riga",
+      "unmatched": "{{account}} è importato fino al {{date}} e non ha una riga corrispondente. Conferma il trasferimento o cambia il tipo dal menu della riga",
+      "general": "somiglia a trasferimenti precedenti la cui altra parte è stata trovata"
+    },
     "source": {
       "sign": "dal segno dell'importo",
       "rule": "da una delle tue regole di tipo",

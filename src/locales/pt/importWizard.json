@@ -222,6 +222,17 @@
       "group": "{{copies}} linhas idênticas: {{date}} · {{description}} · {{amount}}",
       "copy": "Importar a linha {{line}}"
     },
+    "likely": {
+      "title": "Provavelmente já importadas",
+      "help": "Estas linhas têm a mesma data e o mesmo valor de uma transação que esta conta já tem e dizem a mesma coisa com outras palavras: um banco escreve uma transação de forma diferente em cada tipo de download. Elas ficam de fora, a menos que você as marque.",
+      "storedAs": "Já importada como “{{description}}”",
+      "keep": "Importar mesmo assim",
+      "keepAll": "Importar todas as {{total}} mesmo assim"
+    },
+    "otherAccount": {
+      "text": "{{matched}} das {{total}} linhas destas datas já estão em {{account}}. Verifique se este arquivo pertence à conta que você escolheu e se a importação anterior foi para a conta certa.",
+      "change": "Trocar conta"
+    },
     "transfers": {
       "title": "Transferências entre as suas contas",
       "help": "Um par marcado é importado como transferência, então não conta como receita nem como despesa. Desmarque um par para importar as duas linhas como estão.",
@@ -232,6 +243,8 @@
       "possible": "Possível · {{percent}}",
       "refunds_one": "{{count}} reembolso detectado.",
       "refunds_other": "{{count}} reembolsos detectados.",
+      "awaiting_one": "{{count}} linha parece uma transferência cuja outra ponta ainda não foi importada. Ela é importada como transferência pendente, então não conta como receita nem como gasto, e é vinculada quando você importar a outra conta.",
+      "awaiting_other": "{{count}} linhas parecem transferências cuja outra ponta ainda não foi importada. Elas são importadas como transferências pendentes, então não contam como receita nem como gasto, e são vinculadas quando você importar a outra conta.",
       "ruleTyped_one": "{{count}} linha classificada pelas suas regras.",
       "ruleTyped_other": "{{count}} linhas classificadas pelas suas regras."
     },
@@ -275,6 +288,9 @@
     "toImport": "Transações novas",
     "rowsInFile": "Linhas no arquivo",
     "alreadyImported": "Já importadas",
+    "likelyImported_one": "{{count}} linha fica de fora porque esta conta provavelmente já a tem, com outro texto.",
+    "likelyImported_other": "{{count}} linhas ficam de fora porque esta conta provavelmente já as tem, com outro texto.",
+    "reviewLikely": "Revisar",
     "leftOut": "Deixadas de fora",
     "dates": "Datas",
     "transfers": "Transferências",

@@ -44,7 +44,7 @@ async function addTransactionFromDashboard(
 
   const transactionDialog = page.getByRole('dialog', { name: 'Add New Transaction' });
   await transactionDialog.getByRole('textbox', { name: 'Description' }).fill(description);
-  await transactionDialog.getByRole('spinbutton', { name: 'Amount' }).fill(amount);
+  await transactionDialog.getByRole('textbox', { name: 'Amount' }).fill(amount);
   await transactionDialog.getByRole('combobox', { name: 'Account' }).click();
   await page.getByRole('option', { name: new RegExp(accountName, 'i') }).click();
   await transactionDialog.getByRole('button', { name: 'Add Transaction' }).click();

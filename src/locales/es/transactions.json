@@ -84,6 +84,8 @@
     "scanSummaryReverted": "Se revisaron {{scanned}} transacciones: {{transfers}}, {{refunds}}, {{rulesApplied}} con tipo asignado por reglas, {{reverted}} revertidas al signo del importe.",
     "scanTransfers_one": "{{count}} transferencia emparejada",
     "scanTransfers_other": "{{count}} transferencias emparejadas",
+    "scanAwaiting_one": "{{count}} transferencia pendiente.",
+    "scanAwaiting_other": "{{count}} transferencias pendientes.",
     "scanRefunds_one": "{{count}} reembolso detectado",
     "scanRefunds_other": "{{count}} reembolsos detectados",
     "scanNothingNew": "Se revisaron {{scanned}} transacciones: nada nuevo que clasificar. Ya estaba hecho: {{transfers}}, {{rules}}.",
@@ -110,6 +112,7 @@
       "refundUnconfirmed": "¿Reembolso?",
       "transfer": "Transferencia",
       "transferUnconfirmed": "¿Transferencia?",
+      "transferPending": "Transferencia pendiente",
       "budget": "Presupuesto",
       "trip": "Viaje",
       "project": "Proyecto",
@@ -341,6 +344,11 @@
     "confidence": "{{percent}} % de confianza",
     "otherLeg": "otro extremo: {{account}}",
     "reviewHint": "confírmelo o cámbielo desde el menú de la fila",
+    "awaiting": {
+      "waiting": "El otro extremo se espera en {{account}}, importada hasta el {{date}} por ahora. Se vincula cuando importe esa cuenta; confírmelo o cámbielo desde el menú de la fila",
+      "unmatched": "{{account}} está importada hasta el {{date}} y no tiene una fila que coincida. Confirme la transferencia o cambie el tipo desde el menú de la fila",
+      "general": "se parece a transferencias anteriores cuyo otro extremo se encontró"
+    },
     "source": {
       "sign": "por el signo del importe",
       "rule": "por una de sus reglas de tipo",

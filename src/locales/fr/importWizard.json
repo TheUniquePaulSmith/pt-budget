@@ -222,6 +222,17 @@
       "group": "{{copies}} lignes identiques : {{date}} · {{description}} · {{amount}}",
       "copy": "Importer la ligne {{line}}"
     },
+    "likely": {
+      "title": "Probablement déjà importées",
+      "help": "Ces lignes ont la même date et le même montant qu'une transaction que ce compte contient déjà, et disent la même chose autrement : une banque libelle une transaction différemment selon le type de téléchargement. Elles sont exclues sauf si vous les cochez.",
+      "storedAs": "Déjà importée sous « {{description}} »",
+      "keep": "L'importer quand même",
+      "keepAll": "Importer les {{total}} quand même"
+    },
+    "otherAccount": {
+      "text": "{{matched}} des {{total}} lignes de cette période sont déjà dans {{account}}. Vérifiez que ce fichier appartient au compte choisi et que l'importation précédente est allée dans le bon compte.",
+      "change": "Changer de compte"
+    },
     "transfers": {
       "title": "Virements entre vos comptes",
       "help": "Une paire cochée est importée comme virement : elle ne compte ni comme revenu ni comme dépense. Décochez une paire pour importer les deux lignes telles quelles.",
@@ -232,6 +243,8 @@
       "possible": "Possible · {{percent}}",
       "refunds_one": "{{count}} remboursement détecté.",
       "refunds_other": "{{count}} remboursements détectés.",
+      "awaiting_one": "{{count}} ligne ressemble à un virement dont l'autre côté n'est pas encore importé. Elle est importée comme virement en attente, ne compte donc ni comme revenu ni comme dépense, et sera liée quand vous importerez l'autre compte.",
+      "awaiting_other": "{{count}} lignes ressemblent à des virements dont l'autre côté n'est pas encore importé. Elles sont importées comme virements en attente, ne comptent donc ni comme revenus ni comme dépenses, et seront liées quand vous importerez l'autre compte.",
       "ruleTyped_one": "{{count}} ligne typée par vos règles.",
       "ruleTyped_other": "{{count}} lignes typées par vos règles."
     },
@@ -275,6 +288,9 @@
     "toImport": "Nouvelles transactions",
     "rowsInFile": "Lignes du fichier",
     "alreadyImported": "Déjà importées",
+    "likelyImported_one": "{{count}} ligne est exclue, car ce compte la contient probablement déjà sous un autre libellé.",
+    "likelyImported_other": "{{count}} lignes sont exclues, car ce compte les contient probablement déjà sous un autre libellé.",
+    "reviewLikely": "Vérifier",
     "leftOut": "Exclues",
     "dates": "Dates",
     "transfers": "Virements",

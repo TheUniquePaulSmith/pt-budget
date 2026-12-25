@@ -115,6 +115,21 @@ export const IMPORT_QUERIES = {
      GROUP BY t.account_id`,
 
   // --- staging ---
+  // Stored rows with the date and amount of a staged one, in any account; which
+  // of them say the same thing is decided in likelyDuplicates.ts. `exact` is
+  // the predicate of BULK_INSERT_FROM_TEMP: what the import skips by itself.
+  STAGED_DUPLICATE_CANDIDATES: `
+    SELECT tmp.id AS temp_id, tmp.account_id AS staged_account_id, tmp.description AS staged_description,
+           tmp.external_id AS staged_reference, tmp.date,
+           t.id AS stored_id, t.account_id AS stored_account_id, t.description AS stored_description,
+           t.external_id AS stored_reference,
+           (t.transaction_hash = tmp.transaction_hash
+             OR (tmp.external_id IS NOT NULL AND t.account_id = tmp.account_id
+                 AND COALESCE(t.external_id = tmp.external_id, 0))) AS exact
+      FROM temp_import_transactions tmp
+      JOIN transactions t ON t.date = tmp.date AND ABS(t.amount - tmp.amount) < 0.005
+      JOIN accounts a ON a.id = t.account_id
+     ORDER BY tmp.id, t.id`,
   // In file order (ids ascend with the rows handed to staging).
   GET_STAGED_ROWS: `
     SELECT id, account_id, date, amount, description, transaction_hash, hash_variation_seed

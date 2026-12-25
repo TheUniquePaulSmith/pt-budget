@@ -9,7 +9,6 @@ import {
   DialogContent,
   DialogTitle,
   FormControl,
-  InputAdornment,
   InputLabel,
   MenuItem,
   Select,
@@ -26,6 +25,7 @@ import type { TripInsightRow, TripReimbursementStatus } from '@/types/tripExpens
 import { TRIP_REIMBURSEMENT_STATUSES } from '@/types/tripExpenses';
 
 import { tripExpenseErrorKey } from './tripExpensePresentation';
+import { AmountField } from '@/components/common/Form';
 
 export interface TripSplitDialogProps {
   row: TripInsightRow;
@@ -35,7 +35,7 @@ export interface TripSplitDialogProps {
 /** Splits one trip expense into its business part and the personal rest. */
 export default function TripSplitDialog({ row, onClose }: TripSplitDialogProps) {
   const { t } = useTranslation(['trips', 'common']);
-  const { money, date, symbol } = useFormatters();
+  const { money, date } = useFormatters();
   const { setTripAllocations } = useTripDetailSlice();
   const charge = fullBusinessAmount(row.amount);
 
@@ -85,21 +85,18 @@ export default function TripSplitDialog({ row, onClose }: TripSplitDialogProps) 
               {t('split.allPersonal')}
             </Button>
           </Stack>
-          <TextField
+          <AmountField
             label={t('split.businessAmount')}
-            type="number"
             value={business}
-            onChange={(event) => setBusiness(event.target.value)}
+            onValueChange={setBusiness}
+            currency={row.account_currency}
             error={!valid}
             helperText={
               valid
                 ? t('split.personalRest', { amount: money(personal, row.account_currency) })
                 : t('split.amountRange', { max: money(charge, row.account_currency) })
             }
-            inputProps={{ step: '0.01', min: '0', max: String(charge), 'data-testid': 'trip-split-business-amount' }}
-            InputProps={{
-              startAdornment: <InputAdornment position="start">{symbol(row.account_currency)}</InputAdornment>,
-            }}
+            slotProps={{ htmlInput: { 'data-testid': 'trip-split-business-amount' } }}
             fullWidth
           />
           <FormControl fullWidth disabled={!valid || parsed === 0}>

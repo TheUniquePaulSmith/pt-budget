@@ -8,6 +8,7 @@ import type { LoanPaymentUpdate } from '@/contexts/useDatabaseLoansSlice';
 import { useFormatters } from '@/contexts/useFormatters';
 import type { LoanManualPaymentInput } from '@/types/database';
 import type { LoanLedgerEntry } from '@/types/loans';
+import { AmountField } from '@/components/common/Form';
 
 interface LoanPaymentDialogProps {
   open: boolean;
@@ -129,13 +130,14 @@ export default function LoanPaymentDialog({ open, loanId, currency, entry, onClo
                 required
                 slotProps={{ inputLabel: { shrink: true }, htmlInput: { 'data-testid': 'loan-payment-date' } }}
               />
-              <TextField
+              <AmountField
                 label={t('paymentDialog.amount')}
                 value={amount}
-                onChange={(event) => setAmount(event.target.value)}
+                onValueChange={setAmount}
+                currency={currency}
                 size="small"
                 required
-                slotProps={{ htmlInput: { inputMode: 'decimal', 'data-testid': 'loan-payment-amount' } }}
+                slotProps={{ htmlInput: { 'data-testid': 'loan-payment-amount' } }}
               />
             </>
           )}
@@ -144,21 +146,23 @@ export default function LoanPaymentDialog({ open, loanId, currency, entry, onClo
             {t('paymentDialog.splitHelp')}
           </Typography>
           <Box display="flex" gap={2}>
-            <TextField
+            <AmountField
               label={t('paymentDialog.principal')}
               value={principal}
-              onChange={(event) => setPrincipal(event.target.value)}
+              onValueChange={setPrincipal}
+              currency={currency}
               size="small"
               sx={{ flex: 1 }}
-              slotProps={{ htmlInput: { inputMode: 'decimal', 'data-testid': 'loan-payment-principal' } }}
+              slotProps={{ htmlInput: { 'data-testid': 'loan-payment-principal' } }}
             />
-            <TextField
+            <AmountField
               label={t('paymentDialog.interest')}
               value={interest}
-              onChange={(event) => setInterest(event.target.value)}
+              onValueChange={setInterest}
+              currency={currency}
               size="small"
               sx={{ flex: 1 }}
-              slotProps={{ htmlInput: { inputMode: 'decimal', 'data-testid': 'loan-payment-interest' } }}
+              slotProps={{ htmlInput: { 'data-testid': 'loan-payment-interest' } }}
             />
           </Box>
           <TextField label={t('paymentDialog.notes')} value={notes} onChange={(event) => setNotes(event.target.value)} size="small" multiline minRows={2} />

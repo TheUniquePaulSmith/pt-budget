@@ -82,6 +82,8 @@ export const IMPORT_ISSUE_CODES = {
   duplicateInFile: { severity: 'warning', scope: 'row' },
   /** Already stored from an earlier import; will not be imported again. */
   alreadyImported: { severity: 'info', scope: 'row' },
+  /** Same date and amount as a stored transaction and the same wording, printed differently; left out unless kept. */
+  likelyImported: { severity: 'info', scope: 'row' },
 
   // Accounts
   /** The full account number in the file matches one account. */
@@ -96,6 +98,8 @@ export const IMPORT_ISSUE_CODES = {
   /** The file says credit card, the chosen account is checking (or similar). */
   accountTypeMismatch: { severity: 'warning', scope: 'account' },
   accountUnknown: { severity: 'blocker', scope: 'account' },
+  /** Another account already has most of these rows. */
+  rowsInOtherAccount: { severity: 'warning', scope: 'account' },
 
   // Coverage against what is already stored
   /** Days between the last import and the start of this file are not covered. */

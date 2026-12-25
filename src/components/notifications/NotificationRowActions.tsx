@@ -4,7 +4,9 @@
  * Done / Snooze / Dismiss for one notification row. Shared by the page grid
  * and the dashboard card; the snooze menu offers 1 day, 1 week, or a date. A
  * payment that is not confirmed overdue yet also offers to import a newer
- * statement (inside the shell, which owns page navigation).
+ * statement (inside the shell, which owns page navigation). A charge that
+ * looks stopped is a question instead: "It stopped" makes the series inactive,
+ * "Still active" puts the question away.
  */
 
 import React, { useState } from 'react';
@@ -30,7 +32,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useShellNavigate } from '@/components/common/Layout/slots/ShellNavigation';
 import { addDaysISO, isDateOnly, todayLocalISO } from '@/lib/dateOnly';
-import { isUnconfirmedOverdue, type SnoozePreset } from '@/lib/notificationService';
+import { isUnconfirmedOverdue, possiblyStoppedSince, type SnoozePreset } from '@/lib/notificationService';
 import type { AppNotification } from '@/types/database';
 
 export interface NotificationRowActionsProps {
@@ -40,6 +42,8 @@ export interface NotificationRowActionsProps {
   onComplete: (notification: AppNotification) => Promise<void>;
   onSnooze: (id: number, until: SnoozePreset | string) => Promise<void>;
   onDismiss: (id: number) => Promise<void>;
+  /** Marks a recurring series as stopped; the answer to a "has it stopped?" alert. */
+  onSeriesStopped: (seriesId: number) => Promise<void>;
   onError?: (message: string) => void;
   /** Smaller icon buttons for dense surfaces. */
   size?: 'small' | 'medium';
@@ -53,6 +57,7 @@ export default function NotificationRowActions({
   onComplete,
   onSnooze,
   onDismiss,
+  onSeriesStopped,
   onError,
   size = 'small',
   today,
@@ -82,6 +87,8 @@ export default function NotificationRowActions({
     !closed &&
     navigate !== null &&
     (notification.type === 'stale_account' || isUnconfirmedOverdue(notification, today ?? todayLocalISO()));
+  const seriesId = notification.entity_id;
+  const asksIfStopped = !closed && seriesId != null && possiblyStoppedSince(notification) !== null;
   const doneLabel = notification.kind === 'reminder' && notification.recurrence !== 'once' ? t('rowActions.doneAdvance') : t('rowActions.done');
 
   return (
@@ -99,6 +106,37 @@ export default function NotificationRowActions({
           </IconButton>
         </Tooltip>
       )}
+      {asksIfStopped ? (
+        <>
+          <Button
+            size="small"
+            variant="outlined"
+            color="warning"
+            aria-label={t('rowActions.stoppedAria', { title: displayTitle })}
+            data-testid={`notification-stopped-${notification.id}`}
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await onSeriesStopped(seriesId);
+                await onDismiss(notification.id);
+              }, t('rowActions.stoppedFailed'))
+            }
+            sx={{ whiteSpace: 'nowrap', py: 0, minHeight: 28 }}
+          >
+            {t('rowActions.stopped')}
+          </Button>
+          <Button
+            size="small"
+            aria-label={t('rowActions.stillActiveAria', { title: displayTitle })}
+            data-testid={`notification-still-active-${notification.id}`}
+            disabled={busy}
+            onClick={() => run(() => onDismiss(notification.id), t('rowActions.dismissFailed'))}
+            sx={{ whiteSpace: 'nowrap', py: 0, minHeight: 28 }}
+          >
+            {t('rowActions.stillActive')}
+          </Button>
+        </>
+      ) : (
       <Tooltip title={doneLabel}>
         <span>
           <IconButton
@@ -113,6 +151,7 @@ export default function NotificationRowActions({
           </IconButton>
         </span>
       </Tooltip>
+      )}
       <Tooltip title={t('rowActions.snooze')}>
         <span>
           <IconButton
@@ -126,6 +165,7 @@ export default function NotificationRowActions({
           </IconButton>
         </span>
       </Tooltip>
+      {!asksIfStopped && (
       <Tooltip title={t('rowActions.dismiss')}>
         <span>
           <IconButton
@@ -139,6 +179,7 @@ export default function NotificationRowActions({
           </IconButton>
         </span>
       </Tooltip>
+      )}
 
       <Menu open={menuAnchor !== null} anchorEl={menuAnchor} onClose={() => setMenuAnchor(null)}>
         <MenuItem

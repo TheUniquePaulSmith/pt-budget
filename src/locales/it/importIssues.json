@@ -171,6 +171,10 @@
       "title": "Righe che hai già importato",
       "detail": "Queste transazioni sono già nel conto grazie a un'importazione precedente, quindi non vengono aggiunte di nuovo."
     },
+    "likelyImported": {
+      "title": "Righe che questo conto probabilmente contiene già",
+      "detail": "La data e l'importo sono gli stessi di un'importazione precedente e il testo dice la stessa cosa, solo scritto in modo diverso, quindi queste righe vengono escluse a meno che tu non le tenga."
+    },
     "accountRecognised": {
       "title": "Conto riconosciuto",
       "detail": "Il numero di conto completo presente nel file corrisponde a questo conto."
@@ -203,6 +207,10 @@
       "title": "Non sappiamo a quale conto si riferisce questo file",
       "detail": "Nulla nel file corrisponde a uno dei tuoi conti. Scegli un conto oppure aggiungine uno nuovo.",
       "summary": "Nulla nel file corrispondeva a un conto"
+    },
+    "rowsInOtherAccount": {
+      "title": "Un altro conto contiene già queste righe",
+      "detail": "La maggior parte delle righe è già in un altro conto. Questo file, o quello precedente, potrebbe essere finito nel conto sbagliato."
     },
     "gapSinceLastImport": {
       "title_one": "{{count}} giorno non è coperto",

@@ -3,15 +3,25 @@
 // Page-facing slices for the notifications feature. Re-exported from
 // useDatabaseSlices.ts (the hub); owned by the notifications agent.
 
+import { useCallback } from 'react';
+
 import {
   useDatabaseCollections,
   useDatabaseNotifications,
   useDatabaseStatus,
+  useDatabaseSubscriptions,
 } from './DatabaseContext';
+
+/** The answer to a "has it stopped?" alert: the series goes inactive (restorable on the Subscriptions page). */
+function useMarkSeriesStopped() {
+  const { updateRecurringSeriesStatus } = useDatabaseSubscriptions();
+  return useCallback((seriesId: number) => updateRecurringSeriesStatus(seriesId, 'inactive'), [updateRecurringSeriesStatus]);
+}
 
 /** Everything the Notifications page needs. */
 export function useNotificationsPageSlice() {
   const collections = useDatabaseCollections();
+  const markSeriesStopped = useMarkSeriesStopped();
   const notifications = useDatabaseNotifications();
 
   return {
@@ -29,6 +39,7 @@ export function useNotificationsPageSlice() {
     deleteNotification: notifications.deleteNotification,
     completeNotification: notifications.completeNotification,
     snoozeNotification: notifications.snoozeNotification,
+    markSeriesStopped,
     dismissNotification: notifications.dismissNotification,
     getNotificationSettings: notifications.getNotificationSettings,
     upsertNotificationSetting: notifications.upsertNotificationSetting,
@@ -39,6 +50,7 @@ export function useNotificationsPageSlice() {
 /** Bell badge and dashboard card: read-only view of the cached collection plus row actions. */
 export function useNotificationBadgeSlice() {
   const collections = useDatabaseCollections();
+  const markSeriesStopped = useMarkSeriesStopped();
   const notifications = useDatabaseNotifications();
 
   return {
@@ -48,6 +60,7 @@ export function useNotificationBadgeSlice() {
     setNotificationStatus: notifications.setNotificationStatus,
     completeNotification: notifications.completeNotification,
     snoozeNotification: notifications.snoozeNotification,
+    markSeriesStopped,
     dismissNotification: notifications.dismissNotification,
     getNotificationSettings: notifications.getNotificationSettings,
     getNotificationPreferences: notifications.getNotificationPreferences,

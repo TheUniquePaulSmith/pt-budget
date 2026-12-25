@@ -14,7 +14,8 @@
     "avgDailySpend": "일평균 지출",
     "daysElapsed_other": "{{count}}일 경과",
     "topExpenseCategory": "최대 지출 카테고리",
-    "noSpendingData": "지출 데이터 없음"
+    "noSpendingData": "지출 데이터 없음",
+    "allUncategorized": "모두 미분류"
   },
   "budgetStatusCard": {
     "title": "이번 달 예산",
@@ -41,6 +42,9 @@
   },
   "charts": {
     "tabsLabel": "대시보드 차트 섹션",
+    "hideUncategorized": "미분류 숨기기",
+    "uncategorizedHidden": "여기서는 미분류가 숨겨져 있습니다: {{amount}} (지출의 {{percent}}). 합계에는 계속 포함됩니다.",
+    "allUncategorized": "이 기간의 모든 지출이 미분류입니다",
     "tabs": {
       "spendingBreakdown": "지출 분석",
       "budgetHealth": "예산 건전성",

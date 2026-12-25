@@ -13,6 +13,7 @@ import {
 import {
   CheckCircleOutline as ConfirmIcon,
   Edit as EditIcon,
+  EventBusy as StoppedIcon,
   ExpandLess as ExpandLessIcon,
   ExpandMore as ExpandMoreIcon,
   ReceiptLong as ViewIcon,
@@ -28,6 +29,7 @@ import { useFormatters } from '@/contexts/useFormatters';
 import { DEFAULT_POSTING_GRACE_DAYS, dueConfirmation, type DueConfirmation } from '@/lib/accountFreshness';
 import { todayLocalISO } from '@/lib/dateOnly';
 import { hasPaymentInWindow, seriesDueDate } from '@/lib/notificationService';
+import { seriesLapse } from '@/lib/seriesLapse';
 import type { AccountFreshness, RecurringSeries } from '@/types/database';
 
 /**
@@ -53,6 +55,17 @@ function overdueState(
   return dueConfirmation(dueDate, account, today, graceDays);
 }
 
+/** The last charge of an active series that looks stopped (`seriesLapse`), else null. */
+function stoppedSince(
+  series: RecurringSeries,
+  freshness: ReadonlyMap<number, AccountFreshness> | undefined,
+  graceDays: number
+): string | null {
+  if (series.status !== 'active') return null;
+  const account = series.latest_account_id == null ? undefined : freshness?.get(series.latest_account_id);
+  return seriesLapse(series, account?.dataThrough ?? null, todayLocalISO(), graceDays)?.lastPaid ?? null;
+}
+
 interface SeriesTableProps {
   title: string;
   series: RecurringSeries[];
@@ -60,6 +73,8 @@ interface SeriesTableProps {
   onConfirm?: (series: RecurringSeries) => void;
   onIgnore?: (series: RecurringSeries) => void;
   onRestore?: (series: RecurringSeries) => void;
+  /** Offered on a series that looks stopped. */
+  onStopped?: (series: RecurringSeries) => void;
   onEdit: (series: RecurringSeries) => void;
   onViewTransactions: (series: RecurringSeries) => void;
   collapsible?: boolean;
@@ -78,6 +93,7 @@ const SeriesTable: React.FC<SeriesTableProps> = ({
   onConfirm,
   onIgnore,
   onRestore,
+  onStopped,
   onEdit,
   onViewTransactions,
   collapsible = true,
@@ -148,14 +164,26 @@ const SeriesTable: React.FC<SeriesTableProps> = ({
       {
         field: 'next_expected_date',
         headerName: t('seriesTable.columnNextExpected'),
-        width: 165,
+        width: 220,
         renderCell: (params) => {
-          const state = overdueState(params.row, freshness, graceDays);
+          const stopped = stoppedSince(params.row, freshness, graceDays);
+          const state = stopped ? 'not_due' : overdueState(params.row, freshness, graceDays);
           const accountId = params.row.latest_account_id;
           const through = accountId == null ? null : freshness?.get(accountId)?.dataThrough;
           return (
             <Box display="flex" alignItems="center" gap={1}>
               {params.row.next_expected_date || '—'}
+              {stopped && (
+                <Tooltip title={t('seriesTable.possiblyStoppedHelp', { date: date(stopped) })}>
+                  <Chip
+                    label={t('seriesTable.possiblyStopped')}
+                    size="small"
+                    color="warning"
+                    variant="outlined"
+                    data-testid={`series-possibly-stopped-${params.row.id}`}
+                  />
+                </Tooltip>
+              )}
               {state === 'confirmed' && <Chip label={t('seriesTable.overdue')} size="small" color="warning" />}
               {state === 'unconfirmed' && (
                 <Tooltip
@@ -233,6 +261,18 @@ const SeriesTable: React.FC<SeriesTableProps> = ({
                 </IconButton>
               </Tooltip>
             )}
+            {onStopped && stoppedSince(params.row, freshness, graceDays) && (
+              <Tooltip title={t('seriesTable.stoppedTooltip')}>
+                <IconButton
+                  size="small"
+                  color="warning"
+                  onClick={() => onStopped(params.row)}
+                  data-testid={`series-stopped-${params.row.id}`}
+                >
+                  <StoppedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
             {onIgnore && (
               <Tooltip title={t('seriesTable.ignoreTooltip')}>
                 <IconButton size="small" onClick={() => onIgnore(params.row)}>
@@ -261,7 +301,7 @@ const SeriesTable: React.FC<SeriesTableProps> = ({
         ),
       },
     ];
-  }, [accountName, date, freshness, graceDays, money, onConfirm, onIgnore, onRestore, onEdit, onViewTransactions, t]);
+  }, [accountName, date, freshness, graceDays, money, onConfirm, onIgnore, onRestore, onStopped, onEdit, onViewTransactions, t]);
 
   if (series.length === 0 && !emptyMessage) {
     return null;

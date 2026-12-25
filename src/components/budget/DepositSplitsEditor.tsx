@@ -24,6 +24,7 @@ import type { AccountLabels } from '@/lib/accountLabels';
 import { useFormatters } from '@/contexts/useFormatters';
 import { allocatePaycheck, type SplitValidationCode } from '@/lib/incomeMatching';
 import type { Account, IncomeSplitAllocation } from '@/types/database';
+import { AmountField } from '@/components/common/Form';
 
 /** A split line as the form holds it: '' = no account chosen yet, 'untracked' = an account the app does not track. */
 export interface SplitDraft {
@@ -139,17 +140,26 @@ export function DepositSplitsEditor({ splits, onChange, accounts, accountLabels,
               ))}
             </Select>
           </FormControl>
-          {split.allocation !== 'remainder' ? (
+          {split.allocation === 'fixed' ? (
+            <AmountField
+              size="small"
+              label={t('common:fields.amount')}
+              value={split.value}
+              onValueChange={(value) => update(index, { value })}
+              sx={{ flex: 1, minWidth: 0 }}
+              slotProps={{ htmlInput: { 'data-testid': `income-split-value-${index}` } }}
+            />
+          ) : split.allocation === 'percent' ? (
             <TextField
               size="small"
               type="number"
-              label={split.allocation === 'fixed' ? t('common:fields.amount') : t('incomeSources.splits.percent')}
+              label={t('incomeSources.splits.percent')}
               value={split.value}
               onChange={(event) => update(index, { value: event.target.value })}
               sx={{ flex: 1, minWidth: 0 }}
               slotProps={{
-                htmlInput: { min: 0, step: split.allocation === 'fixed' ? 0.01 : 0.1, 'data-testid': `income-split-value-${index}` },
-                input: split.allocation === 'percent' ? { endAdornment: <InputAdornment position="end">%</InputAdornment> } : undefined,
+                htmlInput: { min: 0, step: 0.1, 'data-testid': `income-split-value-${index}` },
+                input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
               }}
             />
           ) : (

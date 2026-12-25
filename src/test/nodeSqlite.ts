@@ -59,7 +59,7 @@ export function createTransport(db: SqliteDatabase): TestTransport {
     batchQueryReturning: async (sql: string, parameterSets: unknown[][] = []) =>
       run(() => {
         const statement = db.prepare(sql);
-        return parameterSets.map((parameters) => statement.all(...bind(parameters)));
+        return parameterSets.flatMap((parameters) => statement.all(...bind(parameters)));
       }),
     exec: async (sql: string) => run(() => db.exec(sql)),
     setJournal: (changeSetId: number | null) => {

@@ -5,10 +5,12 @@ import {
   classifyTransactions,
   countClassificationRuleMatches,
   dayGap,
+  partnerLookup,
   DEFAULT_TRANSFER_WINDOW_DAYS,
   REFUND_LOOKBACK_DAYS,
 } from './transactionClassifier';
 import { normalizeDescription } from './merchantMatchingService';
+import { isAwaitingTransfer, learnTransferPartners, type AccountDataRange } from './pendingTransfers';
 import { addDaysISO } from './dateOnly';
 import { logger } from './logging';
 import type {
@@ -18,6 +20,7 @@ import type {
   TransactionType,
 } from '../types/database';
 import type {
+  AwaitingTransfer,
   ClassifiableTransaction,
   ClassificationScanSummary,
   ImportClassificationPreview,
@@ -194,10 +197,14 @@ export class ClassificationService {
    * Classifies the rows staged in temp_import_transactions against each other
    * and against stored rows around the file's date range. Nothing is written;
    * the import applies the user's choice with applyStagedDecisions /
-   * applyDecisions.
+   * applyDecisions. `excludedTempIds` are staged rows that will not be
+   * imported (likely duplicates): they must not claim another row's other leg.
    */
-  async previewImport(): Promise<ImportClassificationPreview> {
-    const stagedRows = (await this.worker.query(CLASSIFICATION_QUERIES.GET_STAGED_CLASSIFIABLE)).map(mapStagedRow);
+  async previewImport(excludedTempIds: number[] = []): Promise<ImportClassificationPreview> {
+    const excluded = new Set(excludedTempIds);
+    const stagedRows = (await this.worker.query(CLASSIFICATION_QUERIES.GET_STAGED_CLASSIFIABLE))
+      .map(mapStagedRow)
+      .filter((row) => row.tempId === null || !excluded.has(row.tempId));
     const empty: ImportClassificationPreview = {
       pairs: [],
       rowDecisions: [],
@@ -206,6 +213,7 @@ export class ClassificationService {
         stagedRows: 0,
         ruleMatches: 0,
         refundsInferred: 0,
+        transfersAwaiting: 0,
         transfersDetected: 0,
         transfersWithExisting: 0,
         possibleTransfers: 0,
@@ -220,7 +228,12 @@ export class ClassificationService {
         addDaysISO(String(range.max_date), DEFAULT_TRANSFER_WINDOW_DAYS),
       ])
     ).map(mapStoredRow);
-    const [rules, accountNames] = await Promise.all([this.enabledRules(), this.accountNames()]);
+    const [rules, accountNames, accountRanges, storedRows] = await Promise.all([
+      this.enabledRules(),
+      this.accountNames(),
+      this.accountRanges(),
+      this.worker.query(CLASSIFICATION_QUERIES.GET_ALL_CLASSIFIABLE).then((data) => data.map(mapStoredRow)),
+    ]);
 
     const newKeys = new Set(stagedRows.map((row) => row.key));
     const result = classifyTransactions({
@@ -229,6 +242,8 @@ export class ClassificationService {
       mode: 'import',
       newKeys,
       newGroupId,
+      accountRanges,
+      history: [...storedRows, ...stagedRows],
     });
 
     const rowsByKey = new Map<string, ClassifiableTransaction>();
@@ -273,7 +288,8 @@ export class ClassificationService {
       summary: {
         stagedRows: stagedRows.length,
         ruleMatches: rowDecisions.filter((decision) => decision.source === 'rule').length,
-        refundsInferred: rowDecisions.filter((decision) => decision.source === 'inferred').length,
+        refundsInferred: rowDecisions.filter((decision) => decision.type === 'refund' && decision.source === 'inferred').length,
+        transfersAwaiting: rowDecisions.filter((decision) => decision.type === 'transfer' && decision.source === 'inferred').length,
         transfersDetected: result.pairs.length,
         transfersWithExisting: result.pairs.filter(
           (pair) => !newKeys.has(pair.outKey) || !newKeys.has(pair.inKey)
@@ -357,11 +373,12 @@ export class ClassificationService {
 
   /** Re-classifies every unlocked stored row (rules, pairing, refund inference). */
   async runScan(): Promise<ClassificationScanSummary> {
-    const [rows, rules] = await Promise.all([
+    const [rows, rules, accountRanges] = await Promise.all([
       this.worker.query(CLASSIFICATION_QUERIES.GET_ALL_CLASSIFIABLE).then((data) => data.map(mapStoredRow)),
       this.enabledRules(),
+      this.accountRanges(),
     ]);
-    const result = classifyTransactions({ rules, rows, mode: 'scan', newGroupId });
+    const result = classifyTransactions({ rules, rows, mode: 'scan', newGroupId, accountRanges });
     await this.applyDecisions(result.decisions);
 
     // What holds after the scan, so a run that changed nothing can still say
@@ -391,7 +408,9 @@ export class ClassificationService {
       scanned: rows.length,
       rulesApplied: result.decisions.filter((decision) => decision.source === 'rule').length,
       transfersPaired: result.pairs.length,
-      refundsInferred: result.decisions.filter((decision) => decision.source === 'inferred').length,
+      refundsInferred: result.decisions.filter((decision) => decision.type === 'refund' && decision.source === 'inferred').length,
+      transfersAwaiting: result.decisions.filter((decision) => decision.type === 'transfer' && decision.source === 'inferred')
+        .length,
       reverted: result.decisions.filter((decision) => decision.source === 'sign').length,
       transfersLinked: [...groupSizes.values()].filter((size) => size >= 2).length,
       ruleTyped,
@@ -416,6 +435,29 @@ export class ClassificationService {
   async countNeedsReview(): Promise<number> {
     const rows = await this.worker.query(CLASSIFICATION_QUERIES.COUNT_NEEDS_REVIEW);
     return Number(rows[0]?.count ?? 0);
+  }
+
+  /** The transfers still waiting for their other side, with the account it is expected in. */
+  async getAwaitingTransfers(): Promise<AwaitingTransfer[]> {
+    const [rows, ranges] = await Promise.all([
+      this.worker.query(CLASSIFICATION_QUERIES.GET_ALL_CLASSIFIABLE).then((data) => data.map(mapStoredRow)),
+      this.accountRanges(),
+    ]);
+    const awaiting = rows.filter(isAwaitingTransfer);
+    if (awaiting.length === 0) return [];
+    const partnerFor = learnTransferPartners(rows, partnerLookup(rows), ranges, DEFAULT_TRANSFER_WINDOW_DAYS);
+    return awaiting.flatMap((row) => {
+      const partner = partnerFor(row);
+      if (!partner || row.id === null) return [];
+      return [
+        {
+          transactionId: row.id,
+          accountId: partner.accountId,
+          state: partner.waiting ? ('waiting' as const) : ('unmatched' as const),
+          dataThrough: ranges.get(partner.accountId)?.through ?? null,
+        },
+      ];
+    });
   }
 
   /**
@@ -519,6 +561,13 @@ export class ClassificationService {
       type_locked: Number(row.type_locked ?? 0),
       transfer_group_id: row.transfer_group_id ?? null,
     };
+  }
+
+  private async accountRanges(): Promise<Map<number, AccountDataRange>> {
+    const rows = await this.worker.query(CLASSIFICATION_QUERIES.ACCOUNT_DATA_RANGES);
+    return new Map(
+      rows.map((row: any) => [Number(row.account_id), { firstDate: row.first_date ?? null, through: row.data_through ?? null }])
+    );
   }
 
   private async accountNames(): Promise<Map<number, string>> {

@@ -15,6 +15,11 @@
  *   3. refund inference: money back from a merchant that was charged earlier,
  *      or any money arriving on a credit card (cards do not receive earnings).
  *
+ * Between 2 and 3 sits a transfer whose other side is not imported yet: the
+ * wording was matched with another account before, and that account's data does
+ * not reach the row's date (pendingTransfers.ts). It is typed as a transfer the
+ * user is asked about, and pairs normally once the other statement arrives.
+ *
  * Anything else keeps the sign default (negative = expense, positive = income).
  * Rows the user typed by hand (type_locked) are never changed; a locked
  * transfer may still be paired so it gains its counterpart.
@@ -29,6 +34,7 @@ import type {
   TypeDecision,
 } from '../types/classification';
 import { normalizeDescription } from './merchantMatchingService';
+import { isAwaitingTransfer, learnTransferPartners } from './pendingTransfers';
 
 export const DEFAULT_TRANSFER_WINDOW_DAYS = 7;
 export const DEFAULT_MIN_PAIR_CONFIDENCE = 0.6;
@@ -347,6 +353,21 @@ export function inferRefund(
   return null;
 }
 
+/** The account each row is matched with: its stored transfer group, or a pair found in this run. */
+export function partnerLookup(
+  rows: ClassifiableTransaction[],
+  found: ReadonlyMap<string, number> = new Map()
+): (row: ClassifiableTransaction) => number | null {
+  const groups = new Map<string, ClassifiableTransaction[]>();
+  for (const row of rows) {
+    if (row.transfer_group_id) groups.set(row.transfer_group_id, [...(groups.get(row.transfer_group_id) ?? []), row]);
+  }
+  return (row) => {
+    const other = groups.get(row.transfer_group_id ?? '')?.find((leg) => leg.account_id !== row.account_id);
+    return found.get(row.key) ?? other?.account_id ?? null;
+  };
+}
+
 /**
  * Classifies `rows` (see ClassifyOptions for the two modes) and returns the
  * decisions that differ from what the rows carry now.
@@ -414,6 +435,25 @@ export function classifyTransactions(options: ClassifyOptions): ClassifyResult {
     pairedKeys.set(pair.in.row.key, { pair, groupId });
     pairs.push(toSuggestion(pair));
   }
+
+  // Transfers waiting for a statement that is not imported yet: learned from the
+  // pairs already stored and the ones just found.
+  const partnerFor = options.accountRanges
+    ? learnTransferPartners(
+        options.history ?? options.rows,
+        partnerLookup(
+          options.history ?? options.rows,
+          new Map(
+            [...pairedKeys].map(([key, { pair }]) => [
+              key,
+              pair.out.row.key === key ? pair.in.row.account_id : pair.out.row.account_id,
+            ])
+          )
+        ),
+        options.accountRanges,
+        windowDays
+      )
+    : null;
 
   // 3. Refund inference — charges indexed by account + merchant.
   const chargesByAccountMerchant = new Map<string, ClassifiableTransaction[]>();
@@ -484,8 +524,22 @@ export function classifyTransactions(options: ClassifyOptions): ClassifyResult {
         reasons: [`matches your rule "${rule.pattern}"`],
       };
     } else {
-      const refund = inferRefund(row, normalizedByKey.get(row.key) ?? '', chargesByAccountMerchant);
-      decision = refund
+      const partner = partnerFor?.(row) ?? null;
+      // Assumed earlier and still unmatched although the other account is imported by now: keep asking.
+      const expected = partner && (partner.waiting || isAwaitingTransfer(row)) ? partner : null;
+      const refund = expected ? null : inferRefund(row, normalizedByKey.get(row.key) ?? '', chargesByAccountMerchant);
+      decision = expected
+        ? {
+            key: row.key,
+            type: 'transfer',
+            source: 'inferred',
+            confidence: expected.confidence,
+            transferGroupId: null,
+            ruleId: null,
+            pairedWithKey: null,
+            reasons: ['matches earlier transfers whose other side is not imported yet'],
+          }
+        : refund
         ? {
             key: row.key,
             type: 'refund',

@@ -39,7 +39,8 @@
     "overdue_other": "Scaduta da {{count}} giorni",
     "noDate": "Nessuna data",
     "snoozedUntil": "Posticipata fino al {{date}}",
-    "notConfirmed": "Non confermato"
+    "notConfirmed": "Non confermato",
+    "possiblyStopped": "Forse terminato"
   },
   "dueLabel": {
     "today": "scade oggi",
@@ -56,7 +57,9 @@
       "bodyWithAmount": "Pagamento ({{amount}}) previsto il {{date}}. Contrassegna la serie come addebito automatico per interrompere questi avvisi.",
       "unconfirmedTitle": "{{name}} scadeva il {{date}}, non ancora confermato",
       "unconfirmedBody": "{{account}} è importato fino al {{through}}. Importa un estratto conto più recente per vedere se è stato pagato.",
-      "unconfirmedBodyNoAccount": "Il conto è importato fino al {{through}}. Importa un estratto conto più recente per vedere se è stato pagato."
+      "unconfirmedBodyNoAccount": "Il conto è importato fino al {{through}}. Importa un estratto conto più recente per vedere se è stato pagato.",
+      "stoppedTitle": "{{name}}: è terminato?",
+      "stoppedBody": "Nessun addebito dal {{date}}, anche se ne erano previsti diversi. Segnalo come terminato oppure mantienilo se è ancora attivo."
     },
     "loanPromo": {
       "chargedTitle": "{{name}}: interessi differiti addebitati",
@@ -118,6 +121,11 @@
     "snoozeAria": "Posticipa {{title}}",
     "dismiss": "Ignora",
     "dismissAria": "Ignora {{title}}",
+    "stopped": "È terminato",
+    "stoppedAria": "Segna {{title}} come terminato",
+    "stillActive": "Ancora attivo",
+    "stillActiveAria": "Mantieni {{title}} come attivo",
+    "stoppedFailed": "Impossibile segnare l’addebito come terminato",
     "snoozeDay": "Posticipa di 1 giorno",
     "snoozeWeek": "Posticipa di 1 settimana",
     "pickDate": "Scegli una data…",

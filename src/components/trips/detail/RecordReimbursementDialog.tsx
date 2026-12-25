@@ -14,7 +14,6 @@ import {
   FormControlLabel,
   FormGroup,
   FormHelperText,
-  InputAdornment,
   Stack,
   TextField,
   Typography,
@@ -28,6 +27,7 @@ import type { Trip } from '@/types/database';
 import type { TripDepositCandidate, TripInsightRow, TripReimbursement } from '@/types/tripExpenses';
 
 import { shiftIsoDate, todayIsoDate, tripExpenseErrorKey } from './tripExpensePresentation';
+import { AmountField } from '@/components/common/Form';
 
 const log = logger.child({ component: 'RecordReimbursementDialog' });
 
@@ -47,7 +47,7 @@ export interface RecordReimbursementDialogProps {
  */
 export default function RecordReimbursementDialog({ trip, rows, outstanding, receipt, onClose }: RecordReimbursementDialogProps) {
   const { t } = useTranslation(['trips', 'common']);
-  const { money, date, symbol } = useFormatters();
+  const { money, date } = useFormatters();
   const { findTripDepositCandidates, addTripReimbursement, updateTripReimbursement } = useTripDetailSlice();
 
   const [amount, setAmount] = useState(() =>
@@ -158,13 +158,11 @@ export default function RecordReimbursementDialog({ trip, rows, outstanding, rec
             {t('reimburse.intro')}
           </Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <TextField
+            <AmountField
               label={t('reimburse.amount')}
-              type="number"
               value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              inputProps={{ step: '0.01', min: '0', 'data-testid': 'trip-reimbursement-amount' }}
-              InputProps={{ startAdornment: <InputAdornment position="start">{symbol()}</InputAdornment> }}
+              onValueChange={setAmount}
+              slotProps={{ htmlInput: { 'data-testid': 'trip-reimbursement-amount' } }}
               helperText={t('reimburse.amountHelp')}
               fullWidth
               required

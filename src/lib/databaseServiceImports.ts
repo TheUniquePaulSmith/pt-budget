@@ -34,6 +34,11 @@ import type { DatabaseWorkerTransport } from './databaseService';
 import { parseDecisionKey } from './databaseServiceClassification';
 import type { ClassifiedHistoryRow } from './aiClassificationSuggestions';
 import { planLabelCarry, summarizeLabelCarry, type LabelCarryCandidate, type LabelCarrySummary } from './labelCarry';
+import {
+  findLikelyDuplicates,
+  findOtherAccountOverlap,
+  type DuplicateCandidate,
+} from './likelyDuplicates';
 import { logger } from './logging';
 import { CLASSIFICATION_QUERIES, IMPORT_BATCH_QUERIES, TRANSACTION_QUERIES } from './sqlQueries';
 import { IMPORT_QUERIES } from './sqlQueriesImports';
@@ -133,6 +138,21 @@ function checkpointParams(checkpoints: AccountCheckpointInput[], batchId: number
     params.push([checkpoint.accountId, batchId, checkpoint.dataThrough, checkpoint.throughSource, latest]);
   }
   return params;
+}
+
+function mapToDuplicateCandidate(row: any): DuplicateCandidate {
+  return {
+    tempId: Number(row.temp_id),
+    stagedAccountId: Number(row.staged_account_id),
+    stagedDescription: String(row.staged_description ?? ''),
+    stagedReference: row.staged_reference ?? null,
+    storedId: Number(row.stored_id),
+    storedAccountId: Number(row.stored_account_id),
+    storedDescription: String(row.stored_description ?? ''),
+    storedReference: row.stored_reference ?? null,
+    date: String(row.date),
+    exact: Number(row.exact ?? 0) === 1,
+  };
 }
 
 export function mapToImportBatch(row: any): ImportBatch {
@@ -444,11 +464,15 @@ export class ImportsService {
    * already stored and which repeat inside the file. Identical rows in one
    * file are all kept by default: the n-th copy carries variation seed n, so
    * it never collides on the unique hash and a later overlapping import
-   * matches each stored copy by its seed.
+   * matches each stored copy by its seed. A row the bank printed differently
+   * in an earlier file has another hash: it is reported as likely stored, and
+   * so is another account that already holds most of the file.
    */
   async stageRows(rows: StagedRowInput[]): Promise<StageResult> {
     await this.discardStaged();
-    if (rows.length === 0) return { tempIds: [], alreadyImported: [], duplicateGroups: [] };
+    if (rows.length === 0) {
+      return { tempIds: [], alreadyImported: [], duplicateGroups: [], likelyImported: [], otherAccount: null };
+    }
 
     // A reference that repeats within one account in the file does not
     // identify a transaction, so none of those rows carries it.
@@ -501,12 +525,35 @@ export class ImportsService {
       parameterSets
     );
     const duplicates = await this.worker.query(TRANSACTION_QUERIES.CHECK_DUPLICATES_IN_TEMP);
+    const tempIds = inserted.map((row) => Number(row.id));
+    const alreadyImported = duplicates
+      .map((row) => rowIndexByStagedHash.get(String(row.transaction_hash)))
+      .filter((rowIndex): rowIndex is number => rowIndex !== undefined);
+    const candidates = (await this.worker.query(IMPORT_QUERIES.STAGED_DUPLICATE_CANDIDATES)).map(mapToDuplicateCandidate);
+    const rowIndexByTempId = new Map(tempIds.map((tempId, position) => [tempId, rows[position].rowIndex]));
+    const alreadyIndexes = new Set(alreadyImported);
+    const likely = findLikelyDuplicates(
+      candidates.filter((candidate) => candidate.exact || !alreadyIndexes.has(rowIndexByTempId.get(candidate.tempId)!))
+    );
+    const otherAccountIds = distinct(
+      candidates
+        .filter((candidate) => candidate.storedAccountId !== candidate.stagedAccountId)
+        .map((candidate) => candidate.storedAccountId)
+    );
 
     return {
-      tempIds: inserted.map((row) => Number(row.id)),
-      alreadyImported: duplicates
-        .map((row) => rowIndexByStagedHash.get(String(row.transaction_hash)))
-        .filter((rowIndex): rowIndex is number => rowIndex !== undefined),
+      tempIds,
+      alreadyImported,
+      likelyImported: likely.map(({ tempId, storedDescription }) => ({
+        rowIndex: rowIndexByTempId.get(tempId)!,
+        storedDescription,
+      })),
+      otherAccount: findOtherAccountOverlap(
+        candidates,
+        rows,
+        await this.getAccountCoverage(otherAccountIds),
+        alreadyImported.length + likely.length
+      ),
       duplicateGroups: [...rowIndexesByContentHash.values()]
         .filter((rowIndexes) => rowIndexes.length > 1)
         .map((rowIndexes) => ({ rowIndexes })),
@@ -542,7 +589,8 @@ export class ImportsService {
           );
         }
         await this.runEach(IMPORT_QUERIES.RESEED_STAGED_ROW, reseeds);
-        const duplicates = (await this.worker.query(TRANSACTION_QUERIES.CHECK_DUPLICATES_IN_TEMP)).length;
+        const duplicates =
+          (await this.worker.query(TRANSACTION_QUERIES.CHECK_DUPLICATES_IN_TEMP)).length + (input.likelyDuplicates ?? 0);
 
         const batchRows = await this.worker.query(IMPORT_BATCH_QUERIES.CREATE, [
           'csv',

@@ -269,6 +269,27 @@ describe('payment alerts', () => {
     expect(plan.staleIds).toEqual([51]);
   });
 
+  it('asks once whether a charge stopped instead of counting days late, and retires the older alerts', () => {
+    const lapsed = series({ id: 12, last_seen_date: '2026-05-20', next_expected_date: '2026-06-20', due_day: 20 });
+    const old = notification({ id: 50, kind: 'alert', type: 'overdue_payment', due_date: '2026-09-20', dedupe_key: 'overdue:series:12:2026-09-20', entity_table: 'recurring_series', entity_id: 12, source: 'system' });
+    const plan = planPaymentAlerts([lapsed], [], [old], PAYMENT_SETTINGS, TODAY);
+    expect(plan.upserts).toHaveLength(1);
+    expect(plan.upserts[0]).toMatchObject({
+      title: 'Electric bill: has it stopped?',
+      due_date: '2026-06-20',
+      dedupe_key: 'overdue:series:12:stopped:2026-05-20',
+    });
+    expect(JSON.parse(plan.upserts[0].payload_json!)).toMatchObject({ stopped_since: '2026-05-20' });
+    expect(plan.staleIds).toEqual([50]);
+
+    // The next cycle asks the same question, so an answer given now still holds.
+    const later = planPaymentAlerts([lapsed], [], [], PAYMENT_SETTINGS, '2026-12-24');
+    expect(later.upserts.map((entry) => entry.dedupe_key)).toEqual(['overdue:series:12:stopped:2026-05-20']);
+
+    // Nothing to ask once the user said it stopped.
+    expect(planPaymentAlerts([{ ...lapsed, status: 'inactive' }], [], [], PAYMENT_SETTINGS, TODAY).upserts).toEqual([]);
+  });
+
   it('creates nothing when the overdue_payment type is disabled and retires open alerts', () => {
     const existing = [notification({ id: 50, kind: 'alert', type: 'overdue_payment', due_date: '2026-10-25', dedupe_key: 'overdue:series:12:2026-10-25', entity_id: 12, source: 'system' })];
     const plan = planPaymentAlerts([series()], [], existing, settings({ overdue_payment: { enabled: 0 } }), TODAY);

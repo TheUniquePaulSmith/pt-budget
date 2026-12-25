@@ -22,6 +22,7 @@ export function useClassificationRulesSlice() {
     previewClassificationRuleMatches: classification.previewClassificationRuleMatches,
     runClassificationScan: classification.runClassificationScan,
     countTypeReviews: classification.countTypeReviews,
+    getAwaitingTransfers: classification.getAwaitingTransfers,
   };
 }
 

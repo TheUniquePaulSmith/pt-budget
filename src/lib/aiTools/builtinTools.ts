@@ -4,10 +4,14 @@ import {
   AI_DATABASE_TOOLS,
   AI_DATABASE_TOOL_EXECUTORS,
   boundedLimit,
+  loadTransactionRows,
   type AiDatabaseToolContext,
   type AiToolExecutor,
   type AiToolPreviewer,
+  type AiTransactionRow,
 } from '@/lib/aiDatabaseTools';
+import { categoryTypeFor } from '@/lib/aiClassificationSuggestions';
+import { isDateOnly } from '@/lib/dateOnly';
 import type { BudgetPeriod, Category, TransactionType, TransactionUpdateInput } from '@/types/database';
 import type { AiToolCrud, AiToolDefinition, AiToolInputSchema } from '@/types/aiTools';
 import { consentDefaultForCrud, enabledDefaultForCrud } from './consentDefaults';
@@ -18,7 +22,11 @@ import { TRIP_TOOL_DEFINITIONS, TRIP_TOOL_EXECUTORS, TRIP_TOOL_PREVIEWERS } from
 import { validateToolArguments } from './toolSchema';
 
 const TRANSACTION_TYPES: readonly TransactionType[] = ['income', 'expense', 'refund', 'transfer'];
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const BUDGET_PERIOD_PATTERNS: Record<BudgetPeriod['type'], RegExp> = {
+  month: /^\d{4}-(0[1-9]|1[0-2])$/,
+  quarter: /^\d{4}-Q[1-4]$/,
+  year: /^\d{4}$/,
+};
 
 interface BuiltinToolSpec {
   crud: AiToolCrud;
@@ -76,10 +84,54 @@ function requireArgs(tool: AiToolDefinition, args: Record<string, unknown>): voi
 }
 
 function requireDate(value: unknown, field: string): string {
-  if (typeof value !== 'string' || !DATE_PATTERN.test(value)) {
+  if (typeof value !== 'string' || !isDateOnly(value)) {
     throw new Error(`${field} must be a date in YYYY-MM-DD format`);
   }
   return value;
+}
+
+/** The row a write names; a write to an id without a row would otherwise look like a success. */
+async function requireTransactionRow(id: number, context: AiDatabaseToolContext): Promise<AiTransactionRow> {
+  const row = (await loadTransactionRows([id], context)).get(id);
+  if (!row) {
+    throw new Error(`No transaction with id ${id}. Use ids that a tool returned.`);
+  }
+  return row;
+}
+
+/** Refuses a category that does not exist or cannot go on a transaction of this type (a refund takes an expense category). */
+function requireCategoryFor(categoryId: number, type: TransactionType | undefined, context: AiDatabaseToolContext): void {
+  const category = context.categories.find((candidate) => candidate.id === categoryId);
+  if (!category) {
+    throw new Error(`Unknown categoryId ${categoryId}; call list_categories first`);
+  }
+  if (type === 'transfer') {
+    throw new Error('A transfer cannot be given a category');
+  }
+  if (category.type !== categoryTypeFor(type)) {
+    throw new Error(`Category ${category.name} is an ${category.type} category and does not fit a transaction of type ${type}`);
+  }
+}
+
+function requireAmountSign(type: TransactionType, amount: number): void {
+  if (type === 'expense' && amount > 0) {
+    throw new Error('An expense must have a negative amount');
+  }
+  if ((type === 'income' || type === 'refund') && amount < 0) {
+    throw new Error(`A transaction of type ${type} must have a positive amount`);
+  }
+}
+
+/** The period of a budget question. The key alone says which kind it is; a periodType that disagrees is refused. */
+function requireBudgetPeriod(key: string, periodType: BudgetPeriod['type'] | undefined): BudgetPeriod {
+  const type = (Object.keys(BUDGET_PERIOD_PATTERNS) as Array<BudgetPeriod['type']>).find((candidate) => BUDGET_PERIOD_PATTERNS[candidate].test(key));
+  if (!type) {
+    throw new Error('period must be YYYY-MM for a month, YYYY-Qn for a quarter or YYYY for a year');
+  }
+  if (periodType && periodType !== type) {
+    throw new Error(`period ${key} is a ${type}, but periodType is ${periodType}`);
+  }
+  return { type, key };
 }
 
 // --- New built-in tools ----------------------------------------------------
@@ -114,7 +166,7 @@ const getBudgetStatus: AiToolDefinition = {
   name: 'get_budget_status',
   description: 'Get budgeted versus actual spending per category for a month (YYYY-MM), quarter (YYYY-Qn) or year (YYYY).',
   inputSchema: schema({
-    periodType: { type: 'string', enum: ['month', 'quarter', 'year'], description: 'Period granularity (default month).' },
+    periodType: { type: 'string', enum: ['month', 'quarter', 'year'], description: 'Period granularity. Optional: the period key already says it.' },
     period: { type: 'string', description: 'Period key: YYYY-MM for month, YYYY-Qn for quarter, YYYY for year.' },
   }, ['period']),
   crud: 'read',
@@ -252,10 +304,7 @@ const NEW_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
   get_budget_status: async (args, context) => {
     requireArgs(getBudgetStatus, args);
     const fetchStatus = requireCapability(context.getBudgetStatus, 'get_budget_status');
-    const period: BudgetPeriod = {
-      type: (args.periodType as BudgetPeriod['type'] | undefined) ?? 'month',
-      key: String(args.period),
-    };
+    const period = requireBudgetPeriod(String(args.period), args.periodType as BudgetPeriod['type'] | undefined);
     const status = await fetchStatus(period);
     return {
       result: {
@@ -292,8 +341,12 @@ const NEW_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
     if (context.accounts && !context.accounts.some((account) => account.id === accountId)) {
       throw new Error(`Unknown accountId ${accountId}; call list_accounts first`);
     }
+    requireAmountSign(type, amount);
+    if (typeof args.categoryId === 'number') {
+      requireCategoryFor(args.categoryId, type, context);
+    }
 
-    await add({
+    const transactionId = await add({
       account_id: accountId,
       date: requireDate(args.date, 'date'),
       amount,
@@ -306,7 +359,7 @@ const NEW_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
       project_id: null,
       trip_id: null,
     });
-    return { result: { created: true, accountId, date: args.date, amount, description: args.description, type } };
+    return { result: { created: true, transactionId, accountId, date: args.date, amount, description: args.description, type } };
   },
 
   update_transaction: async (args, context) => {
@@ -323,6 +376,10 @@ const NEW_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
       throw new Error('update_transaction needs at least one field to change');
     }
     const transactionId = Number(args.transactionId);
+    if (typeof patch.category_id === 'number') {
+      const type = patch.type ?? (await requireTransactionRow(transactionId, context)).type;
+      requireCategoryFor(patch.category_id, type, context);
+    }
     await update(transactionId, patch);
     return { result: { updated: true, transactionId, changes: patch } };
   },
@@ -331,8 +388,9 @@ const NEW_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
     requireArgs(deleteTransaction, args);
     const remove = requireCapability(context.deleteTransaction, 'delete_transaction');
     const transactionId = Number(args.transactionId);
+    const { date, description, amount } = await requireTransactionRow(transactionId, context);
     await remove(transactionId);
-    return { result: { deleted: true, transactionId } };
+    return { result: { deleted: true, transactionId, date, description, amount } };
   },
 
   create_category: async (args, context) => {
@@ -360,10 +418,11 @@ const NEW_TOOL_EXECUTORS: Record<string, AiToolExecutor> = {
     requireArgs(setTransactionCategory, args);
     const setCategory = requireCapability(context.setTransactionCategory, 'set_transaction_category');
     const categoryId = args.categoryId === null ? null : Number(args.categoryId);
-    if (categoryId !== null && !context.categories.some((category) => category.id === categoryId)) {
-      throw new Error(`Unknown categoryId ${categoryId}; call list_categories first`);
-    }
     const transactionId = Number(args.transactionId);
+    const row = await requireTransactionRow(transactionId, context);
+    if (categoryId !== null) {
+      requireCategoryFor(categoryId, row.type, context);
+    }
     await setCategory(transactionId, categoryId);
     return { result: { updated: true, transactionId, categoryId } };
   },

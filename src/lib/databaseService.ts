@@ -1943,7 +1943,9 @@ export class DatabaseService {
         ]);
         const transactionType = transactionRows[0]?.type;
         const categoryType = categoryRows[0]?.type;
-        if (transactionType && categoryType && transactionType !== categoryType) {
+        // A refund nets out of the spending it reverses, so it takes an expense category.
+        const expectedType = transactionType === 'refund' ? 'expense' : transactionType;
+        if (transactionType && categoryType && expectedType !== categoryType) {
           throw new Error(`Category type ${categoryType} does not match transaction type ${transactionType}`);
         }
       }

@@ -3,6 +3,7 @@ import type { AppMetadataService } from './databaseServiceAppMetadata';
 import { normalizeAttachmentLimits, type AiAttachmentLimits } from './aiTools/attachmentLimits';
 import { normalizeToolCallLimit } from './aiTools/toolCallLimit';
 import { AI_TOOL_QUERIES } from './sqlQueriesAiTools';
+import { maskSqlLiterals, trimSqlStatement } from './sqlText';
 import type { AiToolPack, AiToolPackInput, AiToolSetting } from '../types/database';
 import type { AiToolPackResultMode } from '../types/aiTools';
 
@@ -86,20 +87,21 @@ export class AiToolsService {
    * Runs one validated, parameter-bound statement from a JSON tool pack.
    * The registry validates the SQL and binds `:param` values positionally
    * before this is called; nothing here interpolates argument text.
-   * `rows` returns the result set; `changes` returns `{ changes }` from
-   * `changes()` on the same worker connection.
+   * `rows` returns the result set; `changes` returns `{ changes }`, counted
+   * with RETURNING. `changes()` cannot be asked afterwards: closing the AI
+   * change journal around the statement is itself an UPDATE of one row.
    */
   async executePackSql(
     sql: string,
     params: Array<string | number | boolean | null>,
     resultMode: AiToolPackResultMode
   ): Promise<unknown> {
-    const rows = await this.worker.query(sql, params);
     if (resultMode === 'rows') {
-      return rows;
+      return this.worker.query(sql, params);
     }
-    const changed = await this.worker.query('SELECT changes() AS changes');
-    return { changes: Number(changed[0]?.changes ?? 0) };
+    const statement = trimSqlStatement(sql);
+    const counted = /\breturning\b/i.test(maskSqlLiterals(statement)) ? statement : `${statement} RETURNING 1 AS changed`;
+    return { changes: (await this.worker.query(counted, params)).length };
   }
 
   /** Tool-call round limit per question; the default until the user changes it. */

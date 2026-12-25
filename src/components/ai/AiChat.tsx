@@ -197,6 +197,11 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
   const { registry, evaluateConsent, consentManager, setToolConsent, toolCallLimit, attachmentLimits } = useAiToolsContext();
   const { showTokenUsage, maxOutputTokens } = useAiChatRuntimeSlice();
   const databaseToolContext = useAiToolExecutionSlice(writeMode);
+  // A run outlives renders: its later tool calls must see what the earlier ones created.
+  const databaseToolContextRef = useRef(databaseToolContext);
+  useEffect(() => {
+    databaseToolContextRef.current = databaseToolContext;
+  }, [databaseToolContext]);
   const [input, setInput] = useState('');
   // Files picked for the message being written; they join the conversation when it is sent.
   const [draftAttachments, setDraftAttachments] = useState<StoredAttachment[]>([]);
@@ -388,6 +393,7 @@ export default function AiChat({ onReviewableAutomation, onOpenSetup }: AiChatPr
         createChatCompletion: provider.createChatCompletion,
         createChatCompletionStream: provider.createChatCompletionStream,
         databaseToolContext,
+        getDatabaseToolContext: () => databaseToolContextRef.current,
         locale: { languageName, defaultCurrency },
         registry,
         evaluateConsent: evaluateConsentForRun,

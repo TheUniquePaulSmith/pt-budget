@@ -2,11 +2,13 @@ import type { ChatCompletionToolCall } from '@wllama/wllama/esm';
 
 import {
   executeAiDatabaseToolCall,
+  rowLimitNote,
   type AiDatabaseToolContext,
   type AiDatabaseToolResult,
   type AiToolExecutor,
   type AiToolPreviewer,
 } from '@/lib/aiDatabaseTools';
+import { trimSqlStatement } from '@/lib/sqlText';
 import { getBuiltinToolExecutor, getBuiltinToolPreviewer, PACK_TOOL_MAX_ROWS } from './builtinTools';
 import { bindPackToolArguments } from './jsonToolPack';
 import type { AiToolRegistry } from './toolRegistry';
@@ -25,11 +27,14 @@ export function createPackToolExecutor(registry: AiToolRegistry, toolName: strin
     }
     const bound = bindPackToolArguments(entry.tool, args);
     if (entry.tool.crud === 'read') {
-      const rows = await run(`SELECT * FROM (${bound.sql.replace(/;\s*$/, '')}) LIMIT ${PACK_TOOL_MAX_ROWS}`, bound.params, 'rows');
+      const rows = await run(`SELECT * FROM (${trimSqlStatement(bound.sql)}) LIMIT ${PACK_TOOL_MAX_ROWS}`, bound.params, 'rows');
       const list = Array.isArray(rows) ? rows : [];
-      return { result: { rows: list, returnedRows: list.length, maxRows: PACK_TOOL_MAX_ROWS } };
+      return { result: { rows: list, returnedRows: list.length, maxRows: PACK_TOOL_MAX_ROWS, ...rowLimitNote(list.length, PACK_TOOL_MAX_ROWS) } };
     }
     const result = await run(bound.sql, bound.params, entry.tool.resultMode);
+    if (entry.tool.resultMode === 'changes' && (result as { changes?: unknown } | null)?.changes === 0) {
+      return { result: { changes: 0, note: 'No row matched these arguments, so nothing was changed. Check the id.' } };
+    }
     return { result };
   };
 }

@@ -140,6 +140,13 @@ export interface RunAiChatOptions {
   createChatCompletionStream?: (params: AiProviderChatParams) => Promise<AsyncIterable<AiProviderChunk>>;
   databaseToolContext: AiDatabaseToolContext;
   /**
+   * The context as it is now, read again for every tool call. The app's lists
+   * (categories, trips, …) change while a run is going: a category one call
+   * created must exist for the next. Without it, `databaseToolContext` serves
+   * the whole run.
+   */
+  getDatabaseToolContext?: () => AiDatabaseToolContext;
+  /**
    * The user's language and the household's default currency; appended to
    * the system prompt so replies come back in the user's language and money
    * is interpreted correctly. Omitted = English / USD.
@@ -684,6 +691,7 @@ export async function runAiChatCompletion({
   createChatCompletion,
   createChatCompletionStream,
   databaseToolContext,
+  getDatabaseToolContext = () => databaseToolContext,
   locale,
   registry = createDefaultToolRegistry(),
   evaluateConsent = defaultEvaluateConsent,
@@ -807,7 +815,7 @@ export async function runAiChatCompletion({
 
       const result = await handleToolCall(toolCall, {
         registry,
-        databaseToolContext,
+        databaseToolContext: getDatabaseToolContext(),
         evaluateConsent,
         requestConsent,
         onToolCallUpdate,

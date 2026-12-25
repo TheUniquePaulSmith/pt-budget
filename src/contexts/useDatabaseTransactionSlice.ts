@@ -21,9 +21,10 @@ import type {
 } from '../types/database';
 
 export interface DatabaseTransactionSlice {
+  /** Resolves with the new transaction's id. */
   addTransaction: (
     transaction: Omit<Transaction, "id" | "created_at" | "updated_at" | "card_id"> & { card_id?: number | null }
-  ) => Promise<void>;
+  ) => Promise<number>;
   updateTransaction: (id: number, patch: TransactionUpdateInput) => Promise<void>;
   deleteTransaction: (id: number) => Promise<void>;
   setTransactionFlag: (id: number, flagged: boolean) => Promise<void>;
@@ -135,8 +136,9 @@ export function useDatabaseTransactionSlice({
 
   const addTransaction = useCallback(
     async (transaction: Omit<Transaction, "id" | "created_at" | "updated_at" | "card_id"> & { card_id?: number | null }) => {
-      await requireService().addTransaction(transaction);
+      const id = Number(await requireService().addTransaction(transaction));
       await refreshTransactions();
+      return id;
     },
     [refreshTransactions, requireService]
   );

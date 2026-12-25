@@ -1,13 +1,13 @@
 {
   "id": "spending-insights",
   "name": "Spending insights",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "ptbudget",
   "description": "Read-only summaries of spending by category, merchant and month.",
   "tools": [
     {
       "name": "spend_by_category",
-      "description": "Total spending per category between two dates (inclusive, YYYY-MM-DD). Expenses are returned as positive amounts.",
+      "description": "Total spending per category between two dates (inclusive, YYYY-MM-DD). Spending is returned as positive amounts. Refunds are netted, transfers and excluded transactions are left out, and amounts are in the default currency (an account whose currency has no exchange rate is left out).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -19,12 +19,12 @@
       },
       "crud": "read",
       "consent": "always",
-      "sql": "SELECT COALESCE(c.name, 'Uncategorized') AS category, COUNT(*) AS transactions, ROUND(SUM(-t.amount), 2) AS spent FROM transactions t LEFT JOIN categories c ON c.id = t.category_id WHERE t.type = 'expense' AND t.is_excluded = 0 AND t.date BETWEEN :startDate AND :endDate GROUP BY category ORDER BY spent DESC",
+      "sql": "SELECT COALESCE(c.name, 'Uncategorized') AS category, COUNT(*) AS transactions, ROUND(SUM(-t.amount * (SELECT CASE WHEN xa.currency = COALESCE((SELECT value FROM app_metadata WHERE key = 'preferences.defaultCurrency'), 'USD') THEN 1.0 ELSE xr.rate END FROM accounts xa LEFT JOIN exchange_rates xr ON xr.currency = xa.currency WHERE xa.id = t.account_id)), 2) AS spent FROM transactions t LEFT JOIN categories c ON c.id = t.category_id WHERE t.type IN ('expense', 'refund') AND t.is_excluded = 0 AND t.date BETWEEN :startDate AND :endDate GROUP BY c.id HAVING spent <> 0 ORDER BY spent DESC",
       "resultMode": "rows"
     },
     {
       "name": "top_merchants",
-      "description": "Merchants (companies, or raw descriptions when unmatched) ranked by total spend between two dates.",
+      "description": "Merchants (companies, or raw descriptions when unmatched) ranked by total spend between two dates (inclusive, YYYY-MM-DD). Refunds are netted, transfers and excluded transactions are left out, and amounts are in the default currency (an account whose currency has no exchange rate is left out).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -37,22 +37,22 @@
       },
       "crud": "read",
       "consent": "always",
-      "sql": "SELECT COALESCE(comp.name, t.description) AS merchant, COUNT(*) AS transactions, ROUND(SUM(-t.amount), 2) AS spent FROM transactions t LEFT JOIN companies comp ON comp.id = t.company_id WHERE t.type = 'expense' AND t.is_excluded = 0 AND t.date BETWEEN :startDate AND :endDate GROUP BY merchant ORDER BY spent DESC LIMIT COALESCE(:limit, 10)",
+      "sql": "SELECT COALESCE(comp.name, t.description) AS merchant, COUNT(*) AS transactions, ROUND(SUM(-t.amount * (SELECT CASE WHEN xa.currency = COALESCE((SELECT value FROM app_metadata WHERE key = 'preferences.defaultCurrency'), 'USD') THEN 1.0 ELSE xr.rate END FROM accounts xa LEFT JOIN exchange_rates xr ON xr.currency = xa.currency WHERE xa.id = t.account_id)), 2) AS spent FROM transactions t LEFT JOIN companies comp ON comp.id = t.company_id WHERE t.type IN ('expense', 'refund') AND t.is_excluded = 0 AND t.date BETWEEN :startDate AND :endDate GROUP BY merchant HAVING spent > 0 ORDER BY spent DESC LIMIT COALESCE(:limit, 10)",
       "resultMode": "rows"
     },
     {
       "name": "monthly_totals",
-      "description": "Income and expense totals per month (YYYY-MM) for the last N months.",
+      "description": "Income, expenses and net (income less expenses) per month (YYYY-MM), newest first, for the last N months. The current month is included and usually incomplete. Refunds are netted, transfers and excluded transactions are left out, and amounts are in the default currency (an account whose currency has no exchange rate is left out).",
       "inputSchema": {
         "type": "object",
         "properties": {
-          "months": { "type": "integer", "description": "How many months back to include (default 6)." }
+          "months": { "type": "integer", "description": "How many months to include, the current one counted (default 6)." }
         },
         "additionalProperties": false
       },
       "crud": "read",
       "consent": "always",
-      "sql": "SELECT substr(t.date, 1, 7) AS month, ROUND(SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE 0 END), 2) AS income, ROUND(SUM(CASE WHEN t.type = 'expense' THEN -t.amount ELSE 0 END), 2) AS expenses FROM transactions t WHERE t.is_excluded = 0 AND t.date >= date('now', 'start of month', '-' || (COALESCE(:months, 6) - 1) || ' months') GROUP BY month ORDER BY month DESC",
+      "sql": "SELECT month, ROUND(income, 2) AS income, ROUND(expenses, 2) AS expenses, ROUND(income - expenses, 2) AS net FROM (SELECT substr(t.date, 1, 7) AS month, TOTAL(CASE WHEN t.type = 'income' THEN t.amount * (SELECT CASE WHEN xa.currency = COALESCE((SELECT value FROM app_metadata WHERE key = 'preferences.defaultCurrency'), 'USD') THEN 1.0 ELSE xr.rate END FROM accounts xa LEFT JOIN exchange_rates xr ON xr.currency = xa.currency WHERE xa.id = t.account_id) END) AS income, TOTAL(CASE WHEN t.type IN ('expense', 'refund') THEN -t.amount * (SELECT CASE WHEN xa.currency = COALESCE((SELECT value FROM app_metadata WHERE key = 'preferences.defaultCurrency'), 'USD') THEN 1.0 ELSE xr.rate END FROM accounts xa LEFT JOIN exchange_rates xr ON xr.currency = xa.currency WHERE xa.id = t.account_id) END) AS expenses FROM transactions t WHERE t.is_excluded = 0 AND t.date >= date('now', 'start of month', '-' || (MAX(COALESCE(:months, 6), 1) - 1) || ' months') GROUP BY month) ORDER BY month DESC",
       "resultMode": "rows"
     }
   ]

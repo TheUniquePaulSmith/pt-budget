@@ -114,6 +114,7 @@ import {
 } from './useDatabaseStatementBalancesSlice';
 import { CurrencyPreferencesContext } from './CurrencyPreferencesContext';
 import { useDatabaseInitialization } from './useDatabaseInitialization';
+import { assertReadOnlySql } from '../lib/sqlText';
 import { isDebugMode } from '../lib/debugMode';
 //import { appLogger } from '../lib/logger';
 
@@ -707,18 +708,7 @@ export const DatabaseProvider: React.FC<DatabaseProviderProps> = ({
     }
 
     try {
-      // Sanitize the query to prevent dangerous operations
-      const trimmedSql = sql.trim().toLowerCase();
-
-      // Block potentially dangerous operations
-      const dangerousKeywords = ['drop', 'delete', 'update', 'insert', 'alter', 'truncate'];
-      const isDangerous = dangerousKeywords.some(keyword =>
-        trimmedSql.includes(keyword + ' ') || trimmedSql.startsWith(keyword)
-      );
-
-      if (isDangerous) {
-        throw new Error('Only SELECT queries are allowed for security reasons');
-      }
+      assertReadOnlySql(sql);
 
       if (timeoutMs !== undefined) {
         return await databaseService.executeCustomQueryWithTimeout(sql, timeoutMs);

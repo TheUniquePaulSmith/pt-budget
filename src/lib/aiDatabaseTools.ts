@@ -48,6 +48,7 @@ import {
   type ClassificationCandidateRow,
 } from '@/lib/aiClassificationSuggestions';
 import { normalizeDescription } from '@/lib/merchantMatchingService';
+import { maskSqlLiterals, trimSqlStatement } from '@/lib/sqlText';
 
 const log = logger.child({ component: 'AiDatabaseTools' });
 
@@ -71,7 +72,7 @@ export interface AiDatabaseToolContext {
   getBudgetStatus?: (period: BudgetPeriod) => Promise<BudgetStatus>;
   addTransaction?: (
     transaction: Omit<Transaction, 'id' | 'created_at' | 'updated_at' | 'card_id'> & { card_id?: number | null }
-  ) => Promise<void>;
+  ) => Promise<number>;
   updateTransaction?: (id: number, patch: TransactionUpdateInput) => Promise<void>;
   deleteTransaction?: (id: number) => Promise<void>;
   addCategory?: (category: Omit<Category, 'id' | 'created_at' | 'updated_at'>) => Promise<number>;
@@ -140,7 +141,7 @@ export const AI_DATABASE_TOOLS: ChatCompletionTool[] = [
     type: 'function',
     function: {
       name: 'query_transactions',
-      description: 'Run a bounded read-only SELECT query against the local budget database. This is the catch-all for a question no other tool answers. When a tool exists for the question, use that tool instead: it applies the app\'s rules, which a query of the raw tables does not. For a trip that is list_trips (trips and their totals), get_trip_transactions (what is on a trip and how each expense is split between business and personal) and get_unmatched_trip_transactions (charges around a trip that are on no trip yet).',
+      description: 'Run a bounded read-only SELECT query against the local budget database. This is the catch-all for a question no other tool answers. When a tool exists for the question, use that tool instead: it applies the app\'s rules, which a query of the raw tables does not. For a trip that is list_trips (trips and their totals), get_trip_transactions (what is on a trip and how each expense is split between business and personal) and get_unmatched_trip_transactions (charges around a trip that are on no trip yet). When you total money yourself, count it as the app does: spending is SUM(-amount) over type IN (\'expense\', \'refund\') (a refund is positive and lowers it), income is SUM(amount) over type = \'income\', both only where is_excluded = 0, and transfers count as neither. Let SQL do the totals with SUM and GROUP BY instead of listing rows.',
       parameters: {
         type: 'object',
         additionalProperties: false,
@@ -350,18 +351,26 @@ export function boundedLimit(value: unknown, fallback = DEFAULT_QUERY_LIMIT): nu
 }
 
 export function buildBoundedSelect(sql: string, maxRows: number): string {
-  const trimmed = sql.trim().replace(/;+$/, '');
-  const normalized = trimmed.toLowerCase();
+  const trimmed = trimSqlStatement(sql);
+  // Judged without its strings and comments: a ';' in a description is no second statement.
+  const normalized = maskSqlLiterals(trimmed).trim().toLowerCase();
 
   if (!normalized.startsWith('select') && !normalized.startsWith('with')) {
     throw new Error('AI database tools only allow SELECT queries');
   }
 
-  if (trimmed.includes(';')) {
+  if (normalized.includes(';')) {
     throw new Error('AI database tools only allow one SQL statement at a time');
   }
 
   return `SELECT * FROM (${trimmed}) LIMIT ${maxRows}`;
+}
+
+/** Tells the model that a result may be cut off, so it never totals part of the rows as if they were all. */
+export function rowLimitNote(returnedRows: number, maxRows: number): { note?: string } {
+  return returnedRows >= maxRows
+    ? { note: `The limit of ${maxRows} rows was reached; there may be more rows. Aggregate in SQL or narrow the question before drawing a total from them.` }
+    : {};
 }
 
 const TRANSACTION_TYPES: readonly TransactionType[] = ['income', 'expense', 'refund', 'transfer'];
@@ -450,6 +459,7 @@ async function queryTransactions(
     rows,
     returnedRows: rows.length,
     maxRows,
+    ...rowLimitNote(rows.length, maxRows),
   };
 }
 

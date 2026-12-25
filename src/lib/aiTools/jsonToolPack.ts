@@ -9,6 +9,7 @@ import {
   type AiToolPackToolDocument,
   type AiToolPackValidationError,
 } from '@/types/aiTools';
+import { maskSqlLiterals } from '@/lib/sqlText';
 import { isInputSchema, validateToolArguments } from './toolSchema';
 import { consentDefaultForCrud, enabledDefaultForCrud } from './consentDefaults';
 
@@ -28,55 +29,9 @@ export class AiToolPackError extends Error {
   }
 }
 
-/** Removes string literals and comments so structural checks ignore their contents. */
-export function stripSqlLiterals(sql: string): string {
-  let out = '';
-  let index = 0;
-
-  while (index < sql.length) {
-    const char = sql[index];
-    const next = sql[index + 1];
-
-    if (char === '-' && next === '-') {
-      const end = sql.indexOf('\n', index);
-      index = end === -1 ? sql.length : end + 1;
-      out += ' ';
-      continue;
-    }
-    if (char === '/' && next === '*') {
-      const end = sql.indexOf('*/', index + 2);
-      index = end === -1 ? sql.length : end + 2;
-      out += ' ';
-      continue;
-    }
-    if (char === "'" || char === '"' || char === '`' || char === '[') {
-      const closing = char === '[' ? ']' : char;
-      let cursor = index + 1;
-      while (cursor < sql.length) {
-        if (sql[cursor] === closing) {
-          if (closing !== ']' && sql[cursor + 1] === closing) {
-            cursor += 2;
-            continue;
-          }
-          break;
-        }
-        cursor += 1;
-      }
-      out += char === '[' ? ' ident ' : " '' ";
-      index = cursor + 1;
-      continue;
-    }
-
-    out += char;
-    index += 1;
-  }
-
-  return out;
-}
-
 /** First SQL verb, used to compare against the declared CRUD class. */
 export function classifySqlVerb(sql: string): 'select' | 'insert' | 'update' | 'delete' | 'other' {
-  const stripped = stripSqlLiterals(sql).trim();
+  const stripped = maskSqlLiterals(sql).trim();
   const match = stripped.match(/^([a-zA-Z]+)/);
   const keyword = match ? match[1].toLowerCase() : '';
 
@@ -113,7 +68,7 @@ export function validatePackToolSql(tool: Pick<AiToolPackToolDocument, 'name' | 
     return errors;
   }
 
-  const stripped = stripSqlLiterals(sql).replace(/;\s*$/, '');
+  const stripped = maskSqlLiterals(sql).replace(/;\s*$/, '');
   if (stripped.includes(';')) {
     errors.push(`${tool.name}: sql must be a single statement`);
   }
@@ -146,7 +101,7 @@ export function validatePackToolSql(tool: Pick<AiToolPackToolDocument, 'name' | 
 }
 
 export function extractSqlParams(sql: string): string[] {
-  const stripped = stripSqlLiterals(sql);
+  const stripped = maskSqlLiterals(sql);
   const names = new Set<string>();
   for (const match of stripped.matchAll(PARAM_PATTERN)) {
     names.add(match[1]);
@@ -319,13 +274,13 @@ export function bindPackToolArguments(tool: AiToolPackToolDocument, args: unknow
 
   const record = (args ?? {}) as Record<string, unknown>;
   const params: BoundPackSql['params'] = [];
-  const stripped = stripSqlLiterals(tool.sql);
-
-  // Rewrite placeholders in the original SQL while walking the stripped copy
-  // to know which `:name` tokens are real parameters (not inside literals).
+  // Rewrite placeholders in the original SQL while walking the masked copy to
+  // know which `:name` tokens are real parameters (not inside literals). The
+  // copy has the original's length, so its positions are the original's too.
+  const masked = maskSqlLiterals(tool.sql);
   let sql = '';
   let cursor = 0;
-  for (const match of stripped.matchAll(PARAM_PATTERN)) {
+  for (const match of masked.matchAll(PARAM_PATTERN)) {
     const start = match.index ?? 0;
     sql += tool.sql.slice(cursor, start) + '?';
     cursor = start + match[0].length;

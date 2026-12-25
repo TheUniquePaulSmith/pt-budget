@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 
 import type { AiAttachmentLimits } from '../lib/aiTools/attachmentLimits';
 import type { DatabaseService } from '../lib/databaseService';
+import { isWriteSql } from '../../public/database-sql-classifier.js';
 import type { AiChangeSet, AiChangeSetMeta, AiChangeSetRun, AiChangeUndoResult } from '../types/aiChangeLog';
 import type { AiToolPack, AiToolPackInput, AiToolSetting } from '../types/database';
 import type { AiToolPackResultMode } from '../types/aiTools';
@@ -54,7 +55,7 @@ type AiToolsService = Pick<DatabaseService, 'aiTools' | 'aiChangeLog'>;
 
 interface UseDatabaseAiToolsSliceOptions {
   databaseService: AiToolsService | null;
-  /** Reloads every cached collection (after an undo). */
+  /** Reloads every cached collection (after an undo, and after a pack tool wrote: its SQL can touch any table). */
   refreshAllCollections: () => Promise<void>;
 }
 
@@ -91,9 +92,14 @@ export function useDatabaseAiToolsSlice({
     [requireService]
   );
   const executeToolPackSql = useCallback(
-    async (sql: string, params: Array<string | number | boolean | null>, resultMode: AiToolPackResultMode) =>
-      requireService().executePackSql(sql, params, resultMode),
-    [requireService]
+    async (sql: string, params: Array<string | number | boolean | null>, resultMode: AiToolPackResultMode) => {
+      const result = await requireService().executePackSql(sql, params, resultMode);
+      if (isWriteSql(sql)) {
+        await refreshAllCollections();
+      }
+      return result;
+    },
+    [refreshAllCollections, requireService]
   );
   const getToolCallLimit = useCallback(async () => requireService().getToolCallLimit(), [requireService]);
   const setToolCallLimit = useCallback(

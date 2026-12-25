@@ -14,7 +14,8 @@
     "avgDailySpend": "1 日あたりの平均支出",
     "daysElapsed_other": "{{count}} 日経過",
     "topExpenseCategory": "最大の支出カテゴリ",
-    "noSpendingData": "支出データなし"
+    "noSpendingData": "支出データなし",
+    "allUncategorized": "すべて未分類"
   },
   "budgetStatusCard": {
     "title": "今月の予算",
@@ -41,6 +42,9 @@
   },
   "charts": {
     "tabsLabel": "ダッシュボードのグラフセクション",
+    "hideUncategorized": "未分類を隠す",
+    "uncategorizedHidden": "ここでは未分類を非表示にしています：{{amount}}（支出の {{percent}}）。合計には含まれます。",
+    "allUncategorized": "この期間の支出はすべて未分類です",
     "tabs": {
       "spendingBreakdown": "支出の内訳",
       "budgetHealth": "予算の健全性",

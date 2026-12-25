@@ -278,7 +278,7 @@ const trips = [{ id: 7, name: 'Client Summit', status: 'completed', expense_mode
 
 function renderReport(
   transactions: Transaction[] = baseTransactions,
-  options: { reviewCount?: number; scanSummary?: Record<string, number>; transferCandidates?: unknown[] } = {}
+  options: { reviewCount?: number; scanSummary?: Record<string, number>; transferCandidates?: unknown[]; awaitingTransfers?: unknown[] } = {}
 ) {
   const getTransactionsPaginated = createMockGetTransactionsPaginated(transactions);
   const getTransactionsForExport = vi.fn().mockResolvedValue(transactions);
@@ -332,6 +332,7 @@ function renderReport(
     rulesApplied: 0,
     transfersPaired: 1,
     refundsInferred: 0,
+    transfersAwaiting: 0,
     reverted: 0,
     transfersLinked: 1,
     ruleTyped: 0,
@@ -348,6 +349,7 @@ function renderReport(
     previewClassificationRuleMatches: vi.fn().mockResolvedValue(0),
     runClassificationScan,
     countTypeReviews,
+    getAwaitingTransfers: vi.fn().mockResolvedValue(options.awaitingTransfers ?? []),
   } as never);
 
   const confirmTransactionType = vi.fn().mockResolvedValue(undefined);
@@ -751,6 +753,30 @@ describe('TransactionReport', () => {
     await user.click(await screen.findByTestId('row-action-confirm-type'));
 
     await waitFor(() => expect(confirmTransactionType).toHaveBeenCalledWith(3));
+  });
+
+  it('names the account a pending transfer waits for, and asks once that account is imported without it', async () => {
+    const pending = (id: number): Transaction => ({
+      ...baseTransactions[1],
+      id,
+      description: `EXT TRANSFER ${id}`,
+      type: 'transfer',
+      type_source: 'inferred',
+      type_confidence: 0.8,
+      type_locked: 0,
+      transfer_group_id: null,
+    });
+    renderReport([pending(3), pending(4)], {
+      reviewCount: 2,
+      awaitingTransfers: [
+        { transactionId: 3, accountId: accounts[0].id, state: 'waiting', dataThrough: '2030-09-01' },
+        { transactionId: 4, accountId: accounts[0].id, state: 'unmatched', dataThrough: '2030-12-31' },
+      ],
+    });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    await waitFor(() => expect(screen.getAllByTestId('indicator-transfer').map((chip) => chip.textContent)).toEqual(['Pending transfer', 'Transfer?']));
+    await user.hover(screen.getAllByTestId('indicator-transfer')[0]);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/The other side is expected in .+, imported through Sep 1, 2030 so far/);
   });
 
   it('says a transfer has no category instead of calling it uncategorized, and offers no category to set', async () => {

@@ -805,6 +805,28 @@ describe('DatabaseService.runSubscriptionScan', () => {
     expect(summary.transactionsLinked).toBe(8);
   });
 
+  it('keeps a service in one series when its billing name changes', async () => {
+    const db = new FakeSubscriptionDb();
+    const kindle = { match_type: 'prefix' as const, priority: 1000, merchant_name: 'Amazon', service_name: 'Kindle Unlimited', default_kind: 'subscription' as const };
+    db.addRule({ ...kindle, rule_key: 'community:kindle-unlimited', pattern: 'KINDLE UNLTD' });
+    db.addRule({ ...kindle, rule_key: 'community:kindle-unlimited#kindle-plus', pattern: 'KINDLE+' });
+    const charge = (id: number, date: string, description: string) =>
+      db.addTransaction({ id, date, amount: -11.99, description, type: 'expense', company_id: null });
+    charge(1, '2026-01-11', 'KINDLE UNLTD*AB1C23DE3');
+    charge(2, '2026-02-11', 'KINDLE UNLTD*AB1C23DE4');
+    charge(3, '2026-03-11', 'KINDLE UNLTD*AB1C23DE5');
+    const service = createService(db);
+    await service.runSubscriptionScan();
+
+    charge(4, '2026-04-11', 'KINDLE+*AB1C23DE6');
+    const second = await service.runSubscriptionScan();
+
+    expect(second.seriesCreated).toBe(0);
+    expect(second.transactionsLinked).toBe(1);
+    expect(db.series).toHaveLength(1);
+    expect(db.series[0]).toMatchObject({ match_key: 'rule:community:kindle-unlimited', last_seen_date: '2026-04-11', next_expected_date: '2026-05-11' });
+  });
+
   it('is idempotent: a second scan creates nothing new and preserves user status', async () => {
     const db = new FakeSubscriptionDb();
     seedScenario(db);

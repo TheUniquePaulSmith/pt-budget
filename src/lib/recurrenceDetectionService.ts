@@ -35,6 +35,9 @@ const GAP_TOLERANCE = 0.25;
 const AMOUNT_WINDOW = 6;
 const AMOUNT_VARIABILITY_THRESHOLD = 0.15;
 
+// Trailing occurrences the day of the month is taken from.
+const DAY_WINDOW = 6;
+
 const CADENCE_BUCKETS: Array<{ cadence: RecurringSeriesCadence; min: number; max: number }> = [
   { cadence: 'weekly', min: 6, max: 8 },
   { cadence: 'biweekly', min: 12, max: 16 },
@@ -142,7 +145,8 @@ export function analyzeRecurrence(
 
   let nextExpectedDate: string | null = null;
   if (cadence === 'monthly') {
-    const modalDay = mode(dateMs.map((ms) => new Date(ms).getUTCDate()));
+    // Recent charges only: a bill that moved from the 15th to the 25th is due on the 25th.
+    const modalDay = mode(dateMs.slice(-DAY_WINDOW).map((ms) => new Date(ms).getUTCDate()));
     nextExpectedDate = formatDateUtc(addOneMonthUtc(lastSeenMs, modalDay));
   } else if (cadence !== 'irregular') {
     nextExpectedDate = formatDateUtc(lastSeenMs + Math.round(medianGapDays) * 86400000);

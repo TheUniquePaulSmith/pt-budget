@@ -74,6 +74,7 @@ export default function NotificationsPage() {
     completeNotification,
     snoozeNotification,
     dismissNotification,
+    markSeriesStopped,
   } = useNotificationsPageSlice();
   const view = useNotificationsView();
   const accountName = useAccountNameLookup(accounts, users);
@@ -168,7 +169,7 @@ export default function NotificationsPage() {
       {
         field: 'occurrence',
         headerName: t('page.columnWhen'),
-        width: 210,
+        width: 235,
         valueGetter: (_, row) => row.occurrence ?? '',
         renderCell: (params) => (
           <Box display="flex" alignItems="center" gap={1}>
@@ -194,7 +195,7 @@ export default function NotificationsPage() {
       {
         field: 'actions',
         headerName: t('page.columnActions'),
-        width: 220,
+        width: 330,
         align: 'right',
         headerAlign: 'right',
         sortable: false,
@@ -211,6 +212,7 @@ export default function NotificationsPage() {
                   onComplete={completeNotification}
                   onSnooze={snoozeNotification}
                   onDismiss={dismissNotification}
+                  onSeriesStopped={markSeriesStopped}
                   onError={setError}
                   today={view.today}
                 />
@@ -241,7 +243,7 @@ export default function NotificationsPage() {
         },
       },
     ];
-  }, [accountName, completeNotification, date, dismissNotification, handleDelete, money, month, snoozeNotification, t, view.today]);
+  }, [accountName, completeNotification, date, dismissNotification, markSeriesStopped, handleDelete, money, month, snoozeNotification, t, view.today]);
 
   const lastScanText = view.preferences.lastScanAt ? dateTime(view.preferences.lastScanAt) : t('page.lastScanNever');
 

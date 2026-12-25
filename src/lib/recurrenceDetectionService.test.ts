@@ -145,6 +145,13 @@ describe('analyzeRecurrence', () => {
     expect(analysis!.nextExpectedDate).toBe('2026-02-28');
   });
 
+  it('follows a bill that moved to another day of the month', () => {
+    const days = ['2025-04-15', '2025-05-15', '2025-06-15', '2025-07-15', '2025-08-15', '2025-09-15', '2025-10-15',
+      '2025-11-25', '2025-12-25', '2026-01-25', '2026-02-25', '2026-03-25', '2026-04-25'];
+    const analysis = analyzeRecurrence(days.map((day) => txn(day, -80)));
+    expect(analysis!.nextExpectedDate).toBe('2026-05-25');
+  });
+
   it('detects weekly cadence', () => {
     const analysis = analyzeRecurrence([
       txn('2026-01-05', -12),

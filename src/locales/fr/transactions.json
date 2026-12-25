@@ -84,6 +84,8 @@
     "scanSummaryReverted": "{{scanned}} transactions vérifiées : {{transfers}}, {{refunds}}, {{rulesApplied}} typées par règle, {{reverted}} ramenées au signe du montant.",
     "scanTransfers_one": "{{count}} virement apparié",
     "scanTransfers_other": "{{count}} virements appariés",
+    "scanAwaiting_one": "{{count}} virement en attente.",
+    "scanAwaiting_other": "{{count}} virements en attente.",
     "scanRefunds_one": "{{count}} remboursement détecté",
     "scanRefunds_other": "{{count}} remboursements détectés",
     "scanNothingNew": "{{scanned}} transactions vérifiées : rien de nouveau à classer. Déjà en place : {{transfers}}, {{rules}}.",
@@ -110,6 +112,7 @@
       "refundUnconfirmed": "Remboursement ?",
       "transfer": "Virement",
       "transferUnconfirmed": "Virement ?",
+      "transferPending": "Virement en attente",
       "budget": "Budget",
       "trip": "Voyage",
       "project": "Projet",
@@ -341,6 +344,11 @@
     "confidence": "{{percent}} % de certitude",
     "otherLeg": "autre côté : {{account}}",
     "reviewHint": "confirmez ou modifiez depuis le menu de la ligne",
+    "awaiting": {
+      "waiting": "L'autre côté est attendu dans {{account}}, importé jusqu'au {{date}} pour l'instant. Il sera lié quand vous importerez ce compte ; confirmez ou modifiez depuis le menu de la ligne",
+      "unmatched": "{{account}} est importé jusqu'au {{date}} et ne contient aucune ligne correspondante. Confirmez le virement ou modifiez le type depuis le menu de la ligne",
+      "general": "ressemble à des virements précédents dont l'autre côté a été trouvé"
+    },
     "source": {
       "sign": "d'après le signe du montant",
       "rule": "par l'une de vos règles de type",

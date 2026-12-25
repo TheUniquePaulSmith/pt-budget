@@ -233,7 +233,7 @@ describe('AddTransaction in edit mode', () => {
 
     expect(screen.getByRole('heading', { name: 'Edit Transaction' })).toBeInTheDocument();
     expect(screen.getByLabelText(/description/i)).toHaveValue('Weekly grocery shopping');
-    expect(screen.getByLabelText(/amount/i)).toHaveValue(82.35);
+    expect(screen.getByLabelText(/amount/i)).toHaveValue('82.35');
 
     await user.clear(screen.getByLabelText(/amount/i));
     await user.type(screen.getByLabelText(/amount/i), '90.10');

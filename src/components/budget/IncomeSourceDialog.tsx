@@ -35,6 +35,7 @@ import type { DetectedPayroll, DetectPayrollOptions, IncomeDepositRow } from '@/
 
 import { DepositSplitsEditor, newSplitDraft, type SplitDraft, type SplitDraftError } from './DepositSplitsEditor';
 import { PayrollDetectPanel } from './PayrollDetectPanel';
+import { AmountField } from '@/components/common/Form';
 
 const log = logger.child({ component: 'IncomeSourceDialog' });
 
@@ -315,14 +316,13 @@ export function IncomeSourceDialog({
           {isSalary ? (
             <>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField
+                <AmountField
                   label={t('incomeSources.netPay')}
-                  type="number"
                   value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
+                  onValueChange={setAmount}
                   helperText={t('incomeSources.netPayHelp')}
                   fullWidth
-                  slotProps={{ htmlInput: { min: 0, step: 0.01, 'data-testid': 'income-net-pay' } }}
+                  slotProps={{ htmlInput: { 'data-testid': 'income-net-pay' } }}
                 />
                 <FormControl fullWidth>
                   <InputLabel>{t('incomeSources.frequencyLabel')}</InputLabel>
@@ -461,7 +461,7 @@ export function IncomeSourceDialog({
                   ))}
                 </Select>
               </FormControl>
-              <TextField label={t('incomeSources.expectedAmount')} type="number" value={amount} onChange={(event) => setAmount(event.target.value)} fullWidth helperText={t('incomeSources.expectedAmountHelp')} />
+              <AmountField label={t('incomeSources.expectedAmount')} value={amount} onValueChange={setAmount} fullWidth helperText={t('incomeSources.expectedAmountHelp')} />
               <FormControl fullWidth disabled={!amount}>
                 <InputLabel>{t('incomeSources.frequencyLabel')}</InputLabel>
                 <Select value={frequency} label={t('incomeSources.frequencyLabel')} onChange={(event) => setFrequency(event.target.value as IncomeFrequency)}>

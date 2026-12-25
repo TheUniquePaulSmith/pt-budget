@@ -37,7 +37,8 @@
     "overdue_other": "{{count}} 日超過",
     "noDate": "日付なし",
     "snoozedUntil": "{{date}} までスヌーズ",
-    "notConfirmed": "未確認"
+    "notConfirmed": "未確認",
+    "possiblyStopped": "終了の可能性"
   },
   "dueLabel": {
     "today": "今日が期日",
@@ -52,7 +53,9 @@
       "bodyWithAmount": "{{date}} に支払い（{{amount}}）予定です。このアラートを止めるには、シリーズを自動引き落としに設定してください。",
       "unconfirmedTitle": "{{name}} の期日は {{date}} でした（未確認）",
       "unconfirmedBody": "{{account}} は {{through}} までインポート済みです。支払われたか確認するには、新しい明細をインポートしてください。",
-      "unconfirmedBodyNoAccount": "この口座は {{through}} までインポート済みです。支払われたか確認するには、新しい明細をインポートしてください。"
+      "unconfirmedBodyNoAccount": "この口座は {{through}} までインポート済みです。支払われたか確認するには、新しい明細をインポートしてください。",
+      "stoppedTitle": "{{name}}：終了しましたか？",
+      "stoppedBody": "{{date}} 以降、複数回の請求が予定されていましたが、記録がありません。終了として記録するか、継続中の場合はそのままにしてください。"
     },
     "loanPromo": {
       "chargedTitle": "{{name}}：繰延利息が請求されました",
@@ -114,6 +117,11 @@
     "snoozeAria": "{{title}} をスヌーズ",
     "dismiss": "却下",
     "dismissAria": "{{title}} を却下",
+    "stopped": "終了した",
+    "stoppedAria": "{{title}} を終了として記録",
+    "stillActive": "継続中",
+    "stillActiveAria": "{{title}} を継続中のままにする",
+    "stoppedFailed": "請求を終了として記録できませんでした",
     "snoozeDay": "1 日スヌーズ",
     "snoozeWeek": "1 週間スヌーズ",
     "pickDate": "日付を選択…",

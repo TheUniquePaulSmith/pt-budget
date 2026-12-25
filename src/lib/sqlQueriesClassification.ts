@@ -91,6 +91,16 @@ export const CLASSIFICATION_QUERIES = {
     )
     ORDER BY tmp.date, tmp.id
   `,
+  /** The period each account's data covers: from its first row to what its imports say it is complete through. */
+  ACCOUNT_DATA_RANGES: `
+    SELECT a.id AS account_id,
+           (SELECT MIN(t.date) FROM transactions t WHERE t.account_id = a.id) AS first_date,
+           COALESCE(
+             (SELECT MAX(c.data_through) FROM account_data_checkpoints c WHERE c.account_id = a.id),
+             (SELECT MAX(t.date) FROM transactions t WHERE t.account_id = a.id)
+           ) AS data_through
+      FROM accounts a
+  `,
   STAGED_DATE_RANGE: `SELECT MIN(date) AS min_date, MAX(date) AS max_date FROM temp_import_transactions`,
   /** Rows the rule editor previews against (account scope + sign are checked in code). */
   GET_RULE_PREVIEW_ROWS: `SELECT account_id, amount, description FROM transactions`,

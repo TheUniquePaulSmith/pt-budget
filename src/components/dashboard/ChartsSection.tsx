@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Box, Paper, Typography, Tabs, Tab, Chip, Stack, Divider, Button, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Paper, Typography, Tabs, Tab, Chip, Stack, Divider, Button, FormControlLabel, Switch, useMediaQuery, useTheme } from '@mui/material';
 import { PieChart } from '@mui/x-charts/PieChart';
 import { LineChart } from '@mui/x-charts/LineChart';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { Gauge, gaugeClasses } from '@mui/x-charts/Gauge';
 import { Trans, useTranslation } from 'react-i18next';
 import { useFormatters } from '@/contexts/useFormatters';
+import { UNCATEGORIZED_KEY } from '@/lib/uncategorized';
 import type { ChartData, ChartCategoryData, Account, BudgetStatus, User } from '@/types/database';
 
 const PIE_CHART_TOP_N = 10;
@@ -70,10 +71,20 @@ interface ChartsSectionProps {
   users: User[];
   timeRangeLabel: string;
   budgetStatus: BudgetStatus | null;
+  /** Leaves uncategorized spending out of everything broken down by category; totals keep it. */
+  hideUncategorized?: boolean;
+  onHideUncategorizedChange?: (hide: boolean) => void;
   onManageBudget?: () => void;
 }
 
-const ChartsSection: React.FC<ChartsSectionProps> = ({ chartData, timeRangeLabel, budgetStatus, onManageBudget }) => {
+const ChartsSection: React.FC<ChartsSectionProps> = ({
+  chartData,
+  timeRangeLabel,
+  budgetStatus,
+  hideUncategorized = false,
+  onHideUncategorizedChange,
+  onManageBudget,
+}) => {
   const { t } = useTranslation(['dashboard', 'common']);
   const { money, month, percent } = useFormatters();
   const [tabValue, setTabValue] = useState(0);
@@ -99,7 +110,9 @@ const ChartsSection: React.FC<ChartsSectionProps> = ({ chartData, timeRangeLabel
   const shortMonth = (monthKey: string) => month(monthKey, true);
 
   const otherLabel = t('common:fields.other');
-  const spendingData = chartData?.spendingByCategory ?? [];
+  const isShown = (entry: { id?: number | string }) => !hideUncategorized || entry.id !== UNCATEGORIZED_KEY;
+  const allSpendingData = chartData?.spendingByCategory ?? [];
+  const spendingData = allSpendingData.filter(isShown);
   const companySpendingData = chartData?.spendingByCompany ?? [];
   const recurringSpendingData = chartData?.spendingByRecurring ?? [];
   const incomeData = chartData?.incomeBySource ?? [];
@@ -110,10 +123,11 @@ const ChartsSection: React.FC<ChartsSectionProps> = ({ chartData, timeRangeLabel
   const incomePieData = topNWithOther(incomeData, otherLabel);
   const trendsData = chartData?.trends ?? { months: [], income: [], expenses: [] };
   const accountData = chartData?.accountAnalysis ?? { accountNames: [], income: [], expenses: [] };
-  const categoryTrends = chartData?.categoryTrends ?? { months: [], series: [] };
+  const allCategoryTrends = chartData?.categoryTrends ?? { months: [], series: [] };
+  const categoryTrends = { ...allCategoryTrends, series: allCategoryTrends.series.filter(isShown) };
   const committedSplit = chartData?.committedSplit ?? { months: [], committed: [], discretionary: [] };
   const upcomingCommitments = chartData?.upcomingCommitments ?? { months: [], amounts: [] };
-  const categoryDeltas = chartData?.categoryDeltas ?? [];
+  const categoryDeltas = (chartData?.categoryDeltas ?? []).filter(isShown);
   const comparisonPeriodLabel = chartData?.comparisonPeriodDays
     ? t('charts.previousDays', { count: chartData.comparisonPeriodDays })
     : t('charts.previousPeriod');
@@ -171,6 +185,26 @@ const ChartsSection: React.FC<ChartsSectionProps> = ({ chartData, timeRangeLabel
   const topDeltas = categoryDeltas.filter((entry) => entry.delta !== 0).slice(0, DELTA_CHART_TOP_N);
   // Largest change at the top of a horizontal band axis, which renders bottom-up.
   const deltaRows = [...topDeltas].reverse();
+
+  // What the switch leaves out of the breakdown, so a smaller pie is never a mystery.
+  const allSpendingTotal = allSpendingData.reduce((sum, category) => sum + category.value, 0);
+  const hiddenSpending = hideUncategorized ? allSpendingTotal - totalSpending : 0;
+  const categoriesEmpty = hiddenSpending > 0 ? t('charts.allUncategorized') : t('charts.categoriesEmpty');
+
+  const uncategorizedSwitch = onHideUncategorizedChange && (
+    <FormControlLabel
+      control={
+        <Switch
+          size="small"
+          checked={hideUncategorized}
+          onChange={(event) => onHideUncategorizedChange(event.target.checked)}
+        />
+      }
+      label={t('charts.hideUncategorized')}
+      sx={{ mr: 0 }}
+      data-testid="dashboard-hide-uncategorized"
+    />
+  );
 
   const sliceChipLabel = (item: ChartCategoryData, total: number) =>
     t('charts.sliceChip', { label: item.label, amount: formatCurrency(item.value), percent: percentLabel(item.value, total) });
@@ -238,11 +272,22 @@ const ChartsSection: React.FC<ChartsSectionProps> = ({ chartData, timeRangeLabel
 
       <TabPanel value={tabValue} index={0}>
         <Box sx={{ p: { xs: 2, sm: 3 } }}>
-          <Typography variant="h6" gutterBottom>
-            {t('charts.spendingBreakdownTitle', { timeRangeLabel })}
-          </Typography>
+          <Box display="flex" alignItems="center" justifyContent="space-between" flexWrap="wrap" columnGap={2} mb={1}>
+            <Typography variant="h6">
+              {t('charts.spendingBreakdownTitle', { timeRangeLabel })}
+            </Typography>
+            {uncategorizedSwitch}
+          </Box>
+          {hiddenSpending > 0 && (
+            <Typography variant="body2" color="text.secondary" mb={1.5} data-testid="dashboard-uncategorized-hidden">
+              {t('charts.uncategorizedHidden', {
+                amount: formatCurrency(hiddenSpending),
+                percent: percentLabel(hiddenSpending, allSpendingTotal),
+              })}
+            </Typography>
+          )}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'repeat(3, minmax(0, 1fr))' }, gap: 2 }}>
-            {renderPiePanel(t('charts.categoriesPanel'), spendingPieData, t('charts.categoriesEmpty'))}
+            {renderPiePanel(t('charts.categoriesPanel'), spendingPieData, categoriesEmpty)}
             {renderPiePanel(t('charts.companiesPanel'), companySpendingPieData, t('charts.companiesEmpty'))}
             {renderPiePanel(t('charts.recurringPanel'), recurringSpendingPieData, t('charts.recurringEmpty'))}
           </Box>
@@ -466,9 +511,12 @@ const ChartsSection: React.FC<ChartsSectionProps> = ({ chartData, timeRangeLabel
               </Box>
 
               <Box mt={3}>
-                <Typography variant="subtitle1">
-                  {t('charts.categoryTrendTitle')}
-                </Typography>
+                <Box display="flex" alignItems="center" justifyContent="space-between" flexWrap="wrap" columnGap={2}>
+                  <Typography variant="subtitle1">
+                    {t('charts.categoryTrendTitle')}
+                  </Typography>
+                  {uncategorizedSwitch}
+                </Box>
                 <Typography variant="body2" color="text.secondary" gutterBottom>
                   {t('charts.categoryTrendHelp')}
                 </Typography>

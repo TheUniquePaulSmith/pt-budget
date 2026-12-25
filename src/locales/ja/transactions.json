@@ -82,6 +82,7 @@
     "scanSummary": "{{scanned}} 件の取引を確認：{{transfers}}、{{refunds}}、ルールによる種類付け {{rulesApplied}} 件。",
     "scanSummaryReverted": "{{scanned}} 件の取引を確認：{{transfers}}、{{refunds}}、ルールによる種類付け {{rulesApplied}} 件、金額の符号に戻したもの {{reverted}} 件。",
     "scanTransfers_other": "振替 {{count}} 件をペアリング",
+    "scanAwaiting_other": "保留中の振替 {{count}} 件。",
     "scanRefunds_other": "返金 {{count}} 件を検出",
     "scanNothingNew": "{{scanned}} 件の取引を確認：新たに分類するものはありません。設定済み：{{transfers}}、{{rules}}。",
     "scanLinkedTransfers_other": "リンク済みの振替 {{count}} 件",
@@ -105,6 +106,7 @@
       "refundUnconfirmed": "返金？",
       "transfer": "振替",
       "transferUnconfirmed": "振替？",
+      "transferPending": "保留中の振替",
       "budget": "予算",
       "trip": "旅行",
       "project": "プロジェクト",
@@ -328,6 +330,11 @@
     "confidence": "確信度 {{percent}}%",
     "otherLeg": "相手側：{{account}}",
     "reviewHint": "行のメニューから確定または変更できます",
+    "awaiting": {
+      "waiting": "相手側は {{account}} にあるはずです（現在 {{date}} までインポート済み）。その口座をインポートするとリンクされます。行のメニューから確定または変更できます",
+      "unmatched": "{{account}} は {{date}} までインポート済みですが、一致する行がありません。行のメニューから振替を確定するか種類を変更してください",
+      "general": "相手側が見つかった過去の振替と似ています"
+    },
     "source": {
       "sign": "金額の符号により",
       "rule": "種類ルールにより",

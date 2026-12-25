@@ -17,6 +17,7 @@ import { useFormatters } from '@/contexts/useFormatters';
 import { OWED_ACCOUNT_TYPES } from '@/lib/accountBalances';
 
 import { useBlockerLine } from './blockerText';
+import { OtherAccountAlert } from './ReviewPanels';
 import { useIssueTexts } from './issueText';
 import type { ImportWizardController } from './useImportWizard';
 import { sharedCurrency } from './wizardFormat';
@@ -29,6 +30,7 @@ import {
   statementAccountType,
   summarize,
 } from './wizardModel';
+import { AmountField } from '@/components/common/Form';
 
 interface SummaryStepProps {
   wizard: ImportWizardController;
@@ -83,7 +85,7 @@ export default function SummaryStep({ wizard }: SummaryStepProps) {
         {t('summary.title')}
       </Typography>
 
-      {statement.fastPath && (
+      {statement.fastPath && !(fresh && statement.staging.result?.otherAccount) && (
         <Alert
           severity="success"
           data-testid="import-fast-path"
@@ -137,6 +139,22 @@ export default function SummaryStep({ wizard }: SummaryStepProps) {
               </Box>
             );
           })}
+        </Alert>
+      )}
+
+      <OtherAccountAlert statement={statement} accounts={slice.accounts} dispatch={dispatch} />
+
+      {summary.likelyImported > 0 && (
+        <Alert
+          severity="info"
+          data-testid="import-summary-likely"
+          action={
+            <Button color="inherit" size="small" onClick={() => dispatch({ type: 'goToStep', step: 'review' })}>
+              {t('summary.reviewLikely')}
+            </Button>
+          }
+        >
+          {t('summary.likelyImported', { count: summary.likelyImported })}
         </Alert>
       )}
 
@@ -250,12 +268,13 @@ export default function SummaryStep({ wizard }: SummaryStepProps) {
       {closing.available && (
         <Paper variant="outlined" sx={{ p: 2 }} data-testid="import-summary-closing">
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'flex-start' } }}>
-            <TextField
-              type="number"
+            <AmountField
               size="small"
               label={owedAccount ? t('summary.closingOwed') : t('summary.closingBalance')}
               value={closing.text}
-              onChange={(event) => dispatch({ type: 'closingBalanceSet', amount: event.target.value })}
+              onValueChange={(text) => dispatch({ type: 'closingBalanceSet', amount: text })}
+              currency={currency}
+              allowNegative
               helperText={
                 closing.source === 'file'
                   ? t('summary.closingBalanceFromFile')
@@ -266,7 +285,7 @@ export default function SummaryStep({ wizard }: SummaryStepProps) {
               sx={{ width: { xs: '100%', sm: 220 }, flexShrink: 0 }}
               slotProps={{
                 inputLabel: { shrink: true },
-                htmlInput: { step: 0.01, 'data-testid': 'import-summary-closing-balance' },
+                htmlInput: { 'data-testid': 'import-summary-closing-balance' },
               }}
             />
             <TextField

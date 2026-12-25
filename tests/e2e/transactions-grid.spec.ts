@@ -18,7 +18,7 @@ async function addTransactionFromDashboard(
 
   const transactionDialog = page.getByRole('dialog', { name: 'Add New Transaction' });
   await transactionDialog.getByRole('textbox', { name: 'Description' }).fill(description);
-  await transactionDialog.getByRole('spinbutton', { name: 'Amount' }).fill(amount);
+  await transactionDialog.getByRole('textbox', { name: 'Amount' }).fill(amount);
   await transactionDialog.getByRole('combobox', { name: 'Account' }).click();
   await page
     .getByRole('option', { name: new RegExp(DEFAULT_SAMPLE_DATA_EXPENSE_ACCOUNT_NAME, 'i') })
@@ -121,7 +121,7 @@ test('edits, flags and deletes a transaction from the right-click row menu', asy
   await page.getByRole('menuitem', { name: 'Edit…' }).click();
   const editDialog = page.getByRole('dialog', { name: 'Edit Transaction' });
   await expect(editDialog.getByRole('textbox', { name: 'Description' })).toHaveValue(description);
-  await editDialog.getByRole('spinbutton', { name: 'Amount' }).fill('60.75');
+  await editDialog.getByRole('textbox', { name: 'Amount' }).fill('60.75');
   await editDialog.getByRole('button', { name: 'Save Changes' }).click();
   await expect(editDialog).not.toBeVisible();
 

@@ -222,6 +222,17 @@
       "group": "{{copies}} identical rows: {{date}} · {{description}} · {{amount}}",
       "copy": "Import line {{line}}"
     },
+    "likely": {
+      "title": "Probably imported already",
+      "help": "These rows have the same date and amount as a transaction this account already has, and say the same thing in other words: a bank prints a transaction differently in each kind of download. They are left out unless you tick them.",
+      "storedAs": "Already imported as “{{description}}”",
+      "keep": "Import it anyway",
+      "keepAll": "Import all {{total}} anyway"
+    },
+    "otherAccount": {
+      "text": "{{matched}} of the {{total}} rows for these dates are already in {{account}}. Check that this file belongs to the account you chose, and that the earlier import went into the right one.",
+      "change": "Change account"
+    },
     "transfers": {
       "title": "Transfers between your accounts",
       "help": "A ticked pair is imported as a transfer, so it counts as neither income nor spending. Untick a pair to import both rows as they are.",
@@ -232,6 +243,8 @@
       "possible": "Possible · {{percent}}",
       "refunds_one": "{{count}} refund detected.",
       "refunds_other": "{{count}} refunds detected.",
+      "awaiting_one": "{{count}} row looks like a transfer whose other side is not imported yet. It is imported as a pending transfer, so it counts as neither income nor spending, and is linked when you import the other account.",
+      "awaiting_other": "{{count}} rows look like transfers whose other side is not imported yet. They are imported as pending transfers, so they count as neither income nor spending, and are linked when you import the other account.",
       "ruleTyped_one": "{{count}} row typed by your rules.",
       "ruleTyped_other": "{{count}} rows typed by your rules."
     },
@@ -275,6 +288,9 @@
     "toImport": "New transactions",
     "rowsInFile": "Rows in the file",
     "alreadyImported": "Already imported",
+    "likelyImported_one": "{{count}} row is left out because this account probably has it already, worded differently.",
+    "likelyImported_other": "{{count}} rows are left out because this account probably has them already, worded differently.",
+    "reviewLikely": "Review",
     "leftOut": "Left out",
     "dates": "Dates",
     "transfers": "Transfers",

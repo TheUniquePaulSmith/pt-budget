@@ -84,6 +84,8 @@
     "scanSummaryReverted": "{{scanned}} transações verificadas: {{transfers}}, {{refunds}}, {{rulesApplied}} tipadas por regras, {{reverted}} revertidas ao sinal do valor.",
     "scanTransfers_one": "{{count}} transferência pareada",
     "scanTransfers_other": "{{count}} transferências pareadas",
+    "scanAwaiting_one": "{{count}} transferência pendente.",
+    "scanAwaiting_other": "{{count}} transferências pendentes.",
     "scanRefunds_one": "{{count}} reembolso detectado",
     "scanRefunds_other": "{{count}} reembolsos detectados",
     "scanNothingNew": "{{scanned}} transações verificadas: nada novo para classificar. Já em vigor: {{transfers}}, {{rules}}.",
@@ -110,6 +112,7 @@
       "refundUnconfirmed": "Reembolso?",
       "transfer": "Transferência",
       "transferUnconfirmed": "Transferência?",
+      "transferPending": "Transferência pendente",
       "budget": "Orçamento",
       "trip": "Viagem",
       "project": "Projeto",
@@ -341,6 +344,11 @@
     "confidence": "{{percent}}% de confiança",
     "otherLeg": "outra ponta: {{account}}",
     "reviewHint": "confirme ou altere pelo menu da linha",
+    "awaiting": {
+      "waiting": "A outra ponta é esperada em {{account}}, importada até {{date}} por enquanto. Ela é vinculada quando você importar essa conta; confirme ou altere pelo menu da linha",
+      "unmatched": "{{account}} está importada até {{date}} e não tem uma linha correspondente. Confirme a transferência ou altere o tipo pelo menu da linha",
+      "general": "parece com transferências anteriores cuja outra ponta foi encontrada"
+    },
     "source": {
       "sign": "pelo sinal do valor",
       "rule": "por uma das suas regras de tipo",

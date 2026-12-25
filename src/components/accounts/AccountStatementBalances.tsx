@@ -48,6 +48,7 @@ import { todayLocalISO } from '@/lib/dateOnly';
 import { printedStatementBalance } from '@/lib/statementReconciliation';
 import type { Account, StatementBalanceEntry, StatementBalanceInput, StatementPeriodTransaction } from '@/types/database';
 import StatementPeriodDialog from './StatementPeriodDialog';
+import { AmountField } from '@/components/common/Form';
 
 /** What `useAccountStatementBalances` hands the page. */
 export interface AccountStatementBalancesController {
@@ -244,15 +245,16 @@ export default function AccountStatementBalances({ account, statements }: Accoun
         />
       </TableCell>
       <TableCell sx={{ minWidth: 150 }}>
-        <TextField
+        <AmountField
           size="small"
           fullWidth
-          type="number"
           label={owedAccount ? t('statements.owedLabel') : t('statements.balanceLabel')}
           value={value.balance}
-          onChange={(event) => onChange({ ...value, balance: event.target.value })}
+          onValueChange={(balance) => onChange({ ...value, balance })}
+          currency={currency}
+          allowNegative
           required
-          slotProps={{ htmlInput: { step: 0.01, 'data-testid': `statement-${kind}-balance` } }}
+          slotProps={{ htmlInput: { 'data-testid': `statement-${kind}-balance` } }}
         />
       </TableCell>
       <TableCell colSpan={columnCount - 3} sx={{ minWidth: 160 }}>

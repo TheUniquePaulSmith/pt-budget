@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useFormatters } from '@/contexts/useFormatters';
 import type { Category } from '@/types/database';
+import { AmountField } from '@/components/common/Form';
 
 /** Form state for the optional savings fund on a project or trip. */
 export interface BudgetFundFormValue {
@@ -62,7 +63,7 @@ interface BudgetFundFieldsProps {
 
 export function BudgetFundFields({ categories, value, onChange, entityLabel, fallbackStartDate, idPrefix = 'budget-fund' }: BudgetFundFieldsProps) {
   const { t } = useTranslation(['budget', 'common']);
-  const { money, month, symbol } = useFormatters();
+  const { money, month } = useFormatters();
   const expenseCategories = categories.filter((category) => category.type === 'expense');
   const linked = value.budget_category_id !== '';
   const category = expenseCategories.find((item) => item.id === value.budget_category_id);
@@ -118,14 +119,12 @@ export function BudgetFundFields({ categories, value, onChange, entityLabel, fal
             ))}
           </Select>
         </FormControl>
-        <TextField
+        <AmountField
           sx={{ flex: 1, minWidth: 180 }}
           label={t('fundFields.monthlyContribution')}
-          type="number"
           value={value.monthly_contribution}
-          onChange={(event) => onChange({ ...value, monthly_contribution: event.target.value })}
+          onValueChange={(monthly_contribution) => onChange({ ...value, monthly_contribution })}
           disabled={!linked}
-          slotProps={{ htmlInput: { step: '0.01', min: '0' }, input: { startAdornment: symbol() } }}
         />
         <TextField
           sx={{ flex: 1, minWidth: 180 }}

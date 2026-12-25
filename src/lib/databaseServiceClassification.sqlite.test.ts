@@ -130,6 +130,7 @@ describe.skipIf(!sqlite)('transfer links and type review on SQLite', () => {
       rulesApplied: 0,
       transfersPaired: 0,
       refundsInferred: 0,
+      transfersAwaiting: 0,
       reverted: 0,
       transfersLinked: 3,
       ruleTyped: 1,

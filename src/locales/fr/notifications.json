@@ -39,7 +39,8 @@
     "overdue_other": "{{count}} jours de retard",
     "noDate": "Sans date",
     "snoozedUntil": "Reportée jusqu'au {{date}}",
-    "notConfirmed": "Non confirmé"
+    "notConfirmed": "Non confirmé",
+    "possiblyStopped": "Peut-être terminé"
   },
   "dueLabel": {
     "today": "à payer aujourd'hui",
@@ -56,7 +57,9 @@
       "bodyWithAmount": "Paiement ({{amount}}) attendu le {{date}}. Marquez la série en prélèvement automatique pour arrêter ces alertes.",
       "unconfirmedTitle": "{{name}} était dû le {{date}}, pas encore confirmé",
       "unconfirmedBody": "{{account}} est importé jusqu’au {{through}}. Importez un relevé plus récent pour vérifier s’il a été payé.",
-      "unconfirmedBodyNoAccount": "Le compte est importé jusqu’au {{through}}. Importez un relevé plus récent pour vérifier s’il a été payé."
+      "unconfirmedBodyNoAccount": "Le compte est importé jusqu’au {{through}}. Importez un relevé plus récent pour vérifier s’il a été payé.",
+      "stoppedTitle": "{{name}} : est-ce terminé ?",
+      "stoppedBody": "Aucun prélèvement depuis le {{date}}, alors que plusieurs étaient attendus. Marquez-le comme terminé, ou conservez-le s’il est toujours actif."
     },
     "loanPromo": {
       "chargedTitle": "{{name}} : intérêts différés facturés",
@@ -118,6 +121,11 @@
     "snoozeAria": "Reporter {{title}}",
     "dismiss": "Ignorer",
     "dismissAria": "Ignorer {{title}}",
+    "stopped": "C’est terminé",
+    "stoppedAria": "Marquer {{title}} comme terminé",
+    "stillActive": "Toujours actif",
+    "stillActiveAria": "Conserver {{title}} comme actif",
+    "stoppedFailed": "Impossible de marquer le prélèvement comme terminé",
     "snoozeDay": "Reporter d'1 jour",
     "snoozeWeek": "Reporter d'1 semaine",
     "pickDate": "Choisir une date…",

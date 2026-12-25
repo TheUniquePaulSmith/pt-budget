@@ -17,6 +17,7 @@ import type { AccountCheckpointInput, AccountType, ImportedStatementBalance, Imp
 import type { TypeDecision } from '@/types/classification';
 
 import type { CsvDateOrder } from '../dateOnly';
+import type { OtherAccountOverlap } from '../likelyDuplicates';
 import type { ImportIssueCode } from './issueCodes';
 
 // ---------------------------------------------------------------------------
@@ -407,6 +408,14 @@ export interface StageResult {
   alreadyImported: number[];
   /** Rows identical to each other in this file (same account, date, amount, description). */
   duplicateGroups: Array<{ rowIndexes: number[] }>;
+  /**
+   * Rows the account probably has already under a different text (same date
+   * and amount, same wording: `likelyDuplicates.ts`). Left out unless the
+   * user keeps them.
+   */
+  likelyImported: Array<{ rowIndex: number; storedDescription: string }>;
+  /** Another account already holds most of these rows: the file may be going into the wrong one. */
+  otherAccount: OtherAccountOverlap | null;
 }
 
 /** Compact record of the analysis kept on the import batch (`import_batches.issues_json`). */
@@ -419,6 +428,8 @@ export interface ImportIssuesSummary {
 }
 
 export interface CommitInput {
+  /** Rows left out because they are probably stored already; counted with the duplicates. */
+  likelyDuplicates?: number;
   fileName: string;
   format: StatementFormat;
   profileId: number | null;

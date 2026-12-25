@@ -51,6 +51,7 @@ import {
 } from '@/components/budget/BudgetFundFields';
 import { BudgetFundSummary } from '@/components/budget/BudgetFundSummary';
 import { ProjectBudgetFields } from './ProjectBudgetFields';
+import { AmountField } from '@/components/common/Form';
 
 const log = logger.child({ component: 'ManageProjects' });
 
@@ -115,7 +116,7 @@ interface ProjectTxState {
 export default function ManageProjects() {
   const { t } = useTranslation(['projects', 'common']);
   // Project costs are totals in the default currency.
-  const { money, symbol } = useFormatters();
+  const { money } = useFormatters();
   const {
     projects,
     transactionVersion,
@@ -442,10 +443,10 @@ export default function ManageProjects() {
             </Box>
             <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
               <TextField sx={{ flex: 1, minWidth: 250 }} label={t('manage.endDate')} type="date" value={formData.end_date} onChange={handleInputChange('end_date')} InputLabelProps={{ shrink: true }} />
-              <TextField sx={{ flex: 1, minWidth: 250 }} label={t('manage.estimatedCost')} type="number" value={formData.estimated_cost} onChange={handleInputChange('estimated_cost')} InputProps={{ startAdornment: symbol() }} />
+              <AmountField sx={{ flex: 1, minWidth: 250 }} label={t('manage.estimatedCost')} value={formData.estimated_cost} onValueChange={(estimated_cost) => setFormData((prev) => ({ ...prev, estimated_cost }))} />
             </Box>
             <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-              <TextField sx={{ flex: 1, minWidth: 250 }} label={t('manage.actualCost')} type="number" value={formData.actual_cost} onChange={handleInputChange('actual_cost')} InputProps={{ startAdornment: symbol() }} />
+              <AmountField sx={{ flex: 1, minWidth: 250 }} label={t('manage.actualCost')} value={formData.actual_cost} onValueChange={(actual_cost) => setFormData((prev) => ({ ...prev, actual_cost }))} />
             </Box>
             <TextField fullWidth label={t('common:fields.notes')} value={formData.notes} onChange={handleInputChange('notes')} multiline rows={3} placeholder={t('manage.notesPlaceholder')} />
             <ProjectBudgetFields

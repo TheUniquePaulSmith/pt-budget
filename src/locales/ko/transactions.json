@@ -82,6 +82,7 @@
     "scanSummary": "거래 {{scanned}}건 확인: {{transfers}}, {{refunds}}, 규칙으로 유형 지정 {{rulesApplied}}건.",
     "scanSummaryReverted": "거래 {{scanned}}건 확인: {{transfers}}, {{refunds}}, 규칙으로 유형 지정 {{rulesApplied}}건, 금액 부호 기준으로 되돌림 {{reverted}}건.",
     "scanTransfers_other": "이체 {{count}}건 짝지음",
+    "scanAwaiting_other": "대기 중인 이체 {{count}}건.",
     "scanRefunds_other": "환불 {{count}}건 감지",
     "scanNothingNew": "거래 {{scanned}}건 확인: 새로 분류할 항목이 없어요. 이미 적용됨: {{transfers}}, {{rules}}.",
     "scanLinkedTransfers_other": "연결된 이체 {{count}}건",
@@ -105,6 +106,7 @@
       "refundUnconfirmed": "환불?",
       "transfer": "이체",
       "transferUnconfirmed": "이체?",
+      "transferPending": "대기 중인 이체",
       "budget": "예산",
       "trip": "여행",
       "project": "프로젝트",
@@ -328,6 +330,11 @@
     "confidence": "신뢰도 {{percent}}%",
     "otherLeg": "상대편: {{account}}",
     "reviewHint": "행 메뉴에서 확인하거나 변경하세요",
+    "awaiting": {
+      "waiting": "상대편은 {{account}}에 있을 것으로 보이며, 이 계좌는 현재 {{date}}까지 가져왔습니다. 해당 계좌를 가져오면 연결됩니다. 행 메뉴에서 확인하거나 변경하세요",
+      "unmatched": "{{account}}은(는) {{date}}까지 가져왔지만 일치하는 행이 없습니다. 행 메뉴에서 이체를 확인하거나 유형을 변경하세요",
+      "general": "상대편을 찾은 이전 이체와 비슷합니다"
+    },
     "source": {
       "sign": "금액 부호로",
       "rule": "내 유형 규칙으로",

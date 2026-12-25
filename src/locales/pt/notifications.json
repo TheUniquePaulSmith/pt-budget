@@ -39,7 +39,8 @@
     "overdue_other": "{{count}} dias de atraso",
     "noDate": "Sem data",
     "snoozedUntil": "Adiada até {{date}}",
-    "notConfirmed": "Não confirmado"
+    "notConfirmed": "Não confirmado",
+    "possiblyStopped": "Possivelmente encerrado"
   },
   "dueLabel": {
     "today": "vence hoje",
@@ -56,7 +57,9 @@
       "bodyWithAmount": "Pagamento ({{amount}}) esperado em {{date}}. Marque a série como débito automático para parar estes alertas.",
       "unconfirmedTitle": "{{name}} vencia em {{date}}, ainda não confirmado",
       "unconfirmedBody": "{{account}} está importada até {{through}}. Importe um extrato mais recente para ver se foi pago.",
-      "unconfirmedBodyNoAccount": "A conta está importada até {{through}}. Importe um extrato mais recente para ver se foi pago."
+      "unconfirmedBodyNoAccount": "A conta está importada até {{through}}. Importe um extrato mais recente para ver se foi pago.",
+      "stoppedTitle": "{{name}}: foi encerrado?",
+      "stoppedBody": "Nenhuma cobrança desde {{date}}, embora várias fossem esperadas. Marque como encerrada ou mantenha se ainda estiver ativa."
     },
     "loanPromo": {
       "chargedTitle": "{{name}}: juros diferidos cobrados",
@@ -118,6 +121,11 @@
     "snoozeAria": "Adiar {{title}}",
     "dismiss": "Dispensar",
     "dismissAria": "Dispensar {{title}}",
+    "stopped": "Foi encerrado",
+    "stoppedAria": "Marcar {{title}} como encerrado",
+    "stillActive": "Ainda ativo",
+    "stillActiveAria": "Manter {{title}} como ativo",
+    "stoppedFailed": "Não foi possível marcar a cobrança como encerrada",
     "snoozeDay": "Adiar 1 dia",
     "snoozeWeek": "Adiar 1 semana",
     "pickDate": "Escolher uma data…",

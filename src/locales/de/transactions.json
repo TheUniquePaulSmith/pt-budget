@@ -84,6 +84,8 @@
     "scanSummaryReverted": "{{scanned}} Transaktionen geprüft: {{transfers}}, {{refunds}}, {{rulesApplied}} durch Regeln typisiert, {{reverted}} auf das Vorzeichen des Betrags zurückgesetzt.",
     "scanTransfers_one": "{{count}} Umbuchung gepaart",
     "scanTransfers_other": "{{count}} Umbuchungen gepaart",
+    "scanAwaiting_one": "{{count}} ausstehende Umbuchung.",
+    "scanAwaiting_other": "{{count}} ausstehende Umbuchungen.",
     "scanRefunds_one": "{{count}} Erstattung erkannt",
     "scanRefunds_other": "{{count}} Erstattungen erkannt",
     "scanNothingNew": "{{scanned}} Transaktionen geprüft: nichts Neues zu klassifizieren. Bereits vorhanden: {{transfers}}, {{rules}}.",
@@ -110,6 +112,7 @@
       "refundUnconfirmed": "Erstattung?",
       "transfer": "Umbuchung",
       "transferUnconfirmed": "Umbuchung?",
+      "transferPending": "Ausstehende Umbuchung",
       "budget": "Budget",
       "trip": "Reise",
       "project": "Projekt",
@@ -341,6 +344,11 @@
     "confidence": "{{percent}} % Sicherheit",
     "otherLeg": "Gegenbuchung: {{account}}",
     "reviewHint": "über das Zeilenmenü bestätigen oder ändern",
+    "awaiting": {
+      "waiting": "Die Gegenbuchung wird in {{account}} erwartet, bisher importiert bis {{date}}. Sie wird verknüpft, sobald Sie dieses Konto importieren; über das Zeilenmenü bestätigen oder ändern",
+      "unmatched": "{{account}} ist bis {{date}} importiert und enthält keine passende Zeile. Bestätigen Sie die Umbuchung oder ändern Sie den Typ über das Zeilenmenü",
+      "general": "ähnelt früheren Umbuchungen, deren Gegenbuchung gefunden wurde"
+    },
     "source": {
       "sign": "anhand des Vorzeichens",
       "rule": "durch eine Ihrer Typregeln",

@@ -10,6 +10,19 @@ import type {
   TransactionTypeSource,
 } from './database';
 
+import type { AccountDataRange } from '../lib/pendingTransfers';
+
+/** A transfer assumed from earlier ones whose other side has not been seen. */
+export interface AwaitingTransfer {
+  transactionId: number;
+  /** The account the other side is expected in. */
+  accountId: number;
+  /** waiting: that account is not imported this far. unmatched: it is, and has no matching row. */
+  state: 'waiting' | 'unmatched';
+  /** How far that account's data goes. */
+  dataThrough: string | null;
+}
+
 /**
  * A row the classifier reasons about: a stored transaction (`id`) or a row
  * staged by the CSV import (`tempId`). `key` is stable within one run:
@@ -73,6 +86,14 @@ export interface ClassifyOptions {
   windowDays?: number;
   /** Pairs below this confidence are reported as possible, not applied (default 0.6). */
   minConfidence?: number;
+  /**
+   * The period each account's data covers. With it, a row whose wording was
+   * matched with another account before is typed as a transfer while that
+   * account's data does not reach it (pendingTransfers.ts).
+   */
+  accountRanges?: ReadonlyMap<number, AccountDataRange>;
+  /** The rows that wording is learned from (default: `rows`). */
+  history?: ClassifiableTransaction[];
   /** Supplies transfer_group_id values (crypto.randomUUID in the app, deterministic in tests). */
   newGroupId: () => string;
 }
@@ -120,6 +141,8 @@ export interface ImportClassificationPreview {
     stagedRows: number;
     ruleMatches: number;
     refundsInferred: number;
+    /** Rows typed as transfers whose other side is not imported yet. */
+    transfersAwaiting: number;
     transfersDetected: number;
     transfersWithExisting: number;
     possibleTransfers: number;
@@ -132,6 +155,8 @@ export interface ClassificationScanSummary {
   rulesApplied: number;
   transfersPaired: number;
   refundsInferred: number;
+  /** Rows newly typed as transfers whose other side is not imported yet. */
+  transfersAwaiting: number;
   /** Rows whose earlier automatic type no longer holds and reverted to the sign default. */
   reverted: number;
   /** What holds after the run, earlier runs and imports included: transfers with both legs linked. */

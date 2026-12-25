@@ -16,7 +16,8 @@
     "daysElapsed_one": "{{count}} día transcurrido",
     "daysElapsed_other": "{{count}} días transcurridos",
     "topExpenseCategory": "Categoría de mayor gasto",
-    "noSpendingData": "Sin datos de gasto"
+    "noSpendingData": "Sin datos de gasto",
+    "allUncategorized": "Todo sin categoría"
   },
   "budgetStatusCard": {
     "title": "Presupuesto del mes actual",
@@ -43,6 +44,9 @@
   },
   "charts": {
     "tabsLabel": "Secciones de gráficos del panel",
+    "hideUncategorized": "Ocultar sin categoría",
+    "uncategorizedHidden": "Aquí se oculta lo que no tiene categoría: {{amount}} ({{percent}} del gasto). Los totales sí lo incluyen.",
+    "allUncategorized": "Todo el gasto de este período está sin categoría",
     "tabs": {
       "spendingBreakdown": "Desglose de gastos",
       "budgetHealth": "Salud del presupuesto",

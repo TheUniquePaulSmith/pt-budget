@@ -219,6 +219,17 @@
       "group": "{{copies}} 行完全相同：{{date}} · {{description}} · {{amount}}",
       "copy": "导入第 {{line}} 行"
     },
+    "likely": {
+      "title": "可能已导入",
+      "help": "这些行的日期和金额与此账户已有的某笔交易相同，内容也相同，只是写法不同：银行在不同类型的下载文件中对同一笔交易的写法不一样。除非您勾选，否则会将其排除。",
+      "storedAs": "已导入为“{{description}}”",
+      "keep": "仍然导入",
+      "keepAll": "仍然导入全部 {{total}} 行"
+    },
+    "otherAccount": {
+      "text": "这段日期的 {{total}} 行中有 {{matched}} 行已在 {{account}} 中。请确认此文件属于您选择的账户，并确认之前的导入进入了正确的账户。",
+      "change": "更改账户"
+    },
     "transfers": {
       "title": "您的账户之间的转账",
       "help": "勾选的一对会作为转账导入，因此既不计入收入也不计入支出。取消勾选则按原样导入这两行。",
@@ -228,6 +239,7 @@
       "match": "匹配度 {{percent}}",
       "possible": "可能 · {{percent}}",
       "refunds_other": "检测到 {{count}} 笔退款。",
+      "awaiting_other": "{{count}} 行看起来是另一端尚未导入的转账。它们将作为待匹配转账导入，既不计为收入也不计为支出，并在您导入另一个账户时关联。",
       "ruleTyped_other": "{{count}} 行已按您的规则分类。"
     },
     "coverage": {
@@ -266,6 +278,8 @@
     "toImport": "新交易",
     "rowsInFile": "文件中的行数",
     "alreadyImported": "已导入",
+    "likelyImported_other": "已排除 {{count}} 行，因为此账户可能已有这些交易，只是文字不同。",
+    "reviewLikely": "查看",
     "leftOut": "已排除",
     "dates": "日期",
     "transfers": "转账",

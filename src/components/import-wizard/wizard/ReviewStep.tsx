@@ -18,7 +18,7 @@ import type { ImportIssue } from '@/lib/statementImport';
 
 import IssueCard from './IssueCard';
 import { useIssueTexts } from './issueText';
-import { DuplicatesPanel, TransfersPanel } from './ReviewPanels';
+import { DuplicatesPanel, LikelyImportedPanel, OtherAccountAlert, TransfersPanel } from './ReviewPanels';
 import type { ImportWizardController } from './useImportWizard';
 import { sharedCurrency } from './wizardFormat';
 import {
@@ -70,11 +70,17 @@ export default function ReviewStep({ wizard }: ReviewStepProps) {
   const classification = fresh ? statement.staging.classification : null;
   const hasTransfers =
     classification != null &&
-    (classification.pairs.length > 0 || classification.summary.refundsInferred > 0 || classification.summary.ruleMatches > 0);
+    (classification.pairs.length > 0 ||
+      classification.summary.transfersAwaiting > 0 ||
+      classification.summary.refundsInferred > 0 || classification.summary.ruleMatches > 0);
 
   // Coverage and repeated rows have their own sections below.
   const general = (issue: ImportIssue) =>
-    issue.scope !== 'coverage' && !(issue.code === 'duplicateInFile' && duplicateGroups.length > 0);
+    issue.scope !== 'coverage' &&
+    issue.code !== 'likelyImported' &&
+    issue.code !== 'rowsInOtherAccount' &&
+    !(issue.code === 'duplicateInFile' && duplicateGroups.length > 0);
+  const likely = fresh ? (statement.staging.result?.likelyImported ?? []) : [];
   const blockers = issuesBySeverity(statement, 'blocker').filter(general);
   const warnings = issuesBySeverity(statement, 'warning').filter(general);
   const notes = issuesBySeverity(statement, 'info').filter(general);
@@ -107,6 +113,8 @@ export default function ReviewStep({ wizard }: ReviewStepProps) {
           {warnings.length > 0 ? t('review.clearWithWarnings', { count: warnings.length }) : t('review.clear')}
         </Alert>
       )}
+
+      <OtherAccountAlert statement={statement} accounts={slice.accounts} dispatch={dispatch} />
 
       {blockers.length > 0 && (
         <Section title={texts.severity('blocker')} count={blockers.length} testId="import-review-blockers">
@@ -161,6 +169,14 @@ export default function ReviewStep({ wizard }: ReviewStepProps) {
         >
           {t('review.checkFailed')}
         </Alert>
+      )}
+
+      {likely.length > 0 && (
+        <Section title={t('review.likely.title')} count={likely.length} testId="import-review-likely">
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <LikelyImportedPanel statement={statement} currency={currency} onKeep={wizard.keepLikelyRows} />
+          </Paper>
+        </Section>
       )}
 
       {duplicateGroups.length > 0 && (

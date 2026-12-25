@@ -59,7 +59,8 @@ import { useLongPress } from '@/components/common/DataGrid/useLongPress';
 import { useOptionalLocale } from '@/contexts/LocaleContext';
 import { useFormatters } from '@/contexts/useFormatters';
 import { useClassificationRulesSlice, useTransactionReportSlice } from '@/contexts/useDatabaseSlices';
-import type { ClassificationScanSummary } from '@/types/classification';
+import { accountLabelText } from '@/lib/accountLabels';
+import type { AwaitingTransfer, ClassificationScanSummary } from '@/types/classification';
 import ClassificationRulesDialog from './ClassificationRulesDialog';
 import TransactionCommentDialog from './TransactionCommentDialog';
 import TransactionLabelDialog from './TransactionLabelDialog';
@@ -73,6 +74,7 @@ import BulkSetTripDialog from './BulkSetTripDialog';
 import BulkSubscriptionLinkDialog from './BulkSubscriptionLinkDialog';
 import { Transaction, TransactionType, Category, Company, Account, TransactionsPaginatedResult, User } from '@/types/database';
 import { format } from 'date-fns';
+import { AmountField } from '@/components/common/Form';
 
 type Order = 'asc' | 'desc';
 
@@ -119,6 +121,7 @@ export default function TransactionReport() {
     previewClassificationRuleMatches,
     runClassificationScan,
     countTypeReviews,
+    getAwaitingTransfers,
   } = useClassificationRulesSlice();
 
   // Account names with the detail that tells same-named accounts apart, for the grid column and the filter.
@@ -143,7 +146,7 @@ export default function TransactionReport() {
   const [reviewCount, setReviewCount] = useState(0);
   const scanChangedNothing =
     scanSummary !== null &&
-    scanSummary.transfersPaired + scanSummary.refundsInferred + scanSummary.rulesApplied + scanSummary.reverted === 0;
+    scanSummary.transfersPaired + scanSummary.refundsInferred + scanSummary.rulesApplied + scanSummary.reverted + scanSummary.transfersAwaiting === 0;
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -277,6 +280,22 @@ export default function TransactionReport() {
       .catch((err) => console.error('Failed to count transactions needing type review:', err));
     return () => { cancelled = true; };
   }, [transactionVersion, countTypeReviews]);
+
+  // Where the other side of each pending transfer is expected. Every one of them awaits review.
+  const [awaitingRows, setAwaitingRows] = useState<AwaitingTransfer[]>([]);
+  useEffect(() => {
+    if (reviewCount === 0) {
+      setAwaitingRows([]);
+      return undefined;
+    }
+    let cancelled = false;
+    getAwaitingTransfers()
+      .then((rows) => {
+        if (!cancelled) setAwaitingRows(rows);
+      })
+      .catch((err) => console.error('Failed to look up pending transfers:', err));
+    return () => { cancelled = true; };
+  }, [transactionVersion, reviewCount, getAwaitingTransfers]);
 
   const handleAutoClassify = async () => {
     setClassifying(true);
@@ -452,6 +471,20 @@ export default function TransactionReport() {
   };
 
   const { money, date, number } = useFormatters();
+  const awaitingTransfers = React.useMemo(
+    () =>
+      new Map(
+        awaitingRows.map((row) => [
+          row.transactionId,
+          {
+            state: row.state,
+            account: accountLabelText(accountLabels, row.accountId, ''),
+            date: row.dataThrough ? date(row.dataThrough) : '',
+          },
+        ])
+      ),
+    [awaitingRows, accountLabels, date]
+  );
   const dateFnsLocale = useOptionalLocale()?.dateFnsLocale;
   const formatCurrency = useCallback((amount: number, currency?: string | null) => money(amount, currency), [money]);
 
@@ -566,7 +599,7 @@ export default function TransactionReport() {
       card: t('report.indicators.card'),
       details: t('report.indicators.details'),
       detailsTooltip: (count) => t('documentDetails.indicator', { count }),
-    }, { onDetailsClick: setDetailsTransaction }),
+    }, { onDetailsClick: setDetailsTransaction, awaitingTransfers }),
     currencyColumn<Transaction>('amount', money, { headerName: t('common:fields.amount'), currencyOf: (row) => row.account_currency }),
     {
       field: 'actions',
@@ -596,7 +629,7 @@ export default function TransactionReport() {
         </Stack>
       ),
     },
-  ], [budgetedCategoryIds, money, date, t, renderTransactionLabel, accountLabels]);
+  ], [budgetedCategoryIds, money, date, t, renderTransactionLabel, accountLabels, awaitingTransfers]);
 
   const columnVisibilityModel = React.useMemo(() => ({
     date: visibleColumns.date,
@@ -815,8 +848,8 @@ export default function TransactionReport() {
               <DatePicker label={t('report.endDate')} value={endDate} onChange={setEndDate} slotProps={{ textField: { fullWidth: true } }} />
             </Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 2 }}>
-              <TextField fullWidth label={t('report.minAmount')} type="number" value={minAmount} onChange={(e) => setMinAmount(e.target.value)} inputProps={{ min: 0, step: 0.01 }} />
-              <TextField fullWidth label={t('report.maxAmount')} type="number" value={maxAmount} onChange={(e) => setMaxAmount(e.target.value)} inputProps={{ min: 0, step: 0.01 }} />
+              <AmountField fullWidth label={t('report.minAmount')} value={minAmount} onValueChange={setMinAmount} />
+              <AmountField fullWidth label={t('report.maxAmount')} value={maxAmount} onValueChange={setMaxAmount} />
             </Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 2 }}>
               <Autocomplete multiple options={categories} getOptionLabel={(o) => o.name} value={categories.filter((c: Category) => categoryFilter.includes(c.id))} onChange={(_, v) => setCategoryFilter(v.map(x => x.id))}
@@ -1050,6 +1083,9 @@ export default function TransactionReport() {
                       rulesApplied: scanSummary.rulesApplied,
                       reverted: scanSummary.reverted,
                     })}
+              {scanSummary && scanSummary.transfersAwaiting > 0
+                ? ` ${t('report.scanAwaiting', { count: scanSummary.transfersAwaiting })}`
+                : ''}
             </Alert>
           )}
         </Snackbar>

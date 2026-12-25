@@ -111,6 +111,11 @@ export interface OverduePaymentPayload {
   grace_days?: number;
   /** Kept past its cycle because it was not confirmed paid or missed when the cycle moved on. */
   carried?: boolean;
+  /**
+   * The last charge, set when so many expected charges are missing that the
+   * series looks stopped: the alert then asks instead of counting days late.
+   */
+  stopped_since?: string;
 }
 
 /** Payload stored on stale_account alerts (schema v8): an account whose imported data ends long ago. */

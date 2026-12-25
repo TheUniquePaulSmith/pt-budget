@@ -60,7 +60,7 @@ test('a foreign-currency account is excluded from totals until a rate is entered
   await page.getByRole('button', { name: 'Add Transaction' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Add New Transaction' });
   await dialog.getByRole('textbox', { name: 'Description' }).fill('Paris bakery');
-  await dialog.getByRole('spinbutton', { name: 'Amount' }).fill('100');
+  await dialog.getByRole('textbox', { name: 'Amount' }).fill('100');
   await dialog.getByRole('combobox', { name: 'Account' }).click();
   await page.getByRole('option', { name: /Euro Wallet/ }).click();
   await dialog.getByRole('button', { name: 'Add Transaction' }).click();
@@ -105,7 +105,7 @@ test('the currency picker lists symbols and a CAD account never passes for USD',
   await page.getByRole('button', { name: 'Add Transaction' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Add New Transaction' });
   await dialog.getByRole('textbox', { name: 'Description' }).fill('Tim Hortons');
-  await dialog.getByRole('spinbutton', { name: 'Amount' }).fill('7.5');
+  await dialog.getByRole('textbox', { name: 'Amount' }).fill('7.5');
   await dialog.getByRole('combobox', { name: 'Account' }).click();
   await page.getByRole('option', { name: /Maple Chequing/ }).click();
   await dialog.getByRole('button', { name: 'Add Transaction' }).click();

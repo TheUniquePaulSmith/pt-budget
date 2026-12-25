@@ -9,6 +9,7 @@
 import type { TFunction } from 'i18next';
 
 import { i18n } from '@/lib/i18n';
+import { isAwaitingTransfer } from '@/lib/pendingTransfers';
 import type { Transaction } from '@/types/database';
 
 /** `useTranslation(['transactions', 'common']).t` (the type labels come from `common`). */
@@ -42,6 +43,35 @@ export function formatConfidence(
   return t('typeDecision.confidence', { percent: Math.round(confidence * 100) });
 }
 
+/** Where a pending transfer's other side is expected, ready to show. */
+export interface AwaitingTransferText {
+  state: 'waiting' | 'unmatched';
+  /** The account's label. */
+  account: string;
+  /** How far that account is imported, formatted. */
+  date: string;
+}
+
+/**
+ * Chip and tooltip of a transfer the app assumed without having seen its other
+ * side: "Pending transfer" while the other account is not imported that far,
+ * and the usual "Transfer?" question once it is and has no matching row.
+ * Null for every other row.
+ */
+export function presentAwaitingTransfer(
+  transaction: Transaction,
+  details?: AwaitingTransferText,
+  t: TransactionsTranslate = defaultTranslate()
+): { label: string; tooltip: string } | null {
+  if (!isAwaitingTransfer(transaction)) return null;
+  return {
+    label: t(details?.state === 'unmatched' ? 'report.indicators.transferUnconfirmed' : 'report.indicators.transferPending'),
+    tooltip: details
+      ? t(`typeDecision.awaiting.${details.state}`, { account: details.account, date: details.date })
+      : describeTypeDecision(transaction, t),
+  };
+}
+
 /** "Transfer — decided by matching the other leg (87% confidence); confirm from the row menu" */
 export function describeTypeDecision(transaction: Transaction, t: TransactionsTranslate = defaultTranslate()): string {
   const source = transaction.type_source ?? 'sign';
@@ -56,6 +86,7 @@ export function describeTypeDecision(transaction: Transaction, t: TransactionsTr
   if (transaction.type === 'transfer' && transaction.transfer_counterpart_account_name) {
     parts.push(t('typeDecision.otherLeg', { account: transaction.transfer_counterpart_account_name }));
   }
+  if (isAwaitingTransfer(transaction)) parts.push(t('typeDecision.awaiting.general'));
   if (needsTypeReview(transaction)) parts.push(t('typeDecision.reviewHint'));
   return parts.join('; ');
 }

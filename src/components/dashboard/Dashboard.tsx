@@ -22,6 +22,7 @@ import ChartsSection from './ChartsSection';
 import RecentTransactions from './RecentTransactions';
 import { BudgetStatusCard } from './BudgetStatusCard';
 import MissingRatesNotice from './MissingRatesNotice';
+import { useHideUncategorized } from './useHideUncategorized';
 import type { Transaction, DashboardSummary, ChartData, BudgetStatus } from '@/types/database';
 
 const DEFAULT_DASHBOARD_PERIOD: BoundedPeriod = 'thisMonth';
@@ -65,6 +66,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigateToBudget, onNavigateToS
   const [customStartDate, setCustomStartDate] = useState<string>('');
   const [customEndDate, setCustomEndDate] = useState<string>('');
   const { scopeFilters, setScopeFilters } = useScopeFilters();
+  const [hideUncategorized, setHideUncategorized] = useHideUncategorized();
 
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [dashboardSummary, setDashboardSummary] = useState<DashboardSummary | null>(null);
@@ -178,6 +180,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigateToBudget, onNavigateToS
         chartData={chartData}
         timeRangeLabel={periodLabel}
         dayCount={elapsedDayCount}
+        hideUncategorized={hideUncategorized}
       />
 
       {/* Slot owned by the notifications feature; renders nothing while there is nothing due. */}
@@ -196,6 +199,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigateToBudget, onNavigateToS
         users={users}
         timeRangeLabel={periodLabel}
         budgetStatus={budgetStatus}
+        hideUncategorized={hideUncategorized}
+        onHideUncategorizedChange={setHideUncategorized}
         onManageBudget={() => onNavigateToBudget?.()}
       />
 

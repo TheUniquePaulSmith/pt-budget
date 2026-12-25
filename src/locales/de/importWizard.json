@@ -222,6 +222,17 @@
       "group": "{{copies}} identische Zeilen: {{date}} · {{description}} · {{amount}}",
       "copy": "Zeile {{line}} importieren"
     },
+    "likely": {
+      "title": "Wahrscheinlich bereits importiert",
+      "help": "Diese Zeilen haben dasselbe Datum und denselben Betrag wie eine Transaktion, die dieses Konto schon enthält, und sagen dasselbe mit anderen Worten: Eine Bank schreibt eine Transaktion je nach Art des Downloads anders. Sie werden ausgelassen, außer Sie haken sie an.",
+      "storedAs": "Bereits importiert als „{{description}}“",
+      "keep": "Trotzdem importieren",
+      "keepAll": "Alle {{total}} trotzdem importieren"
+    },
+    "otherAccount": {
+      "text": "{{matched}} der {{total}} Zeilen aus diesem Zeitraum sind bereits in {{account}}. Prüfen Sie, ob diese Datei zum gewählten Konto gehört und ob der frühere Import im richtigen Konto gelandet ist.",
+      "change": "Konto ändern"
+    },
     "transfers": {
       "title": "Umbuchungen zwischen Ihren Konten",
       "help": "Ein angehaktes Paar wird als Umbuchung importiert und zählt daher weder als Einnahme noch als Ausgabe. Entfernen Sie das Häkchen, um beide Zeilen unverändert zu importieren.",
@@ -232,6 +243,8 @@
       "possible": "Möglich · {{percent}}",
       "refunds_one": "{{count}} Erstattung erkannt.",
       "refunds_other": "{{count}} Erstattungen erkannt.",
+      "awaiting_one": "{{count}} Zeile sieht wie eine Umbuchung aus, deren Gegenbuchung noch nicht importiert ist. Sie wird als ausstehende Umbuchung importiert, zählt also weder als Einnahme noch als Ausgabe, und wird verknüpft, sobald Sie das andere Konto importieren.",
+      "awaiting_other": "{{count}} Zeilen sehen wie Umbuchungen aus, deren Gegenbuchung noch nicht importiert ist. Sie werden als ausstehende Umbuchungen importiert, zählen also weder als Einnahme noch als Ausgabe, und werden verknüpft, sobald Sie das andere Konto importieren.",
       "ruleTyped_one": "{{count}} Zeile durch Ihre Regeln typisiert.",
       "ruleTyped_other": "{{count}} Zeilen durch Ihre Regeln typisiert."
     },
@@ -275,6 +288,9 @@
     "toImport": "Neue Transaktionen",
     "rowsInFile": "Zeilen in der Datei",
     "alreadyImported": "Bereits importiert",
+    "likelyImported_one": "{{count}} Zeile wird ausgelassen, weil dieses Konto sie wahrscheinlich schon mit anderem Text enthält.",
+    "likelyImported_other": "{{count}} Zeilen werden ausgelassen, weil dieses Konto sie wahrscheinlich schon mit anderem Text enthält.",
+    "reviewLikely": "Prüfen",
     "leftOut": "Ausgelassen",
     "dates": "Zeitraum",
     "transfers": "Umbuchungen",

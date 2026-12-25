@@ -9,6 +9,7 @@ import type {
   TransactionType,
 } from '../types/database';
 import type {
+  AwaitingTransfer,
   ClassificationScanSummary,
   ImportClassificationPreview,
   TransferCandidate,
@@ -35,11 +36,14 @@ export interface DatabaseClassificationSlice {
   }) => Promise<number>;
   runClassificationScan: () => Promise<ClassificationScanSummary>;
   countTypeReviews: () => Promise<number>;
+  /** Transfers assumed from earlier ones, with the account their other side is expected in. */
+  getAwaitingTransfers: () => Promise<AwaitingTransfer[]>;
   confirmTransactionType: (id: number) => Promise<void>;
   linkTransfer: (firstId: number, secondId: number) => Promise<void>;
   unlinkTransfer: (id: number) => Promise<void>;
   getTransferCandidates: (id: number) => Promise<TransferCandidate[]>;
-  previewImportClassification: () => Promise<ImportClassificationPreview>;
+  /** Rows staged under `excludedTempIds` will not be imported, so they are left out of the detection. */
+  previewImportClassification: (excludedTempIds?: number[]) => Promise<ImportClassificationPreview>;
   decisionsForTransferPairs: (pairs: TransferPairPreview[]) => TypeDecision[];
   applyStagedClassification: (decisions: TypeDecision[]) => Promise<number>;
   applyClassificationDecisions: (decisions: TypeDecision[]) => Promise<number>;
@@ -104,6 +108,8 @@ export function useDatabaseClassificationSlice({
 
   const countTypeReviews = useCallback(async () => requireService().countNeedsReview(), [requireService]);
 
+  const getAwaitingTransfers = useCallback(async () => requireService().getAwaitingTransfers(), [requireService]);
+
   const confirmTransactionType = useCallback(
     async (id: number) => {
       await requireService().confirmType(id);
@@ -134,7 +140,7 @@ export function useDatabaseClassificationSlice({
   );
 
   const previewImportClassification = useCallback(
-    async () => requireService().previewImport(),
+    async (excludedTempIds?: number[]) => requireService().previewImport(excludedTempIds),
     [requireService]
   );
 
@@ -161,6 +167,7 @@ export function useDatabaseClassificationSlice({
       previewClassificationRuleMatches,
       runClassificationScan,
       countTypeReviews,
+      getAwaitingTransfers,
       confirmTransactionType,
       linkTransfer,
       unlinkTransfer,
@@ -177,6 +184,7 @@ export function useDatabaseClassificationSlice({
       previewClassificationRuleMatches,
       runClassificationScan,
       countTypeReviews,
+      getAwaitingTransfers,
       confirmTransactionType,
       linkTransfer,
       unlinkTransfer,

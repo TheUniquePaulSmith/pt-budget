@@ -13,6 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import StatCard from '@/components/common/Charts/StatCard';
 import { useFormatters } from '@/contexts/useFormatters';
+import { UNCATEGORIZED_KEY } from '@/lib/uncategorized';
 import type { ChartData, DashboardSummary } from '@/types/database';
 
 interface SummaryStatsProps {
@@ -20,9 +21,11 @@ interface SummaryStatsProps {
   chartData: ChartData | null;
   timeRangeLabel: string;
   dayCount: number;
+  /** The Top Expense Category follows the charts' switch; every total stays complete. */
+  hideUncategorized?: boolean;
 }
 
-const SummaryStats: React.FC<SummaryStatsProps> = ({ summary, chartData, timeRangeLabel, dayCount }) => {
+const SummaryStats: React.FC<SummaryStatsProps> = ({ summary, chartData, timeRangeLabel, dayCount, hideUncategorized = false }) => {
   const { t } = useTranslation('dashboard');
   const { money, number, percent } = useFormatters();
 
@@ -38,7 +41,11 @@ const SummaryStats: React.FC<SummaryStatsProps> = ({ summary, chartData, timeRan
   const savingsRate = totalIncome > 0 ? (netIncome / totalIncome) * 100 : 0;
   const spendingRate = totalIncome > 0 ? (totalExpenses / totalIncome) * 100 : 0;
   const averageDailySpend = dayCount > 0 ? totalExpenses / dayCount : 0;
-  const topSpendingCategory = chartData?.spendingByCategory?.[0];
+  const spendingByCategory = chartData?.spendingByCategory ?? [];
+  const topSpendingCategory = hideUncategorized
+    ? spendingByCategory.find((category) => category.id !== UNCATEGORIZED_KEY)
+    : spendingByCategory[0];
+  const noTopCategory = spendingByCategory.length > 0 ? t('summary.allUncategorized') : t('summary.noSpendingData');
 
   // Sparkline history comes from the same 6-month trend window the Trends tab charts use.
   const incomeTrend = chartData?.trends?.income ?? [];
@@ -130,7 +137,7 @@ const SummaryStats: React.FC<SummaryStatsProps> = ({ summary, chartData, timeRan
           value={topSpendingCategory ? formatCurrency(topSpendingCategory.value) : money(0)}
           icon={<DateRange />}
           color="primary"
-          subtitle={topSpendingCategory ? topSpendingCategory.label : t('summary.noSpendingData')}
+          subtitle={topSpendingCategory ? topSpendingCategory.label : noTopCategory}
         />
       </Box>
     </Box>

@@ -24,7 +24,7 @@ async function addTransactionFromDashboard(page: Page, description: string, amou
 
   const transactionDialog = page.getByRole('dialog', { name: 'Add New Transaction' });
   await transactionDialog.getByRole('textbox', { name: 'Description' }).fill(description);
-  await transactionDialog.getByRole('spinbutton', { name: 'Amount' }).fill(amount);
+  await transactionDialog.getByRole('textbox', { name: 'Amount' }).fill(amount);
   await transactionDialog.getByRole('combobox', { name: 'Account' }).click();
   await page.getByRole('option', { name: new RegExp(DEFAULT_SAMPLE_DATA_EXPENSE_ACCOUNT_NAME, 'i') }).click();
   await transactionDialog.getByRole('button', { name: 'Add Transaction' }).click();
@@ -42,7 +42,7 @@ test('a category set to carry surplus rolls last month\'s unspent budget into th
   const firstRow = planDialog.getByTestId('budget-plan-row-0');
   await firstRow.getByRole('combobox', { name: 'Category', exact: true }).click();
   await page.getByRole('option', { name: 'Groceries' }).click();
-  await firstRow.getByRole('spinbutton', { name: 'Amount' }).fill('100000');
+  await firstRow.getByRole('textbox', { name: 'Amount' }).fill('100000');
   await firstRow.getByRole('combobox', { name: 'Carry-over' }).click();
   await page.getByRole('option', { name: 'Carry surplus' }).click();
   await planDialog.getByRole('button', { name: 'Save' }).click();
@@ -75,7 +75,7 @@ test('a category set to carry surplus rolls last month\'s unspent budget into th
   await page.getByRole('button', { name: 'Next period' }).click();
   await page.getByRole('button', { name: 'Manage Plan' }).click();
   await planDialog.getByLabel('Effective Month', { exact: true }).fill(monthKey(-1));
-  await expect(planDialog.getByTestId('budget-plan-row-0').getByRole('spinbutton', { name: 'Amount' })).toHaveValue('100000');
+  await expect(planDialog.getByTestId('budget-plan-row-0').getByRole('textbox', { name: 'Amount' })).toHaveValue('100,000');
   await planDialog.getByTestId('budget-plan-row-0').getByRole('combobox', { name: 'Carry-over' }).click();
   await page.getByRole('option', { name: 'No carry-over' }).click();
   await planDialog.getByRole('button', { name: 'Save' }).click();
@@ -162,7 +162,7 @@ test('a trip linked to a budget category builds a fund that its spend draws down
   const firstRow = planDialog.getByTestId('budget-plan-row-0');
   await firstRow.getByRole('combobox', { name: 'Category', exact: true }).click();
   await page.getByRole('option', { name: 'Travel' }).click();
-  await firstRow.getByRole('spinbutton', { name: 'Amount' }).fill('500');
+  await firstRow.getByRole('textbox', { name: 'Amount' }).fill('500');
   await planDialog.getByRole('button', { name: 'Save' }).click();
   await expect(planDialog).not.toBeVisible();
 

@@ -90,6 +90,8 @@ function staged(state: WizardState, result: Partial<StageResult> = {}, classific
       tempIds: rows.map((_, index) => 100 + index),
       alreadyImported: [],
       duplicateGroups: [],
+      likelyImported: [],
+      otherAccount: null,
       ...result,
     },
     rowIndexes: rows.map((row) => row.rowIndex),
@@ -528,7 +530,7 @@ describe('things to check (D7, D8)', () => {
       type: 'staged',
       statementId: current(changed).id,
       version: current(state).rowsVersion,
-      result: { tempIds: [1, 2, 3], alreadyImported: [], duplicateGroups: [] },
+      result: { tempIds: [1, 2, 3], alreadyImported: [], duplicateGroups: [], likelyImported: [], otherAccount: null },
       rowIndexes: [0, 1, 2],
       classification: null,
     });
@@ -549,6 +551,41 @@ describe('things to check (D7, D8)', () => {
 
     const restored = run(excluded, { type: 'duplicateExcluded', index: 2, excluded: false });
     expect(excludedTempIds(current(restored))).toEqual([]);
+  });
+});
+
+describe('rows that are probably stored already', () => {
+  const likely = { likelyImported: [{ rowIndex: 0, storedDescription: 'COFFEE' }, { rowIndex: 2, storedDescription: 'COFFEE 2' }] };
+
+  it('are left out and counted as already imported until the user keeps them', () => {
+    const state = staged(readyForReview(), likely);
+    expect(excludedTempIds(current(state))).toEqual([100, 102]);
+    expect(summarize(current(state))).toMatchObject({ toImport: 1, alreadyImported: 2, likelyImported: 2, skipped: 0 });
+    expect(buildCommitInput(current(state), [], null)).toMatchObject({ excludedTempIds: [100, 102], likelyDuplicates: 2, skippedRows: 0 });
+
+    const kept = run(state, { type: 'likelyKept', indexes: [2], kept: true });
+    expect(excludedTempIds(current(kept))).toEqual([100]);
+    expect(summarize(current(kept))).toMatchObject({ toImport: 2, alreadyImported: 1, likelyImported: 1 });
+    // The choice holds when the rows are staged again, as long as the row is still a likely one.
+    expect(current(staged(kept, likely)).keptLikelyRows).toEqual([2]);
+    expect(current(staged(kept)).keptLikelyRows).toEqual([]);
+  });
+
+  it('take the recommendation for a new transfer pair and keep the user\'s own ticks', () => {
+    const preview = (...pairs: TransferPairPreview[]): ImportClassificationPreview => ({
+      pairs,
+      rowDecisions: [],
+      existingDecisions: [],
+      summary: { stagedRows: 3, ruleMatches: 0, refundsInferred: 0, transfersAwaiting: 0, transfersDetected: 0, transfersWithExisting: 0, possibleTransfers: 0 },
+    });
+    const state = run(staged(readyForReview(), likely, preview(pair('a', 101, null, true))), { type: 'pairToggled', pairId: 'a', selected: false });
+    const again = run(state, {
+      type: 'reclassified',
+      statementId: current(state).id,
+      version: current(state).rowsVersion,
+      classification: preview(pair('a', 101, null, true), pair('c', 102, null, true)),
+    });
+    expect(current(again).selectedPairIds).toEqual(['c']);
   });
 });
 
@@ -592,7 +629,7 @@ describe('commit (D12, D13)', () => {
     pairs: [pair('a', 100, null, true), pair('b', 101, 102, false)],
     rowDecisions: [decision('tmp:102', 'inferred')],
     existingDecisions: [],
-    summary: { stagedRows: 3, ruleMatches: 0, refundsInferred: 1, transfersDetected: 1, transfersWithExisting: 1, possibleTransfers: 1 },
+    summary: { stagedRows: 3, ruleMatches: 0, refundsInferred: 1, transfersAwaiting: 0, transfersDetected: 1, transfersWithExisting: 1, possibleTransfers: 1 },
   };
 
   it('starts with the recommended transfer pairs kept and lets the user change that', () => {

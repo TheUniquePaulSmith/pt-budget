@@ -1872,6 +1872,23 @@ describe('DatabaseService chart analytics extensions', () => {
     expect(other.data).toEqual([30]);
   });
 
+  it('keeps uncategorized spending out of the Other trend series, so it can be hidden', async () => {
+    const monthCategory = Array.from({ length: 11 }, (_, index) => ({
+      month: '2026-07',
+      category_id: index === 10 ? null : index + 1,
+      category_name: index === 10 ? null : `Category ${index + 1}`,
+      color: '#123456',
+      total: index === 10 ? 5 : (10 - index) * 10,
+    }));
+    const querySpy = createChartQueryStub({ trends: [{ month: '2026-07', income: 0, expense: 555 }], monthCategory });
+    const service = new DatabaseService(createWorkerTransportStub({ query: querySpy }));
+
+    const { categoryTrends } = await service.getChartData('2026-07-01', '2026-07-31');
+
+    expect(categoryTrends.series.find((series) => series.id === 'uncategorized')?.data).toEqual([5]);
+    expect(categoryTrends.series.find((series) => series.id === 'other')?.data).toEqual([30]);
+  });
+
   it('aligns committed and discretionary monthly totals to the trend months', async () => {
     const querySpy = createChartQueryStub({
       trends: [

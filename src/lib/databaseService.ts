@@ -5,6 +5,7 @@
  * without unnecessary intermediate layers.
  */
 
+import { UNCATEGORIZED_KEY } from './uncategorized';
 import { databaseWorkerService } from "./databaseWorkerService";
 import type { OpenDatabaseOptions, WorkerStatus } from './databaseWorkerService';
 //import { dbLogger } from './logger';
@@ -117,6 +118,7 @@ import {
   normalizeDescription,
   sortRules,
   matchRule,
+  seriesRuleKey,
 } from './merchantMatchingService';
 import {
   analyzeRecurrence,
@@ -203,7 +205,7 @@ export interface ExportDatabaseOptions {
 // Spend with no category is a real bucket in every category view. The SQL emits
 // this same key (see ANALYTICS_QUERIES.SPENDING_BY_CATEGORY) so the pie, the month
 // pivot, and the period comparison agree on one id.
-export const UNCATEGORIZED_KEY = 'uncategorized';
+export { UNCATEGORIZED_KEY };
 export const UNCATEGORIZED_LABEL = 'Uncategorized';
 export const UNCATEGORIZED_COLOR = '#9e9e9e';
 
@@ -1380,8 +1382,10 @@ export class DatabaseService {
     }
 
     const ranked = [...byCategory.entries()].sort((a, b) => b[1].total - a[1].total);
-    const top = ranked.slice(0, TOP_N);
-    const rest = ranked.slice(TOP_N);
+    // Uncategorized always keeps a series of its own: inside "Other" the dashboard could not hide it.
+    const kept = new Set(ranked.filter(([id]) => id !== UNCATEGORIZED_KEY).slice(0, TOP_N).map(([id]) => id));
+    const top = ranked.filter(([id]) => id === UNCATEGORIZED_KEY || kept.has(id));
+    const rest = ranked.filter(([id]) => id !== UNCATEGORIZED_KEY && !kept.has(id));
 
     const series = top.map(([id, entry]) => ({ id, label: entry.label, color: entry.color, data: entry.data }));
     if (rest.length > 0) {
@@ -3767,6 +3771,11 @@ export class DatabaseService {
 
     const rules = await this.getEnabledSortedRules();
     const ruleByKey = new Map(rules.map((rule) => [rule.rule_key, rule]));
+    // Billing-name variants stand in for a base rule that is switched off.
+    for (const rule of rules) {
+      const seriesKey = seriesRuleKey(rule.rule_key);
+      if (!ruleByKey.has(seriesKey)) ruleByKey.set(seriesKey, rule);
+    }
     const expenseRows = await this.workerService.query(
       SUBSCRIPTION_QUERIES.GET_EXPENSE_TRANSACTIONS_FOR_SCAN
     );
@@ -3786,7 +3795,7 @@ export class DatabaseService {
 
       let key: string | null = null;
       if (rule && (rule.default_kind === 'subscription' || rule.default_kind === 'bill')) {
-        key = `rule:${rule.rule_key}`;
+        key = `rule:${seriesRuleKey(rule.rule_key)}`;
       } else if (!rule) {
         key = `desc:${normalized}`;
       }

@@ -23,6 +23,7 @@ import { useAccountLabels } from '@/components/accounts/useAccountLabels';
 
 import type { Account, Loan, LoanInput, LoanStatus, LoanType, Project, User } from '@/types/database';
 import { LOAN_STATUS_OPTIONS, LOAN_TYPE_VALUES, loanTypeDescription, loanTypeLabel } from './loanPresentation';
+import { AmountField } from '@/components/common/Form';
 
 interface LoanFormState {
   name: string;
@@ -167,6 +168,9 @@ export default function LoanFormDialog({ open, loan, users, projects, accounts, 
     setForm((previous) => ({ ...previous, [field]: event.target.value }));
   };
 
+  // The loan's amounts are in its linked account's currency.
+  const currency = accounts.find((account) => String(account.id) === form.account_id)?.currency;
+
   const isDeferred = form.loan_type === 'deferred_interest';
 
   const handleSubmit = async () => {
@@ -294,13 +298,14 @@ export default function LoanFormDialog({ open, loan, users, projects, accounts, 
             sx={fieldSx}
             slotProps={{ inputLabel: { shrink: true } }}
           />
-          <TextField
+          <AmountField
             label={t('formDialog.originalAmount')}
             value={form.original_principal}
-            onChange={set('original_principal')}
+            onValueChange={(original_principal) => setForm((previous) => ({ ...previous, original_principal }))}
+            currency={currency}
             size="small"
             sx={fieldSx}
-            slotProps={{ htmlInput: { inputMode: 'decimal', 'data-testid': 'loan-original-principal' } }}
+            slotProps={{ htmlInput: { 'data-testid': 'loan-original-principal' } }}
           />
           <TextField
             label={isDeferred ? t('formDialog.promoApr') : t('formDialog.apr')}
@@ -319,14 +324,15 @@ export default function LoanFormDialog({ open, loan, users, projects, accounts, 
             sx={fieldSx}
             slotProps={{ htmlInput: { inputMode: 'numeric' } }}
           />
-          <TextField
+          <AmountField
             label={t('formDialog.expectedPayment')}
             value={form.expected_payment}
-            onChange={set('expected_payment')}
+            onValueChange={(expected_payment) => setForm((previous) => ({ ...previous, expected_payment }))}
+            currency={currency}
             size="small"
             sx={fieldSx}
             helperText={t('formDialog.expectedPaymentHelp')}
-            slotProps={{ htmlInput: { inputMode: 'decimal', 'data-testid': 'loan-expected-payment' } }}
+            slotProps={{ htmlInput: { 'data-testid': 'loan-expected-payment' } }}
           />
           <TextField
             label={t('formDialog.dueDay')}

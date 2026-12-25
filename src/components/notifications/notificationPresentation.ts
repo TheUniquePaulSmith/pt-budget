@@ -17,6 +17,7 @@ import {
   loanPromoTitle,
   overduePaymentText,
   parsePayload,
+  possiblyStoppedSince,
   staleAccountText,
   type StoredBudgetOverspendPayload,
   type StoredLoanPromoPayload,
@@ -69,6 +70,7 @@ export function typeChipColor(
   today: string = todayLocalISO()
 ): ChipProps['color'] {
   if (notification.kind === 'alert') {
+    if (possiblyStoppedSince({ type: notification.type, payload_json: notification.payload_json ?? null })) return 'warning';
     if (isUnconfirmedOverdue({ type: notification.type, payload_json: notification.payload_json ?? null }, today)) return 'warning';
     return notification.type === 'budget_overspend' || notification.type === 'loan_promo_ending' || notification.type === 'stale_account'
       ? 'warning'
@@ -84,6 +86,7 @@ export function describeTiming(entry: ClassifiedNotification, t: NotificationsT,
     return t('timing.snoozedUntil', { date: formatDate(notification.snoozed_until) });
   }
   if (daysUntil === null) return t('timing.noDate');
+  if (possiblyStoppedSince(notification)) return t('timing.possiblyStopped');
   if (isUnconfirmedEntry(entry)) return t('timing.notConfirmed');
   if (daysUntil === 0) return t('timing.dueToday');
   if (daysUntil === 1) return t('timing.dueTomorrow');
@@ -93,7 +96,7 @@ export function describeTiming(entry: ClassifiedNotification, t: NotificationsT,
 
 export function timingColor(entry: ClassifiedNotification): 'error' | 'warning' | 'default' {
   if (entry.daysUntil === null) return 'default';
-  if (isUnconfirmedEntry(entry)) return 'warning';
+  if (possiblyStoppedSince(entry.notification) || isUnconfirmedEntry(entry)) return 'warning';
   if (entry.daysUntil < 0) return 'error';
   if (entry.daysUntil === 0) return 'warning';
   return 'default';
@@ -144,6 +147,7 @@ export function describeNotification(
           expectedAmount: payload.expected_amount ?? null,
           confirmation: overdueConfirmation(payload, today),
           dataThrough: payload.data_through ?? null,
+          stoppedSince: payload.stopped_since ?? null,
           accountName: payload.account_id == null ? null : (options.accountName?.(payload.account_id) ?? null),
         },
         t,

@@ -320,6 +320,8 @@
     "refunds_other": "{{count}} remboursements détectés",
     "ruleTyped_one": "{{count}} ligne typée par vos règles",
     "ruleTyped_other": "{{count}} lignes typées par vos règles",
+    "labelsCarried_one": "{{count}} transaction a repris la catégorie ou le commerçant que vous aviez donnés à des transactions précédentes de même libellé.",
+    "labelsCarried_other": "{{count}} transactions ont repris la catégorie ou le commerçant que vous aviez donnés à des transactions précédentes de même libellé.",
     "viewTransactions": "Voir les transactions",
     "importAnother": "Importer un autre fichier",
     "undo": "Annuler",

@@ -239,6 +239,8 @@ export interface WizardState {
   busy: 'importing' | 'finishing' | null;
   /** Why the last import attempt failed; shown on the Summary. */
   importError: string | null;
+  /** Rows that took the user's earlier category or company after the import (shown on Done). */
+  labelsCarried: number;
 }
 
 /** A table as the controller hands it over: read, and matched against the saved formats. */
@@ -296,7 +298,7 @@ export type WizardAction =
   | { type: 'importStarted' }
   | { type: 'importFailed'; error: string }
   | { type: 'statementFinished'; statementId: string; result: StatementResult }
-  | { type: 'finished' }
+  | { type: 'finished'; labelsCarried?: number }
   | { type: 'reset'; today: string }
   /** The calendar day moved on while the wizard was open: the latest "covers through" date follows it. */
   | { type: 'todayChanged'; today: string };
@@ -325,6 +327,7 @@ export function createInitialState({ today, fallbackDateOrder, fallbackDecimal }
     accountFacts: {},
     busy: null,
     importError: null,
+    labelsCarried: 0,
   };
 }
 
@@ -1651,7 +1654,7 @@ export function createWizardReducer(deps: WizardDeps) {
       }
 
       case 'finished':
-        return { ...state, busy: null, step: 'done' };
+        return { ...state, busy: null, step: 'done', labelsCarried: action.labelsCarried ?? 0 };
 
       case 'todayChanged':
         if (action.today === state.today) return state;

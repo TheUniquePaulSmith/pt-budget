@@ -6,6 +6,7 @@
  *   resolveAccounts      file value → account (cards, then identifiers, then the layout's account)
  *   stageRows / commit   temp_import_transactions → transactions, one import_batches row per file
  *   history / undo       import_batches
+ *   carryLabelsForward   the user's own category and company on new rows of a known description
  *
  * The pure pipeline that produces the rows (readers, layout, analysis) is in
  * src/lib/statementImport; this class only talks to SQLite.
@@ -26,10 +27,13 @@ import type {
   DataThroughSource,
   ImportBatch,
   ImportedStatementBalance,
+  MerchantRule,
 } from '../types/database';
 import type { TypeDecision } from '../types/classification';
 import type { DatabaseWorkerTransport } from './databaseService';
 import { parseDecisionKey } from './databaseServiceClassification';
+import type { ClassifiedHistoryRow } from './aiClassificationSuggestions';
+import { planLabelCarry, summarizeLabelCarry, type LabelCarryCandidate, type LabelCarrySummary } from './labelCarry';
 import { logger } from './logging';
 import { CLASSIFICATION_QUERIES, IMPORT_BATCH_QUERIES, TRANSACTION_QUERIES } from './sqlQueries';
 import { IMPORT_QUERIES } from './sqlQueriesImports';
@@ -656,6 +660,68 @@ export class ImportsService {
   /** One entry per account, in id order: its last import, data-through date and newest transaction. */
   async getAccountFreshness(): Promise<AccountFreshness[]> {
     return (await this.worker.query(IMPORT_QUERIES.ACCOUNT_FRESHNESS)).map(mapToAccountFreshness);
+  }
+
+  // --- labels ---
+
+  /**
+   * Gives every transaction that lacks a category or a company the one the
+   * user gave earlier transactions with the same description, when those
+   * agree, and else the category of the merchant rule it matches (the rules
+   * are in the pure `labelCarry.ts`). A label a row has is never replaced.
+   * The wizard runs it after the last file, before the subscription scan
+   * (which names the company of what is left from the merchant rules). One
+   * atomic write; nothing is written when nothing is to carry.
+   */
+  async carryLabelsForward(): Promise<LabelCarrySummary> {
+    try {
+      const candidateRows = await this.worker.query(IMPORT_QUERIES.LABEL_CARRY_CANDIDATES);
+      if (candidateRows.length === 0) return summarizeLabelCarry(0, []);
+      const [historyRows, categoryRows, companyRows, ruleRows] = await Promise.all([
+        this.worker.query(IMPORT_QUERIES.LABEL_CARRY_HISTORY),
+        this.worker.query(IMPORT_QUERIES.LABEL_CARRY_CATEGORIES),
+        this.worker.query(IMPORT_QUERIES.LABEL_CARRY_COMPANIES),
+        this.worker.query(IMPORT_QUERIES.LABEL_CARRY_RULES),
+      ]);
+      const idOrNull = (value: unknown) => (value == null ? null : Number(value));
+      const candidates: LabelCarryCandidate[] = candidateRows.map((row: any) => ({
+        id: Number(row.id),
+        description: String(row.description ?? ''),
+        type: row.type,
+        category_id: idOrNull(row.category_id),
+        company_id: idOrNull(row.company_id),
+      }));
+      const history: ClassifiedHistoryRow[] = historyRows.map((row: any) => ({
+        description: String(row.description ?? ''),
+        type: row.type,
+        category_id: idOrNull(row.category_id),
+        company_id: idOrNull(row.company_id),
+        occurrences: Number(row.occurrences) || 1,
+      }));
+      const plan = planLabelCarry(candidates, history, {
+        categories: categoryRows.map((row: any) => ({ id: Number(row.id), type: row.type })),
+        companyIds: new Set(companyRows.map((row: any) => Number(row.id))),
+        merchantRules: ruleRows.map((row: any): MerchantRule => ({
+          ...row,
+          id: Number(row.id),
+          priority: Number(row.priority),
+          enabled: Number(row.enabled),
+          default_category_id: idOrNull(row.default_category_id),
+        })),
+      });
+      const summary = summarizeLabelCarry(candidates.length, plan);
+      if (plan.length === 0) return summary;
+      await this.worker.batchQueryReturning(
+        IMPORT_QUERIES.CARRY_LABELS,
+        plan.map((entry) => [entry.categoryId, entry.companyId, entry.transactionId]),
+        { useTransaction: true }
+      );
+      log.info('Labels carried forward', { operation: 'carryLabelsForward', ...summary });
+      return summary;
+    } catch (error) {
+      log.error('Failed to carry labels forward', { operation: 'carryLabelsForward', error });
+      throw error;
+    }
   }
 
   // --- history ---

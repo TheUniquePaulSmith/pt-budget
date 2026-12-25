@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import type { DatabaseService } from '../lib/databaseService';
+import type { LabelCarrySummary } from '../lib/labelCarry';
 import { logger } from '../lib/logging';
 import type {
   AccountCoverage,
@@ -64,6 +65,12 @@ export interface DatabaseImportsSlice {
   recordStatementBalances: (balances: ImportedStatementBalance[]) => Promise<void>;
   /** Schema v8: each account's last import, data-through date and newest transaction. */
   getAccountFreshness: () => Promise<AccountFreshness[]>;
+  /**
+   * Gives rows with no category or company the ones the user gave earlier
+   * transactions with the same description; refreshes transactions when any
+   * row changed. Run after an import, before the subscription scan.
+   */
+  carryLabelsForward: () => Promise<LabelCarrySummary>;
   /** Bumps after every write that changes account freshness (commit, undo, a no-new-rows import). */
   freshnessVersion: number;
 }
@@ -167,6 +174,12 @@ export function useDatabaseImportsSlice({
   );
   const getAccountFreshness = useCallback(async () => requireService().getAccountFreshness(), [requireService]);
 
+  const carryLabelsForward = useCallback(async () => {
+    const summary = await requireService().carryLabelsForward();
+    if (summary.labelled > 0) await refreshTransactions();
+    return summary;
+  }, [refreshTransactions, requireService]);
+
   const listImportBatches = useCallback(async (limit?: number) => requireService().listImportBatches(limit), [requireService]);
   const getImportBatchImpact = useCallback(
     async (batchId: number) => requireService().getBatchImpact(batchId),
@@ -231,11 +244,13 @@ export function useDatabaseImportsSlice({
       recordAccountCheckpoints,
       recordStatementBalances,
       getAccountFreshness,
+      carryLabelsForward,
       freshnessVersion,
     }),
     [
       freshnessVersion,
       getAccountFreshness,
+      carryLabelsForward,
       recordAccountCheckpoints,
       recordStatementBalances,
       addAccountIdentifier,

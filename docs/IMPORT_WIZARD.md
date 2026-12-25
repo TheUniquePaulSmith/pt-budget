@@ -230,6 +230,13 @@ cardholder). "Create a new account…" leaves the Account Name optional: empty, 
   income or expense by its sign unless the user set its type. The slice then recomputes the balance of each loan
   that lost a payment and refreshes the collections; the view re-runs the subscription scan. The confirmation shows
   the counts first (`getBatchImpact`).
+- **After the last file** the wizard runs, in this order: the loan rules (they claim their payments), the label
+  carry (`carryLabelsForward`) and the subscription scan. The import itself files nothing, so the carry gives every
+  transaction with no category or no company the one the user gave earlier transactions with the same normalized
+  description, when at least two are labelled and nine in ten of them agree (`src/lib/labelCarry.ts`): a paycheck
+  filed as Salary is Salary on the next statement. A description with no labels of the user's takes the category of
+  the merchant rule it matches. It fills only what is empty, never touches a transfer, and looks at every such row,
+  not only the new ones. The Done step says how many rows took a label.
 
 Layering: `ImportWizard` / `ImportManage` → `useImportWizardSlice` / `useImportManageSlice` (`useImportsSlices.ts`)
 → `useDatabaseImportsSlice.ts` → `databaseService.imports` (`databaseServiceImports.ts`) → `sqlQueriesImports.ts`.

@@ -303,6 +303,7 @@
     "transfers_other": "{{count}} 笔您的账户之间的转账",
     "refunds_other": "检测到 {{count}} 笔退款",
     "ruleTyped_other": "{{count}} 行已按您的规则分类",
+    "labelsCarried_other": "{{count}} 笔交易沿用了您为相同描述的早前交易设置的分类或商家。",
     "viewTransactions": "查看交易",
     "importAnother": "再导入一个",
     "undo": "撤销",

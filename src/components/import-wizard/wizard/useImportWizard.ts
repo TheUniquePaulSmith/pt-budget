@@ -543,19 +543,32 @@ export function useImportWizard() {
     [dispatch, enqueue]
   );
 
-  /** Loan rules claim their payments first, so the subscription scan never turns them into a series. */
-  const runScans = useCallback(async () => {
+  /**
+   * Loan rules claim their payments first, so the subscription scan never
+   * turns them into a series. The user's own labels are carried to the new
+   * rows before that scan names companies from the merchant rules, so a
+   * company the user chose for a description wins. Returns how many rows
+   * took a label.
+   */
+  const runScans = useCallback(async (): Promise<number> => {
     scansOwedRef.current = false;
+    let labelsCarried = 0;
     try {
       await sliceRef.current.applyLoanRules();
     } catch (error) {
       log.warn('Post-import loan rule scan failed', { operation: 'runScans', error });
     }
     try {
+      labelsCarried = (await sliceRef.current.carryLabelsForward()).labelled;
+    } catch (error) {
+      log.warn('Post-import label carry failed', { operation: 'runScans', error });
+    }
+    try {
       await sliceRef.current.runSubscriptionScan();
     } catch (error) {
       log.warn('Post-import subscription scan failed', { operation: 'runScans', error });
     }
+    return labelsCarried;
   }, []);
 
   const finishing = state.busy === 'finishing';
@@ -563,10 +576,12 @@ export function useImportWizard() {
   useEffect(() => {
     if (!finishing || finishingStartedRef.current) return;
     finishingStartedRef.current = true;
-    void runScans().finally(() => {
-      finishingStartedRef.current = false;
-      dispatch({ type: 'finished' });
-    });
+    void runScans()
+      .catch(() => 0)
+      .then((labelsCarried) => {
+        finishingStartedRef.current = false;
+        dispatch({ type: 'finished', labelsCarried });
+      });
   }, [dispatch, finishing, runScans]);
 
   // Leaving with rows still staged empties the staging table; leaving after

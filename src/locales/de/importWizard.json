@@ -320,6 +320,8 @@
     "refunds_other": "{{count}} Erstattungen erkannt",
     "ruleTyped_one": "{{count}} Zeile durch Ihre Regeln typisiert",
     "ruleTyped_other": "{{count}} Zeilen durch Ihre Regeln typisiert",
+    "labelsCarried_one": "{{count}} Transaktion hat die Kategorie oder den Händler früherer Transaktionen mit derselben Beschreibung übernommen.",
+    "labelsCarried_other": "{{count}} Transaktionen haben die Kategorie oder den Händler früherer Transaktionen mit derselben Beschreibung übernommen.",
     "viewTransactions": "Transaktionen ansehen",
     "importAnother": "Weitere Datei importieren",
     "undo": "Rückgängig",

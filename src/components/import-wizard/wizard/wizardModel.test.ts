@@ -702,8 +702,10 @@ describe('commit (D12, D13)', () => {
     const last = run(next, { type: 'statementFinished', statementId: 'file-2:0', result: { ...result, inserted: 1 } });
     expect(last).toMatchObject({ currentId: null, busy: 'finishing', step: 'account' });
     const done = run(last, { type: 'finished' });
-    expect(done).toMatchObject({ busy: null, step: 'done' });
+    expect(done).toMatchObject({ busy: null, step: 'done', labelsCarried: 0 });
     expect(hasUnsavedWork(done)).toBe(false);
+    // The scans report how many rows took the user's earlier labels.
+    expect(run(last, { type: 'finished', labelsCarried: 4 }).labelsCarried).toBe(4);
   });
 
   it('goes straight to Done when nothing was written, and stages again after a failed commit', () => {

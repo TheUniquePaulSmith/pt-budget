@@ -218,4 +218,29 @@ export const IMPORT_QUERIES = {
            (SELECT MAX(t.date) FROM transactions t WHERE t.account_id = a.id) AS latest_transaction_date
       FROM accounts a
      ORDER BY a.id`,
+
+  // --- labels carried forward after an import (src/lib/labelCarry.ts) ---
+  // Rows that lack a category or a company. Transfers have neither by design.
+  LABEL_CARRY_CANDIDATES: `
+    SELECT id, description, type, category_id, company_id
+      FROM transactions
+     WHERE (category_id IS NULL OR company_id IS NULL)
+       AND type IN ('income', 'expense', 'refund')`,
+  // The user's labels, one row per distinct description, type, category and company.
+  LABEL_CARRY_HISTORY: `
+    SELECT description, type, category_id, company_id, COUNT(*) AS occurrences
+      FROM transactions
+     WHERE (category_id IS NOT NULL OR company_id IS NOT NULL)
+       AND type IN ('income', 'expense', 'refund')
+     GROUP BY description, type, category_id, company_id`,
+  LABEL_CARRY_CATEGORIES: `SELECT id, type FROM categories`,
+  LABEL_CARRY_COMPANIES: `SELECT id FROM companies`,
+  LABEL_CARRY_RULES: `SELECT * FROM merchant_rules WHERE enabled = 1`,
+  // Parameters: category id, company id, transaction id. Fills only what is empty.
+  CARRY_LABELS: `
+    UPDATE transactions
+       SET category_id = COALESCE(category_id, ?),
+           company_id = COALESCE(company_id, ?),
+           updated_at = CURRENT_TIMESTAMP
+     WHERE id = ?`,
 } as const;

@@ -114,6 +114,29 @@ describe.skipIf(!sqlite)('rows printed differently in another download', () => {
   });
 });
 
+describe.skipIf(!sqlite)('pairs an earlier version matched by amount alone', () => {
+  it('are corrected by Auto-classify, with the totals', async () => {
+    const { db, service, row } = open();
+    db.exec(`
+      INSERT INTO accounts (id, name, type, owner_user_id, currency) VALUES (4, 'Lakeside Card', 'credit', 1, 'USD');
+      INSERT INTO transactions (date, amount, description, account_id, type, type_source, type_confidence, transfer_group_id, transaction_hash) VALUES
+        ('2026-02-20',  310, 'ACME PAYROLL', 2, 'transfer', 'pair', 0.82, 'a', 'h1'),
+        ('2026-02-23', -310, 'VENMO PAYMENT', 1, 'transfer', 'pair', 0.82, 'a', 'h2'),
+        ('2026-03-10',  415, 'INTERNET TFR FRM CHECKING', 2, 'transfer', 'pair', 0.65, 'b', 'h3'),
+        ('2026-03-11', -415, 'LAKESIDE PLUMBING', 4, 'transfer', 'pair', 0.65, 'b', 'h4'),
+        ('2026-03-10', -415, 'INTERNET TFR TO SAVINGS', 1, 'expense', 'sign', NULL, NULL, 'h5');
+    `);
+    const summary = await service.classification.runScan();
+    expect(summary).toMatchObject({ transfersPaired: 1, transfersLinked: 1, reverted: 3 });
+    expect(row('ACME PAYROLL', '2026-02-20')).toMatchObject({ type: 'income', linked: 0 });
+    expect(row('VENMO PAYMENT', '2026-02-23')).toMatchObject({ type: 'expense', linked: 0 });
+    expect(row('LAKESIDE PLUMBING', '2026-03-11')).toMatchObject({ type: 'expense', linked: 0 });
+    expect(row('INTERNET TFR FRM CHECKING', '2026-03-10')).toMatchObject({ type: 'transfer', linked: 1 });
+    expect(row('INTERNET TFR TO SAVINGS', '2026-03-10')).toMatchObject({ type: 'transfer', linked: 1 });
+    expect(await service.classification.runScan()).toMatchObject({ transfersPaired: 0, reverted: 0, transfersLinked: 1 });
+  });
+});
+
 describe.skipIf(!sqlite)('transfers whose other side is not imported yet', () => {
   /** One matched transfer to the credit union, whose data ends on 12 September. */
   async function household() {

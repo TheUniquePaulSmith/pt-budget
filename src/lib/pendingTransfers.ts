@@ -30,7 +30,11 @@ export interface TransferPartner {
 
 /** Wording that names a transfer outright, in the languages the app speaks. */
 const TRANSFER_WORD_RE =
-  /TRANSFER|XFER|\bTFR\b|TRNSFR|TRANSF|UMBUCHUNG|ÜBERTRAG|VIREMENT|TRASPASO|GIROCONTO|振替|振込|이체|转账|轉帳/iu;
+  /TRANSFER|XFER|\bTFR\b|TRNSFR|TRANSF(?!OR)|UMBUCHUNG|ÜBERTRAG|VIREMENT|TRASPASO|GIROCONTO|振替|振込|이체|转账|轉帳/iu;
+export function namesTransfer(description: string): boolean {
+  return TRANSFER_WORD_RE.test(description);
+}
+
 /** "Transfer to X" and "transfer from X" are the two directions of one arrangement. */
 const DIRECTION_WORDS = new Set(['TO', 'FROM', 'FRM']);
 const MIN_KEY_LENGTH = 6;
@@ -122,7 +126,7 @@ export function learnTransferPartners(
     const cacheKey = `${row.account_id}|${out}|${key}`;
     let found = learned.get(cacheKey);
     if (found === undefined) {
-      found = learn(row.account_id, key, out, TRANSFER_WORD_RE.test(row.description));
+      found = learn(row.account_id, key, out, namesTransfer(row.description));
       learned.set(cacheKey, found);
     }
     if (!found) return null;

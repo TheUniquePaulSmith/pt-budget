@@ -21,7 +21,7 @@ export function needsTypeReviewCondition(alias = ''): string {
 
 const CLASSIFIABLE_COLUMNS = `
   t.id, t.account_id, a.type AS account_type, t.date, t.amount, t.description,
-  t.type, t.type_locked, t.type_source, t.transfer_group_id
+  t.type, t.type_locked, t.type_source, t.type_confidence, t.transfer_group_id
 `;
 
 export const CLASSIFICATION_QUERIES = {

@@ -83,6 +83,7 @@ function mapStoredRow(row: any): ClassifiableTransaction {
     type: row.type,
     type_locked: Number(row.type_locked ?? 0) === 1,
     type_source: row.type_source ?? 'sign',
+    type_confidence: row.type_confidence ?? null,
     transfer_group_id: row.transfer_group_id ?? null,
   };
 }

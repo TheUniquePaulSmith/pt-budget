@@ -40,6 +40,8 @@ export interface ClassifiableTransaction {
   type: TransactionType;
   type_locked: boolean;
   type_source: TransactionTypeSource;
+  /** 0..1 for an automatic type; stored rows only. */
+  type_confidence?: number | null;
   transfer_group_id: string | null;
 }
 

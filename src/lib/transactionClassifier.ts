@@ -34,7 +34,7 @@ import type {
   TypeDecision,
 } from '../types/classification';
 import { normalizeDescription } from './merchantMatchingService';
-import { isAwaitingTransfer, learnTransferPartners } from './pendingTransfers';
+import { isAwaitingTransfer, learnTransferPartners, namesTransfer } from './pendingTransfers';
 
 export const DEFAULT_TRANSFER_WINDOW_DAYS = 7;
 export const DEFAULT_MIN_PAIR_CONFIDENCE = 0.6;
@@ -46,6 +46,14 @@ export const REFUND_LOOKBACK_DAYS = 90;
 // across two of the user's accounts, it never types a row on its own.
 const TRANSFER_HINT_RE =
   /\b(?:TRANSFER|XFER|TRNSFR|TRANSF|PAYMENT|PYMT|PMT|AUTOPAY|AUTO ?PAY|THANK YOU|FUNDS|ACH|EPAY|E-?PAYMENT|BILL ?PAY|CARDMEMBER|CRCARDPMT|ONLINE PMT)\b/i;
+
+// Money in that is earned, not moved: a pay cheque or interest never is the
+// other side of a transfer, whatever row of the same amount is nearby.
+const EARNED_RE =
+  /(?<!\p{L})(?:PAYROLL|SALARY|WAGES|DIR(?:ECT)? DEP(?:OSIT)?|INTEREST|INT PAID|DIVIDENDS?|GEHALT|LOHN|ZINSEN|DIVIDENDE|N[OÓ]MINA|SALARIO|INTERESES|DIVIDENDOS?|SALAIRE|INT[EÉ]R[EÊ]TS|STIPENDIO|INTERESSI|DIVIDENDI|SAL[AÁ]RIO|JUROS)(?!\p{L})|給与|給料|利息|配当|급여|이자|배당|工资|工資|股息/iu;
+
+// What a card statement calls money leaving the card for another account.
+const CARD_OUTFLOW_RE = /CASH ADV|BALANCE TR|RETURNED|REVERS/i;
 
 // Below this, two unrelated rows of the same amount on the same day are a
 // common coincidence (coffee here, coffee there), so an amount match without
@@ -68,7 +76,21 @@ export function typeAllowsSign(type: TransactionType, amount: number): boolean {
 }
 
 export function descriptionHintsTransfer(description: string): boolean {
-  return TRANSFER_HINT_RE.test(description);
+  return namesTransfer(description) || TRANSFER_HINT_RE.test(description);
+}
+
+type LegRow = Pick<ClassifiableTransaction, 'account_type' | 'description'>;
+
+/**
+ * Whether two rows can be one transfer at all, going by what they say: money
+ * earned is not moved, and a purchase on a card is not a transfer to the
+ * account that happens to receive the same amount.
+ */
+function canBeTransfer(out: LegRow, inn: LegRow): boolean {
+  if (!BORROWING_TYPES.has(inn.account_type) && EARNED_RE.test(inn.description) && !namesTransfer(inn.description)) {
+    return false;
+  }
+  return out.account_type !== 'credit' || namesTransfer(out.description) || CARD_OUTFLOW_RE.test(out.description);
 }
 
 /** Lowest priority first, then longest (most specific) pattern, then rule_key. */
@@ -184,10 +206,14 @@ function scorePair(out: Leg, inn: Leg, gap: number, ambiguous: boolean): ScoredP
   score += byGap.score;
   reasons.push(byGap.reason);
 
-  if (out.hint && inn.hint) {
+  // "Payment" is how a card payment is worded. Between two bank accounts it says
+  // nothing (a payment to a person has it too), so only transfer wording counts there.
+  const betweenBankAccounts = DEPOSITORY_TYPES.has(out.row.account_type) && DEPOSITORY_TYPES.has(inn.row.account_type);
+  const hints = (leg: Leg) => (betweenBankAccounts ? namesTransfer(leg.row.description) : leg.hint);
+  if (hints(out) && hints(inn)) {
     score += 0.25;
     reasons.push('both descriptions mention a transfer or payment');
-  } else if (out.hint || inn.hint) {
+  } else if (hints(out) || hints(inn)) {
     score += 0.2;
     reasons.push('description mentions a transfer or payment');
   }
@@ -270,6 +296,8 @@ function pairTransfers(
         }
         const gap = Math.abs(dayGap(out.row.date, inn.row.date));
         if (gap > options.windowDays) continue;
+        const decided = [out, inn].some((leg) => leg.fixedTransfer || leg.ruleId != null);
+        if (!decided && !canBeTransfer(out.row, inn.row)) continue;
         candidates.push({ out, in: inn, gap });
         partnerCount.set(out.row.key, (partnerCount.get(out.row.key) ?? 0) + 1);
         partnerCount.set(inn.row.key, (partnerCount.get(inn.row.key) ?? 0) + 1);
@@ -369,6 +397,56 @@ export function partnerLookup(
 }
 
 /**
+ * Stored pairs a scan looks at again: made by amount and date alone, and either
+ * impossible by what the rows say, or between two bank accounts with only one
+ * side worded as a transfer while an unlinked row that is worded as its other
+ * side is at least as close. A pair the user confirmed, a pair a transfer rule
+ * explains and a pair ticked in the import review although it was not
+ * recommended are decisions and stay.
+ */
+function findMistakenGroups(
+  rows: ClassifiableTransaction[],
+  isRuleTransfer: (row: ClassifiableTransaction) => boolean,
+  options: { windowDays: number; minConfidence: number }
+): Set<string> {
+  const groups = new Map<string, ClassifiableTransaction[]>();
+  const unlinked = new Map<number, ClassifiableTransaction[]>();
+  const add = <K,>(map: Map<K, ClassifiableTransaction[]>, key: K, row: ClassifiableTransaction) => {
+    const list = map.get(key);
+    if (list) list.push(row);
+    else map.set(key, [row]);
+  };
+  for (const row of rows) {
+    if (row.transfer_group_id) add(groups, row.transfer_group_id, row);
+    else if (!row.type_locked && DEPOSITORY_TYPES.has(row.account_type) && namesTransfer(row.description)) {
+      add(unlinked, Math.round(row.amount * 100), row);
+    }
+  }
+
+  const mistaken = new Set<string>();
+  for (const [groupId, legs] of groups) {
+    const out = legs.find((leg) => leg.amount < 0);
+    const inn = legs.find((leg) => leg.amount > 0);
+    if (legs.length !== 2 || !out || !inn) continue;
+    if (legs.some((leg) => leg.type_locked || leg.type_source !== 'pair' || isRuleTransfer(leg))) continue;
+    if (legs.some((leg) => (leg.type_confidence ?? 1) < options.minConfidence)) continue;
+    if (!canBeTransfer(out, inn)) {
+      mistaken.add(groupId);
+      continue;
+    }
+    const [worded, plain] = namesTransfer(out.description) ? [out, inn] : [inn, out];
+    if (!namesTransfer(worded.description) || namesTransfer(plain.description)) continue;
+    if (!legs.every((leg) => DEPOSITORY_TYPES.has(leg.account_type))) continue;
+    const gap = Math.min(options.windowDays, Math.abs(dayGap(out.date, inn.date)));
+    const better = unlinked
+      .get(Math.round(plain.amount * 100))
+      ?.some((row) => row.account_id !== worded.account_id && Math.abs(dayGap(row.date, worded.date)) <= gap);
+    if (better) mistaken.add(groupId);
+  }
+  return mistaken;
+}
+
+/**
  * Classifies `rows` (see ClassifyOptions for the two modes) and returns the
  * decisions that differ from what the rows carry now.
  */
@@ -392,8 +470,19 @@ export function classifyTransactions(options: ClassifyOptions): ClassifyResult {
       groupMembers.set(row.transfer_group_id, (groupMembers.get(row.transfer_group_id) ?? 0) + 1);
     }
   }
+  const mistakenGroups =
+    options.mode === 'scan'
+      ? findMistakenGroups(
+          options.rows,
+          (row) => matchClassificationRule(row, normalizedByKey.get(row.key) ?? '', rules)?.type === 'transfer',
+          { windowDays, minConfidence }
+        )
+      : new Set<string>();
+  const storedGroup = (row: ClassifiableTransaction) =>
+    row.transfer_group_id != null && !mistakenGroups.has(row.transfer_group_id) ? row.transfer_group_id : null;
   const keepsGroup = (row: ClassifiableTransaction) =>
     row.transfer_group_id != null &&
+    !mistakenGroups.has(row.transfer_group_id) &&
     (row.type_locked || options.mode === 'import' || (groupMembers.get(row.transfer_group_id) ?? 0) >= 2);
 
   // 1. Rules — evaluated for every unlocked, ungrouped row in scan mode and for
@@ -430,7 +519,8 @@ export function classifyTransactions(options: ClassifyOptions): ClassifyResult {
   const pairedKeys = new Map<string, { pair: ScoredPair; groupId: string }>();
   const pairs: TransferPairSuggestion[] = [];
   for (const pair of pairing.accepted) {
-    const groupId = pair.out.row.transfer_group_id ?? pair.in.row.transfer_group_id ?? options.newGroupId();
+    // The two rows of a mistaken pair may both find another partner, so its id is not reused.
+    const groupId = storedGroup(pair.out.row) ?? storedGroup(pair.in.row) ?? options.newGroupId();
     pairedKeys.set(pair.out.row.key, { pair, groupId });
     pairedKeys.set(pair.in.row.key, { pair, groupId });
     pairs.push(toSuggestion(pair));
@@ -438,11 +528,14 @@ export function classifyTransactions(options: ClassifyOptions): ClassifyResult {
 
   // Transfers waiting for a statement that is not imported yet: learned from the
   // pairs already stored and the ones just found.
+  const history = (options.history ?? options.rows).map((row) =>
+    storedGroup(row) === row.transfer_group_id ? row : { ...row, transfer_group_id: null }
+  );
   const partnerFor = options.accountRanges
     ? learnTransferPartners(
-        options.history ?? options.rows,
+        history,
         partnerLookup(
-          options.history ?? options.rows,
+          history,
           new Map(
             [...pairedKeys].map(([key, { pair }]) => [
               key,

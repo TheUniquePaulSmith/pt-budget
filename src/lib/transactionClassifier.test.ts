@@ -169,7 +169,7 @@ describe('classifyTransactions – transfer pairing', () => {
 
   it('reports a small same-day coincidence as possible instead of applying it', () => {
     const out = row({ account_id: 1, amount: -12.5, date: '2026-03-10', description: 'COFFEE CORNER' });
-    const inn = row({ account_id: 2, amount: 12.5, date: '2026-03-10', description: 'INTEREST CREDIT' });
+    const inn = row({ account_id: 2, amount: 12.5, date: '2026-03-10', description: 'COUNTER CREDIT' });
     const result = classify([out, inn]);
 
     expect(result.pairs).toHaveLength(0);
@@ -302,6 +302,93 @@ describe('classifyTransactions – transfer pairing', () => {
       newKeys: new Set([stagedOther.key]),
     });
     expect(duringImport.decisions).toHaveLength(0);
+  });
+});
+
+describe('classifyTransactions – rows that only share an amount', () => {
+  const scan = (rows: ClassifiableTransaction[], rules: ClassificationRule[] = []) => {
+    let group = 0;
+    return classifyTransactions({ rules, rows, mode: 'scan', newGroupId: () => `new-${++group}` });
+  };
+  const pairsOf = (rows: ClassifiableTransaction[]) => scan(rows).pairs.map((pair) => [pair.outKey, pair.inKey]);
+  const day = '2030-05-01';
+
+  it.each([
+    ['a pay cheque', row({ account_id: 1, amount: -250, date: day, description: 'VENMO PAYMENT' }), row({ account_id: 2, amount: 250, date: day, description: 'ACME CORP PAYROLL' })],
+    ['interest', row({ account_id: 1, amount: -250, date: day, description: 'ONLINE PAYMENT' }), row({ account_id: 2, amount: 250, date: day, description: 'INTEREST PAYMENT' })],
+    ['a card purchase', row({ account_id: 3, amount: -60, date: day, description: 'LAKESIDE PLUMBING' }), row({ account_id: 1, amount: 60, date: day, description: 'VENMO CASHOUT' })],
+    ['a card purchase next to a real transfer', row({ account_id: 3, amount: -60, date: day, description: 'LAKESIDE PLUMBING' }), row({ account_id: 2, amount: 60, date: day, description: 'INTERNET TFR FRM CHECKING' })],
+  ])('does not take %s for a transfer', (_, out, inn) => {
+    expect(scan([out, inn])).toEqual({ decisions: [], pairs: [], possiblePairs: [] });
+  });
+
+  it('still pairs card payments, cash advances and money whose payer calls it a transfer', () => {
+    const rows = [
+      row({ id: 11, account_id: 1, amount: -80, date: day, description: 'ONLINE PAYMENT' }),
+      row({ id: 12, account_id: 3, amount: 80, date: day, description: 'PAYMENT THANK YOU' }),
+      row({ id: 13, account_id: 3, amount: -300, date: day, description: 'CASH ADVANCE' }),
+      row({ id: 14, account_id: 1, amount: 300, date: day, description: 'DEPOSIT' }),
+      row({ id: 15, account_id: 1, amount: -900, date: day, description: 'TRANSFER TO SAVINGS' }),
+      row({ id: 16, account_id: 2, amount: 900, date: day, description: 'TRANSFER SALARY SHARE' }),
+    ];
+    expect(pairsOf(rows)).toEqual(expect.arrayContaining([['tx:11', 'tx:12'], ['tx:13', 'tx:14'], ['tx:15', 'tx:16']]));
+  });
+
+  it('prefers the row worded TFR over a payment to a person', () => {
+    const rows = [
+      row({ id: 21, account_id: 1, amount: -250, date: day, description: 'VENMO PAYMENT' }),
+      row({ id: 22, account_id: 1, amount: -250, date: '2030-04-30', description: 'INTERNET TFR TO SAVINGS' }),
+      row({ id: 23, account_id: 2, amount: 250, date: '2030-04-30', description: 'INTERNET TFR FRM CHECKING' }),
+    ];
+    expect(pairsOf(rows)).toEqual([['tx:22', 'tx:23']]);
+  });
+
+  const linked = (patch: Partial<ClassifiableTransaction> & { account_id: number; amount: number; date: string }) =>
+    row({ type: 'transfer', type_source: 'pair', type_confidence: 0.8, transfer_group_id: 'old', ...patch });
+
+  it('takes a mistaken pair apart on a scan, gives each row its own partner or type, and then rests', () => {
+    const rows = [
+      linked({ id: 31, account_id: 1, amount: -250, date: day, description: 'VENMO PAYMENT' }),
+      linked({ id: 32, account_id: 2, amount: 250, date: '2030-04-30', description: 'INTERNET TFR FRM CHECKING' }),
+      row({ id: 33, account_id: 1, amount: -250, date: '2030-04-30', description: 'INTERNET TFR TO SAVINGS' }),
+      linked({ id: 34, account_id: 1, amount: -90, date: day, description: 'VENMO PAYMENT', transfer_group_id: 'pay' }),
+      linked({ id: 35, account_id: 2, amount: 90, date: day, description: 'ACME CORP PAYROLL', transfer_group_id: 'pay' }),
+    ];
+    const { decisions } = scan(rows);
+    const after = rows.map((entry) => {
+      const decision = decisions.find((candidate) => candidate.key === entry.key);
+      return decision
+        ? { ...entry, type: decision.type, type_source: decision.source, transfer_group_id: decision.transferGroupId, type_confidence: decision.confidence }
+        : entry;
+    });
+    expect(after.map((entry) => [entry.id, entry.type, entry.transfer_group_id])).toEqual([
+      [31, 'expense', null],
+      [32, 'transfer', 'new-1'],
+      [33, 'transfer', 'new-1'],
+      [34, 'expense', null],
+      [35, 'income', null],
+    ]);
+    expect(scan(after).decisions).toEqual([]);
+  });
+
+  it('keeps pairs that are decisions, and pairs with nothing better nearby', () => {
+    const payroll = (patch: Partial<ClassifiableTransaction>) => [
+      linked({ id: 41, account_id: 1, amount: -90, date: day, description: 'VENMO PAYMENT', ...patch }),
+      linked({ id: 42, account_id: 2, amount: 90, date: day, description: 'ACME CORP PAYROLL', ...patch }),
+    ];
+    expect(scan(payroll({ type_locked: true, type_source: 'manual' })).decisions).toEqual([]);
+    // Ticked in the import review although it was not recommended.
+    expect(scan(payroll({ type_confidence: 0.5 })).decisions).toEqual([]);
+    const ruled = scan(payroll({}), [rule({ pattern: 'VENMO PAYMENT', type: 'transfer' })]);
+    expect(ruled.decisions.map((decision) => [decision.key, decision.transferGroupId])).toEqual([['tx:41', 'old']]);
+
+    const oneSided = [
+      linked({ id: 43, account_id: 1, amount: -70, date: day, description: 'ZELLE TO SELF' }),
+      linked({ id: 44, account_id: 4, amount: 70, date: day, description: 'TRANSFER RECEIVED' }),
+    ];
+    expect(scan(oneSided).decisions).toEqual([]);
+    // Another transfer of the amount, but farther away than the partner it has.
+    expect(scan([...oneSided, row({ account_id: 1, amount: -70, date: '2030-05-04', description: 'TRANSFER TO SAVINGS' })]).decisions).toEqual([]);
   });
 });
 

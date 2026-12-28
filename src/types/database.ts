@@ -254,8 +254,9 @@ export interface AccountBalance {
 
 /**
  * How recent an account's data is (schema v8). `dataThrough` decides whether a
- * missing payment is confirmed overdue; `latestTransactionDate` (manual
- * entries included) is shown for information only.
+ * missing payment is confirmed overdue; `firstTransactionDate` and
+ * `latestTransactionDate` (manual entries included) are shown for information
+ * only: the history the account has.
  */
 export interface AccountFreshness {
   accountId: number;
@@ -263,6 +264,8 @@ export interface AccountFreshness {
   lastImportAt: string | null;
   dataThrough: string | null;
   throughSource: DataThroughSource | null;
+  /** The account's oldest and newest transactions; null when it has none. */
+  firstTransactionDate: string | null;
   latestTransactionDate: string | null;
 }
 

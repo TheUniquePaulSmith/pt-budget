@@ -230,6 +230,7 @@ export const IMPORT_QUERIES = {
              ORDER BY c.data_through DESC, c.id DESC LIMIT 1) AS data_through,
            (SELECT c.through_source FROM account_data_checkpoints c WHERE c.account_id = a.id
              ORDER BY c.data_through DESC, c.id DESC LIMIT 1) AS through_source,
+           (SELECT MIN(t.date) FROM transactions t WHERE t.account_id = a.id) AS first_transaction_date,
            (SELECT MAX(t.date) FROM transactions t WHERE t.account_id = a.id) AS latest_transaction_date
       FROM accounts a
      ORDER BY a.id`,

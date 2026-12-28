@@ -137,7 +137,7 @@ vi.mock('@/contexts/useDatabaseSlices', () => ({
   },
   // Schema v8 import status: one imported account, the rest never imported.
   useAccountFreshness: () =>
-    new Map([[1, { accountId: 1, lastImportAt: '2026-11-20 10:00:00', dataThrough: '2026-11-20', throughSource: 'import_date', latestTransactionDate: '2026-11-18' }]]),
+    new Map([[10, { accountId: 10, lastImportAt: '2026-11-20 10:00:00', dataThrough: '2026-11-20', throughSource: 'import_date', firstTransactionDate: '2024-01-03', latestTransactionDate: '2026-11-18' }]]),
   useAccountBalances: () =>
     new Map([
       [10, { accountId: 10, balance: 1234.5, asOf: '2026-11-18', source: 'transactions', transactionCount: 4, anchorDate: '2024-01-01', startingBalanceMissing: false }],
@@ -233,6 +233,9 @@ describe('AccountsPage', () => {
     // The current balance and what it is based on.
     expect(screen.getByTestId('account-balance-amount')).toHaveTextContent('$1,234.50');
     expect(screen.getByTestId('account-balance-basis')).toHaveTextContent('plus 4 transactions since');
+    // The history it has: from its first transaction to its latest.
+    expect(screen.getByTestId('account-import-status-first-transaction')).toHaveTextContent('Jan 3, 2024');
+    expect(screen.getByTestId('account-import-status-latest-transaction')).toHaveTextContent('Nov 18, 2026');
     // Its statement balances, and whether the newest one adds up.
     expect(screen.getByTestId('account-balance-reconciliation')).toHaveTextContent('Reconciled with the statement of');
     expect(within(screen.getByTestId('account-statement-balances')).getByTestId('statement-check-500')).toHaveTextContent('Reconciled');
@@ -330,6 +333,9 @@ describe('AccountsPage', () => {
 
     const list = await screen.findByTestId('accounts-list');
     expect(screen.queryByTestId('account-detail-form')).not.toBeInTheDocument();
+
+    expect(within(list).getByTestId('account-transaction-dates-10')).toHaveTextContent('Transactions Jan 3, 2024 – Nov 18, 2026');
+    expect(within(list).queryByTestId('account-transaction-dates-11')).not.toBeInTheDocument();
 
     fireEvent.click(within(list).getByTestId('account-row-11'));
     expect(await screen.findByTestId('account-detail-form')).toBeInTheDocument();

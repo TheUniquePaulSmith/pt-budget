@@ -2,8 +2,8 @@
 
 /**
  * How recent an account's data is (schema v8): its last import, the date the
- * imported data is complete through, and its newest transaction. A payment is
- * reported overdue only once the data runs past its due date.
+ * imported data is complete through, and its oldest and newest transactions. A
+ * payment is reported overdue only once the data runs past its due date.
  */
 
 import React from 'react';
@@ -48,6 +48,11 @@ export default function AccountImportStatus({ freshness }: AccountImportStatusPr
           term={t('importStatus.dataThrough')}
           value={freshness?.dataThrough ? date(freshness.dataThrough) : never}
           testId="account-import-status-data-through"
+        />
+        <Fact
+          term={t('importStatus.firstTransaction')}
+          value={freshness?.firstTransactionDate ? date(freshness.firstTransactionDate) : t('importStatus.none')}
+          testId="account-import-status-first-transaction"
         />
         <Fact
           term={t('importStatus.latestTransaction')}

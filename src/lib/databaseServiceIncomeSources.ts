@@ -17,15 +17,18 @@ import { INCOME_SOURCE_QUERIES } from './sqlQueriesIncomeSources';
 import { addDaysISO, todayLocalISO } from './dateOnly';
 import {
   buildPaychecks,
+  defaultAmount,
   detectPayrollCandidates,
   incomeRuleMatches,
   normalizeIncomeRule,
+  PAYDAY_WINDOW_DAYS,
   planIncomeLinks,
   summarizePaychecks,
   validateSplits,
   type ExistingIncomeLink,
   type PlannedIncomeLink,
 } from './incomeMatching';
+import { estimateUncoveredIncome, type EstimatedIncome } from './incomeEstimates';
 import { normalizeDescription } from './merchantMatchingService';
 import { logger } from './logging';
 import type {
@@ -36,6 +39,7 @@ import type {
   IncomeSourceSplit,
   IncomeSourceSplitInput,
   MerchantRuleMatchType,
+  TransactionScopeFilters,
 } from '../types/database';
 import type {
   AccountDataThrough,
@@ -111,6 +115,12 @@ export function mapToIncomeSourceMatchRule(row: any): IncomeSourceMatchRule {
     match_type: MATCH_TYPES.has(row.match_type) ? row.match_type : 'prefix',
     enabled: Number(row.enabled ?? 1),
   };
+}
+
+/** The later of an account's newest transaction and the date a statement or the user gave. */
+function dataThroughOf(row: any): string | null {
+  const dates = [row.latest_transaction_date, row.stated_through].filter((value): value is string => typeof value === 'string' && value !== '');
+  return dates.sort().at(-1) ?? null;
 }
 
 function mapToDepositRow(row: any): IncomeDepositRow {
@@ -445,12 +455,47 @@ export class IncomeSourcesService {
    */
   private async loadDataThrough(): Promise<AccountDataThrough> {
     const rows = await this.worker.query(INCOME_SOURCE_QUERIES.ACCOUNT_DATA_THROUGH);
-    const through = new Map<number, string | null>();
-    for (const row of rows) {
-      const dates = [row.latest_transaction_date, row.stated_through].filter((value): value is string => typeof value === 'string' && value !== '');
-      through.set(Number(row.account_id), dates.length > 0 ? dates.sort()[dates.length - 1] : null);
-    }
-    return through;
+    return new Map(rows.map((row: any) => [Number(row.account_id), dataThroughOf(row)]));
+  }
+
+  /**
+   * The expected pay between two dates that the imported data does not cover
+   * (rules in src/lib/incomeEstimates.ts). Income totals add it to the income
+   * that arrived and say how much of the total it is.
+   */
+  async estimateUncovered(startDate: string, endDate: string, filters?: TransactionScopeFilters): Promise<EstimatedIncome[]> {
+    const sources = (await this.list()).filter((source) => source.is_active === 1 && Number(source.amount) > 0);
+    if (sources.length === 0) return [];
+    const [coverageRows, arrivalRows, depositRows] = await Promise.all([
+      this.worker.query(INCOME_SOURCE_QUERIES.ACCOUNT_DATA_THROUGH),
+      this.worker.query(INCOME_SOURCE_QUERIES.INCOME_BY_ACCOUNT_DAY, [
+        addDaysISO(startDate, -PAYDAY_WINDOW_DAYS),
+        addDaysISO(endDate, PAYDAY_WINDOW_DAYS),
+      ]),
+      this.worker.query(INCOME_SOURCE_QUERIES.GET_ALL_DEPOSITS),
+    ]);
+    return estimateUncoveredIncome({
+      sources,
+      startDate,
+      endDate,
+      filters,
+      coverage: coverageRows.map((row: any) => ({
+        account_id: Number(row.account_id),
+        account_type: row.account_type,
+        first_date: row.first_date || null,
+        data_through: dataThroughOf(row),
+      })),
+      arrivals: arrivalRows.map((row: any) => ({ account_id: Number(row.account_id), date: String(row.date), amount: Number(row.amount) })),
+      deposits: depositRows
+        .map(mapToPaycheckDeposit)
+        .filter((deposit) => deposit.kind === 'regular')
+        .map((deposit) => ({
+          income_source_id: deposit.income_source_id,
+          pay_date: deposit.pay_date,
+          account_id: deposit.account_id,
+          amount: defaultAmount(deposit),
+        })),
+    });
   }
 
   async getPaychecks(source: IncomeSource, today = todayLocalISO()): Promise<IncomePaycheck[]> {

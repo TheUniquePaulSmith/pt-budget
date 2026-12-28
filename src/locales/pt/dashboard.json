@@ -7,6 +7,7 @@
   "totalsIn": "Totais em {{code}}",
   "summary": {
     "totalIncome": "Receitas totais",
+    "estimatedIncome": "Inclui {{amount}} de receita esperada que suas importações não cobrem",
     "totalExpenses": "Despesas totais",
     "netIncome": "Resultado líquido",
     "transactions": "Transações",
@@ -114,6 +115,7 @@
     "expectedChargesSeries": "Cobranças esperadas",
     "upcomingEmpty": "Nenhuma série recorrente ativa com valor esperado",
     "incomeBySourceTitle": "Receitas por fonte - {{timeRangeLabel}}",
+    "estimatedSource": "{{label}} (estimado)",
     "incomeEmpty": "Sem dados de receita neste período",
     "byUserTitle": "Receitas e despesas por usuário - {{timeRangeLabel}}",
     "userEmpty": "Sem dados de usuário neste período"

@@ -100,11 +100,20 @@ export const INCOME_SOURCE_QUERIES = {
    * old statement today says nothing about the paydays since.
    */
   ACCOUNT_DATA_THROUGH: `
-    SELECT a.id AS account_id,
+    SELECT a.id AS account_id, a.type AS account_type,
+           (SELECT MIN(t.date) FROM transactions t WHERE t.account_id = a.id) AS first_date,
            (SELECT MAX(t.date) FROM transactions t WHERE t.account_id = a.id) AS latest_transaction_date,
            (SELECT MAX(c.data_through) FROM account_data_checkpoints c
              WHERE c.account_id = a.id AND c.through_source IN ('statement_end', 'user')) AS stated_through
     FROM accounts a
+  `,
+  /** Income by account and day, for telling whether a payday's deposit arrived (src/lib/incomeEstimates.ts). */
+  INCOME_BY_ACCOUNT_DAY: `
+    SELECT t.account_id, t.date, SUM(COALESCE(t.amount * ${rateExpr()}, t.amount)) AS amount
+    FROM transactions t
+    JOIN accounts a ON a.id = t.account_id
+    WHERE t.type = 'income' AND t.is_excluded = 0 AND t.amount > 0 AND t.date BETWEEN ? AND ?
+    GROUP BY t.account_id, t.date
   `,
   GET_DEPOSITS_FOR_SOURCE: `${DEPOSIT_SELECT} WHERE d.income_source_id = ? AND ${LIVE_DEPOSIT} ORDER BY t.date DESC, t.id DESC`,
   GET_ALL_DEPOSITS: `${DEPOSIT_SELECT} WHERE ${LIVE_DEPOSIT} ORDER BY d.income_source_id, t.date DESC, t.id DESC`,

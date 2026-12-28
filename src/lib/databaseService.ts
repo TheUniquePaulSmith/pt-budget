@@ -71,7 +71,7 @@ import { ImportsService, mapToImportBatch } from './databaseServiceImports';
 import { LoansService } from './databaseServiceLoans';
 import { TripExpensesService, type TripLabelChange } from './databaseServiceTripExpenses';
 import { IncomeSourcesService, mapToIncomeSource, type IncomeSourceSaveInput } from './databaseServiceIncomeSources';
-import { scheduledPaydays } from './incomeMatching';
+import { sumEstimates, type EstimatedIncome } from './incomeEstimates';
 import { PreferencesService } from './databaseServicePreferences';
 import { DEFAULT_CURRENCY } from './currencies';
 import { resolveAccountBalance, type AccountBalanceRow } from './accountBalances';
@@ -1110,19 +1110,11 @@ export class DatabaseService {
         ${this.TRANSACTION_JOINS}
         ${where}
       `;
-      const [aggregateResult, incomeSourceRows] = await Promise.all([
-        this.workerService.query(aggregateSql, filterParams),
-        this.workerService.query(INCOME_SOURCE_QUERIES.GET_ALL),
-      ]);
+      // The totals of the listed rows: expected pay is not a row, so it is never added here.
+      const aggregateResult = await this.workerService.query(aggregateSql, filterParams);
       const total = Number(aggregateResult[0]?.total || 0);
-      const actualIncome = Number(aggregateResult[0]?.total_income || 0);
+      const totalIncome = Number(aggregateResult[0]?.total_income || 0);
       const totalExpenses = Number(aggregateResult[0]?.total_expenses || 0);
-      // A trip-share view is about trip spending: no scheduled salary is added to it.
-      const range = params.tripShare ? null : this.getTransactionParamsDateRange(params);
-      const expectedIncome = range
-        ? this.expectedIncomeForDateRange(incomeSourceRows.map(mapToIncomeSource), range.startDate, range.endDate, params)
-        : 0;
-      const totalIncome = Math.max(actualIncome, expectedIncome);
 
       const sortCol = this.ALLOWED_SORT_COLUMNS[params.sortBy] ?? 't.date';
       const sortDir = params.sortOrder === 'asc' ? 'ASC' : 'DESC';
@@ -1171,25 +1163,20 @@ export class DatabaseService {
   async getDashboardSummary(startDate: string, endDate: string, filters?: TransactionScopeFilters): Promise<DashboardSummary> {
     try {
       const dashboardQuery = this.applyAnalyticsFilters(ANALYTICS_QUERIES.DASHBOARD_SUMMARY, filters);
-      const [rows, incomeSourceRows] = await Promise.all([
+      const [rows, estimates] = await Promise.all([
         this.workerService.query(
           dashboardQuery.sql,
           [startDate, endDate, ...dashboardQuery.params]
         ),
-        this.workerService.query(INCOME_SOURCE_QUERIES.GET_ALL),
+        this.incomeSources.estimateUncovered(startDate, endDate, filters),
       ]);
       const row = rows[0] || {};
-      const actualIncome = Number(row.total_income || 0);
       const totalExpenses = Number(row.total_expenses || 0);
-      const expectedIncome = this.expectedIncomeForDateRange(
-        incomeSourceRows.map(mapToIncomeSource),
-        startDate,
-        endDate,
-        filters
-      );
-      const totalIncome = Math.max(actualIncome, expectedIncome);
+      const estimatedIncome = sumEstimates(estimates);
+      const totalIncome = Number(row.total_income || 0) + estimatedIncome;
       return {
         totalIncome,
+        estimatedIncome,
         totalExpenses,
         netIncome: totalIncome - totalExpenses,
         transactionCount: Number(row.transaction_count || 0),
@@ -1222,7 +1209,8 @@ export class DatabaseService {
         incomeRows,
         trendRows,
         accountRows,
-        incomeSourceRows,
+        rangeEstimates,
+        trendEstimates,
         monthCategoryRows,
         committedRows,
         previousSpendingRows,
@@ -1234,14 +1222,13 @@ export class DatabaseService {
         this.workerService.query(incomeQuery.sql, [startDate, endDate, ...incomeQuery.params]),
         this.workerService.query(trendsQuery.sql, [trendStartStr, endDate, ...trendsQuery.params]),
         this.workerService.query(accountQuery.sql, [startDate, endDate, ...accountQuery.params]),
-        this.workerService.query(INCOME_SOURCE_QUERIES.GET_ALL),
+        this.incomeSources.estimateUncovered(startDate, endDate, filters),
+        this.incomeSources.estimateUncovered(trendStartStr, endDate, filters),
         this.workerService.query(monthCategoryQuery.sql, [trendStartStr, endDate, ...monthCategoryQuery.params]),
         this.workerService.query(committedQuery.sql, [trendStartStr, endDate, ...committedQuery.params]),
         this.workerService.query(spendingQuery.sql, [comparison.start, comparison.end, ...spendingQuery.params]),
         this.workerService.query(SUBSCRIPTION_QUERIES.GET_ACTIVE_SERIES),
       ]);
-      const incomeSources = incomeSourceRows.map(mapToIncomeSource);
-      const selectedRangeIncomeSources = this.getIncomeSourceChartRows(incomeSources, startDate, endDate, filters);
 
       const spendingByCategory = spendingRows.map((r: any) => ({
         id: this.categoryKey(r.category_id),
@@ -1273,24 +1260,25 @@ export class DatabaseService {
           color: r.category_color || '#4caf50',
         };
       });
-      const transactionIncomeTotal = transactionIncomeBySource.reduce((sum, item) => sum + item.value, 0);
-      const expectedIncomeTotal = selectedRangeIncomeSources.reduce((sum, item) => sum + item.value, 0);
-      const incomeBySource = expectedIncomeTotal > transactionIncomeTotal
-        ? selectedRangeIncomeSources
-        : transactionIncomeBySource;
+      const incomeBySource = [...transactionIncomeBySource, ...this.estimatedIncomeChartRows(rangeEstimates)]
+        .sort((a, b) => b.value - a.value);
 
-      const expectedIncomeByTrendMonth = this.getExpectedIncomeByMonth(incomeSources, trendStartStr, endDate, filters);
+      const estimatedByMonth = new Map<string, number>();
+      for (const entry of trendEstimates) {
+        const month = entry.date.slice(0, 7);
+        estimatedByMonth.set(month, (estimatedByMonth.get(month) ?? 0) + entry.amount);
+      }
 
       const trends = {
         months: trendRows.map((r: any) => r.month),
-        income: trendRows.map((r: any) => Math.max(Number(r.income || 0), Number(expectedIncomeByTrendMonth.get(r.month) || 0))),
+        income: trendRows.map((r: any) => Number(r.income || 0) + (estimatedByMonth.get(r.month) ?? 0)),
         expenses: trendRows.map((r: any) => Number(r.expense || 0)),
       };
 
-      for (const [month, expectedIncome] of expectedIncomeByTrendMonth.entries()) {
+      for (const [month, estimatedIncome] of estimatedByMonth) {
         if (!trends.months.includes(month)) {
           trends.months.push(month);
-          trends.income.push(expectedIncome);
+          trends.income.push(estimatedIncome);
           trends.expenses.push(0);
         }
       }
@@ -1298,10 +1286,11 @@ export class DatabaseService {
       const sortedTrends = {
         months: sortedTrendIndexes.map((entry) => trends.months[entry.index]),
         income: sortedTrendIndexes.map((entry) => trends.income[entry.index]),
+        estimatedIncome: sortedTrendIndexes.map((entry) => estimatedByMonth.get(entry.month) ?? 0),
         expenses: sortedTrendIndexes.map((entry) => trends.expenses[entry.index]),
       };
 
-      const accountAnalysis = this.mergeIncomeSourcesIntoAccountAnalysis(accountRows, incomeSources, startDate, endDate, filters);
+      const accountAnalysis = this.buildAccountAnalysis(accountRows, rangeEstimates);
 
       // Every month-axis chart shares sortedTrends.months so their x-axes line up.
       const categoryTrends = this.buildCategoryTrends(monthCategoryRows, sortedTrends.months);
@@ -3097,51 +3086,6 @@ export class DatabaseService {
     return months;
   }
 
-  private expectedIncomeForDateRange(
-    incomeSources: IncomeSource[],
-    startDate: string,
-    endDate: string,
-    filters?: TransactionScopeFilters
-  ): number {
-    const accountFilter = filters?.accountIds && filters.accountIds.length > 0
-      ? new Set(filters.accountIds)
-      : null;
-    const filteredSources = incomeSources.filter((source) => (
-      !accountFilter || source.kind !== 'linked_account' || (source.account_id != null && accountFilter.has(source.account_id))
-    ));
-
-    return filteredSources.reduce((sum, source) => (
-      sum + this.expectedIncomeOccurrencesForDateRange(source, startDate, endDate)
-    ), 0);
-  }
-
-  private getTransactionParamsDateRange(params: Partial<TransactionQueryParams>): { startDate: string; endDate: string } | null {
-    if (!params.startDate && !params.endDate) return null;
-
-    const today = todayLocalISO();
-    return {
-      startDate: params.startDate ?? `${today.slice(0, 7)}-01`,
-      endDate: params.endDate ?? today,
-    };
-  }
-
-  private filterIncomeSourcesForAnalytics(
-    incomeSources: IncomeSource[],
-    filters?: TransactionScopeFilters
-  ): IncomeSource[] {
-    const accountFilter = filters?.accountIds && filters.accountIds.length > 0
-      ? new Set(filters.accountIds)
-      : null;
-    const userFilter = filters?.userIds && filters.userIds.length > 0
-      ? new Set(filters.userIds)
-      : null;
-
-    return incomeSources.filter((source) => (
-      (!accountFilter || source.kind !== 'linked_account' || (source.account_id != null && accountFilter.has(source.account_id))) &&
-      (!userFilter || (source.user_id != null && userFilter.has(source.user_id)))
-    ));
-  }
-
   private incomeSourceUserLabel(source: IncomeSource): string {
     return source.user_display_name || source.owner_display_name || source.name;
   }
@@ -3151,91 +3095,51 @@ export class DatabaseService {
     return colors[index % colors.length];
   }
 
-  private getIncomeSourceChartRows(
-    incomeSources: IncomeSource[],
-    startDate: string,
-    endDate: string,
-    filters?: TransactionScopeFilters
-  ): ChartData['incomeBySource'] {
-    return this.filterIncomeSourcesForAnalytics(incomeSources, filters)
-      .map((source, index) => ({
-        id: `income-source-${source.id}`,
-        label: source.kind === 'linked_account'
-          ? `${source.account_name || 'Linked account'} - ${source.name}`
-          : source.name,
-        value: this.expectedIncomeOccurrencesForDateRange(source, startDate, endDate),
-        color: this.chartColor(index + 1),
-      }))
-      .filter((row) => row.value > 0)
-      .sort((a, b) => b.value - a.value);
-  }
-
-  private getExpectedIncomeByMonth(
-    incomeSources: IncomeSource[],
-    startDate: string,
-    endDate: string,
-    filters?: TransactionScopeFilters
-  ): Map<string, number> {
-    const monthlyIncome = new Map<string, number>();
-    const months = this.monthsForDateRange(startDate, endDate);
-
-    for (const month of months) {
-      const monthStart = `${month}-01`;
-      const monthEnd = this.endOfMonth(month);
-      const effectiveStart = month === startDate.slice(0, 7) && startDate > monthStart ? startDate : monthStart;
-      const effectiveEnd = month === endDate.slice(0, 7) && endDate < monthEnd ? endDate : monthEnd;
-      const total = this.filterIncomeSourcesForAnalytics(incomeSources, filters).reduce(
-        (sum, source) => sum + this.expectedIncomeOccurrencesForDateRange(source, effectiveStart, effectiveEnd),
-        0
-      );
-      if (total > 0) {
-        monthlyIncome.set(month, total);
-      }
+  /** One row per income source whose pay the imported data does not cover. */
+  private estimatedIncomeChartRows(estimates: EstimatedIncome[]): ChartData['incomeBySource'] {
+    const totals = new Map<number, { source: IncomeSource; value: number }>();
+    for (const { source, amount } of estimates) {
+      const existing = totals.get(source.id) ?? { source, value: 0 };
+      existing.value += amount;
+      totals.set(source.id, existing);
     }
-
-    return monthlyIncome;
+    return [...totals.values()].map(({ source, value }, index) => ({
+      id: `income-source-${source.id}`,
+      label: source.kind === 'linked_account'
+        ? `${source.account_name || 'Linked account'} - ${source.name}`
+        : source.name,
+      value,
+      color: this.chartColor(index + 1),
+      estimated: true,
+    }));
   }
 
-  private mergeIncomeSourcesIntoAccountAnalysis(
-    accountRows: any[],
-    incomeSources: IncomeSource[],
-    startDate: string,
-    endDate: string,
-    filters?: TransactionScopeFilters
-  ): ChartData['accountAnalysis'] {
-    const userMap = new Map<string, { label: string; income: number; expenses: number }>();
+  private buildAccountAnalysis(accountRows: any[], estimates: EstimatedIncome[]): ChartData['accountAnalysis'] {
+    const userMap = new Map<string, { label: string; income: number; estimatedIncome: number; expenses: number }>();
+    const entryFor = (label: string) => {
+      const entry = userMap.get(label) ?? { label, income: 0, estimatedIncome: 0, expenses: 0 };
+      userMap.set(label, entry);
+      return entry;
+    };
 
     for (const row of accountRows) {
-      const label = row.user_display_name || 'Unknown User';
-      const key = String(label);
-      const existing = userMap.get(key) ?? { label, income: 0, expenses: 0 };
-      existing.income += Number(row.income || 0);
-      existing.expenses += Number(row.expenses || 0);
-      userMap.set(key, existing);
+      const entry = entryFor(String(row.user_display_name || 'Unknown User'));
+      entry.income += Number(row.income || 0);
+      entry.expenses += Number(row.expenses || 0);
     }
-
-    for (const source of this.filterIncomeSourcesForAnalytics(incomeSources, filters)) {
-      const expectedIncome = this.expectedIncomeOccurrencesForDateRange(source, startDate, endDate);
-      if (expectedIncome <= 0) continue;
-
-      const label = this.incomeSourceUserLabel(source);
-      const key = String(label);
-      const existing = userMap.get(key) ?? { label, income: 0, expenses: 0 };
-      existing.income = Math.max(existing.income, expectedIncome);
-      userMap.set(key, existing);
+    for (const { source, amount } of estimates) {
+      const entry = entryFor(this.incomeSourceUserLabel(source));
+      entry.income += amount;
+      entry.estimatedIncome += amount;
     }
 
     const rows = Array.from(userMap.values()).sort((a, b) => (b.income + b.expenses) - (a.income + a.expenses));
     return {
       accountNames: rows.map((row) => row.label),
       income: rows.map((row) => row.income),
+      estimatedIncome: rows.map((row) => row.estimatedIncome),
       expenses: rows.map((row) => row.expenses),
     };
-  }
-
-  private expectedIncomeOccurrencesForDateRange(source: IncomeSource, startDate: string, endDate: string): number {
-    if (source.is_active !== 1 || source.amount == null) return 0;
-    return scheduledPaydays(source, startDate, endDate).length * Number(source.amount || 0);
   }
 
   private expectedMonthlyIncome(source: IncomeSource, month: string): number {

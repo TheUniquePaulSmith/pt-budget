@@ -1622,8 +1622,17 @@ describe('DatabaseService budget income calculations', () => {
   });
 });
 
+/** What the estimate of uncovered pay reads besides the sources (src/lib/incomeEstimates.ts). */
+const UNCOVERED_INCOME_QUERIES = new Set<string>([
+  INCOME_SOURCE_QUERIES.GET_ALL_SPLITS,
+  INCOME_SOURCE_QUERIES.GET_ALL_RULES,
+  INCOME_SOURCE_QUERIES.ACCOUNT_DATA_THROUGH,
+  INCOME_SOURCE_QUERIES.INCOME_BY_ACCOUNT_DAY,
+  INCOME_SOURCE_QUERIES.GET_ALL_DEPOSITS,
+]);
+
 describe('DatabaseService dashboard income summaries', () => {
-  it('uses configured income-source totals when actual income is lower', async () => {
+  it('estimates the configured income while no account data covers it', async () => {
     const querySpy = vi.fn().mockImplementation(async (sql: string) => {
       if (sql.includes('as transaction_count')) {
         expect(sql).toContain("t.type = 'income' AND t.is_excluded = 0 THEN t.amount");
@@ -1635,6 +1644,7 @@ describe('DatabaseService dashboard income summaries', () => {
           { id: 2, name: 'Consulting', kind: 'linked_account', account_id: 4, amount: 2000, frequency: 'monthly', start_date: '2023-03-01', end_date: null, is_active: 1, notes: null, created_at: 'now', updated_at: 'now', account_name: 'Checking' },
         ];
       }
+      if (UNCOVERED_INCOME_QUERIES.has(sql)) return [];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
     const service = new DatabaseService(createWorkerTransportStub({ query: querySpy }));
@@ -1642,6 +1652,7 @@ describe('DatabaseService dashboard income summaries', () => {
     const summary = await service.getDashboardSummary('2026-01-01', '2026-12-31');
 
     expect(summary.totalIncome).toBe(84000);
+    expect(summary.estimatedIncome).toBe(84000);
     expect(summary.totalExpenses).toBe(1250);
     expect(summary.netIncome).toBe(82750);
   });
@@ -1656,6 +1667,7 @@ describe('DatabaseService dashboard income summaries', () => {
           { id: 1, name: 'Owner draw', kind: 'recurring_salary', account_id: null, amount: 5000, frequency: 'monthly', start_date: '2023-03-15', end_date: null, is_active: 1, notes: null, created_at: 'now', updated_at: 'now', account_name: null },
         ];
       }
+      if (UNCOVERED_INCOME_QUERIES.has(sql)) return [];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
     const service = new DatabaseService(createWorkerTransportStub({ query: querySpy }));
@@ -1680,6 +1692,7 @@ describe('DatabaseService dashboard income summaries', () => {
           { id: 1, name: 'Weekly draw', kind: 'recurring_salary', account_id: null, amount: 1200, frequency: 'weekly', start_date: '2023-03-03', end_date: null, is_active: 1, notes: null, created_at: 'now', updated_at: 'now', account_name: null },
         ];
       }
+      if (UNCOVERED_INCOME_QUERIES.has(sql)) return [];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
     const service = new DatabaseService(createWorkerTransportStub({ query: querySpy }));
@@ -1690,27 +1703,32 @@ describe('DatabaseService dashboard income summaries', () => {
     expect(summary.netIncome).toBe(1200);
   });
 
-  it('keeps actual income when it is higher than configured income-source totals', async () => {
+  it('counts only what arrived where the imported data covers the payday, even when it is less than expected', async () => {
     const querySpy = vi.fn().mockImplementation(async (sql: string) => {
       if (sql.includes('as transaction_count')) {
-        return [{ transaction_count: 3, total_income: 9000, total_expenses: 1000 }];
+        return [{ transaction_count: 3, total_income: 3200, total_expenses: 1000 }];
       }
       if (sql === INCOME_SOURCE_QUERIES.GET_ALL) {
         return [
           { id: 1, name: 'Owner draw', kind: 'recurring_salary', account_id: null, amount: 5000, frequency: 'monthly', start_date: '2026-01-01', end_date: null, is_active: 1, notes: null, created_at: 'now', updated_at: 'now', account_name: null },
         ];
       }
+      if (sql === INCOME_SOURCE_QUERIES.ACCOUNT_DATA_THROUGH) {
+        return [{ account_id: 4, account_type: 'checking', first_date: '2025-12-01', latest_transaction_date: '2026-02-10', stated_through: null }];
+      }
+      if (UNCOVERED_INCOME_QUERIES.has(sql)) return [];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
     const service = new DatabaseService(createWorkerTransportStub({ query: querySpy }));
 
     const summary = await service.getDashboardSummary('2026-01-01', '2026-01-31');
 
-    expect(summary.totalIncome).toBe(9000);
-    expect(summary.netIncome).toBe(8000);
+    expect(summary.totalIncome).toBe(3200);
+    expect(summary.estimatedIncome).toBe(0);
+    expect(summary.netIncome).toBe(2200);
   });
 
-  it('uses income sources for chart source, trend, and account-analysis income', async () => {
+  it('marks estimated income in the source, trend and account-analysis charts', async () => {
     const querySpy = vi.fn().mockImplementation(async (sql: string) => {
       if (sql.includes("COALESCE(c.id, 'uncategorized')") && sql.includes("t.type IN ('expense', 'refund')") && !sql.includes('strftime')) {
         return [];
@@ -1757,6 +1775,7 @@ describe('DatabaseService dashboard income summaries', () => {
           { id: 2, name: 'Consulting deposits', kind: 'linked_account', account_id: 4, amount: 1000, frequency: 'monthly', start_date: '2023-03-10', end_date: null, is_active: 1, notes: null, created_at: 'now', updated_at: 'now', account_name: 'Checking', owner_display_name: 'Pat' },
         ];
       }
+      if (UNCOVERED_INCOME_QUERIES.has(sql)) return [];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
     const service = new DatabaseService(createWorkerTransportStub({ query: querySpy }));
@@ -1770,14 +1789,16 @@ describe('DatabaseService dashboard income summaries', () => {
       expect.objectContaining({ id: 3, label: 'StreamHouse (Subscription)', value: 49.99 }),
     ]);
     expect(chartData.incomeBySource).toEqual([
-      expect.objectContaining({ id: 'income-source-1', label: 'Owner draw', value: 5000, color: '#2e7d32' }),
-      expect.objectContaining({ id: 'income-source-2', label: 'Checking - Consulting deposits', value: 1000, color: '#ed6c02' }),
+      expect.objectContaining({ id: 'income-source-1', label: 'Owner draw', value: 5000, color: '#2e7d32', estimated: true }),
+      expect.objectContaining({ id: 'income-source-2', label: 'Checking - Consulting deposits', value: 1000, color: '#ed6c02', estimated: true }),
     ]);
     expect(chartData.trends.months).toContain('2026-07');
     expect(chartData.trends.income[chartData.trends.months.indexOf('2026-07')]).toBe(6000);
+    expect(chartData.trends.estimatedIncome[chartData.trends.months.indexOf('2026-07')]).toBe(6000);
     expect(chartData.accountAnalysis).toEqual({
       accountNames: ['Owner draw', 'Pat'],
       income: [5000, 1000],
+      estimatedIncome: [5000, 1000],
       expenses: [0, 1250],
     });
   });
@@ -1998,15 +2019,10 @@ describe('DatabaseService chart analytics extensions', () => {
 });
 
 describe('DatabaseService transaction report aggregates', () => {
-  it('uses configured income-source totals for paginated report income when date filters are present', async () => {
+  it('totals only the listed rows: expected pay is never added to the paginated report', async () => {
     const querySpy = vi.fn().mockImplementation(async (sql: string, params: any[] = []) => {
       if (sql.includes('COUNT(*) as total')) {
-        return [{ total: 0, total_income: 0, total_expenses: 200 }];
-      }
-      if (sql === INCOME_SOURCE_QUERIES.GET_ALL) {
-        return [
-          { id: 1, name: 'Owner draw', kind: 'recurring_salary', account_id: null, amount: 5000, frequency: 'monthly', start_date: '2023-03-15', end_date: null, is_active: 1, notes: null, created_at: 'now', updated_at: 'now', account_name: null },
-        ];
+        return [{ total: 0, total_income: 150, total_expenses: 200 }];
       }
       if (sql.includes('SELECT') && sql.includes('FROM transactions t')) {
         expect(params).toEqual(['2026-07-01', '2026-07-31', 25, 0]);
@@ -2025,7 +2041,7 @@ describe('DatabaseService transaction report aggregates', () => {
       endDate: '2026-07-31',
     });
 
-    expect(result).toEqual({ data: [], total: 0, totalIncome: 5000, totalExpenses: 200 });
+    expect(result).toEqual({ data: [], total: 0, totalIncome: 150, totalExpenses: 200 });
   });
 
   it('filters for transactions missing category, company, or project', async () => {

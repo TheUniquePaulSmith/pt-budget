@@ -61,6 +61,7 @@ function fresh(dataThrough: string | null, accountId = ACCOUNT): AccountFreshnes
     lastImportAt: dataThrough ? `${dataThrough} 12:00:00` : null,
     dataThrough,
     throughSource: dataThrough ? 'import_date' : null,
+    firstTransactionDate: dataThrough,
     latestTransactionDate: dataThrough,
   };
 }

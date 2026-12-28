@@ -97,7 +97,7 @@ const freshnessLog = logger.child({ component: 'useAccountFreshness' });
 
 /**
  * Each account's last import, the date its imported data is complete through
- * and its newest transaction (schema v8), by account id. Read on demand (not a
+ * and its oldest and newest transactions (schema v8), by account id. Read on demand (not a
  * cached collection) and again after transactions change or an import records
  * how far an account's data goes. Empty until the first read answers.
  */

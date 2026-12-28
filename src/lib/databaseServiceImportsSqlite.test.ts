@@ -633,9 +633,9 @@ describe.skipIf(!sqlite)('ImportsService on SQLite: how far each account is impo
 
     const freshness = await imports.getAccountFreshness();
     expect(freshness.map((entry) => entry.accountId)).toEqual([CHECKING, SAVINGS, LOAN_ACCOUNT, CARD_ACCOUNT]);
-    expect(freshness[0]).toMatchObject({ dataThrough: '2026-10-16', throughSource: 'import_date', latestTransactionDate: '2026-10-20' });
+    expect(freshness[0]).toMatchObject({ dataThrough: '2026-10-16', throughSource: 'import_date', firstTransactionDate: '2026-10-01', latestTransactionDate: '2026-10-20' });
     expect(freshness[0].lastImportAt).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
-    expect(freshness[1]).toEqual({ accountId: SAVINGS, lastImportAt: null, dataThrough: null, throughSource: null, latestTransactionDate: null });
+    expect(freshness[1]).toEqual({ accountId: SAVINGS, lastImportAt: null, dataThrough: null, throughSource: null, firstTransactionDate: null, latestTransactionDate: null });
     expect(all('SELECT COUNT(*) AS count FROM account_data_checkpoints WHERE import_batch_id IS NULL')[0].count).toBe(1);
   });
 

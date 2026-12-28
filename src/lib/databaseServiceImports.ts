@@ -122,6 +122,7 @@ export function mapToAccountFreshness(row: any): AccountFreshness {
     lastImportAt: row.last_import_at ?? null,
     dataThrough: row.data_through ?? null,
     throughSource: DATA_THROUGH_SOURCES.has(row.through_source) ? (row.through_source as DataThroughSource) : null,
+    firstTransactionDate: row.first_transaction_date ?? null,
     latestTransactionDate: row.latest_transaction_date ?? null,
   };
 }

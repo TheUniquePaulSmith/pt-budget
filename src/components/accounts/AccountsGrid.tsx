@@ -34,6 +34,9 @@ export interface AccountsGridRow {
   currency: string;
   isActive: boolean;
   includeInNetWorth: boolean;
+  /** The dates of the account's oldest and newest transactions; null when it has none. */
+  firstTransactionDate: string | null;
+  latestTransactionDate: string | null;
   /** Schema v8: the date the account's imported data is complete through; null when never imported. */
   dataThrough: string | null;
   /** When the account was last imported (UTC timestamp text). */
@@ -50,7 +53,7 @@ export interface AccountsGridProps {
   /** `grid` is the desktop DataGrid; `list` is the phone list. */
   variant?: 'grid' | 'list';
   height?: number | string;
-  /** Schema v8: each account's last import and data-through date (`useAccountFreshness`). */
+  /** Schema v8: each account's last import, data-through date and transaction dates (`useAccountFreshness`). */
   freshness?: ReadonlyMap<number, AccountFreshness>;
   /** Each account's current balance (`useAccountBalances`). */
   balances?: ReadonlyMap<number, AccountBalance>;
@@ -78,6 +81,8 @@ export function buildAccountsGridRows(
     currency: account.currency ?? 'USD',
     isActive: (account.is_active ?? 1) === 1,
     includeInNetWorth: (account.include_in_net_worth ?? 1) === 1,
+    firstTransactionDate: freshness?.get(account.id)?.firstTransactionDate ?? null,
+    latestTransactionDate: freshness?.get(account.id)?.latestTransactionDate ?? null,
     dataThrough: freshness?.get(account.id)?.dataThrough ?? null,
     lastImportAt: freshness?.get(account.id)?.lastImportAt ?? null,
     account,
@@ -183,6 +188,26 @@ function buildColumns(
           data-testid={`account-balance-${params.row.id}`}
         >
           {money(params.row.balance, params.row.currency)}
+        </Typography>
+      ),
+  },
+  {
+    // Sorts by the oldest transaction, so the accounts with the longest history come first.
+    field: 'firstTransactionDate',
+    headerName: t('grid.columnTransactionDates'),
+    minWidth: 200,
+    valueGetter: (_, row) => row.firstTransactionDate ?? '',
+    renderCell: (params) =>
+      params.row.firstTransactionDate && params.row.latestTransactionDate ? (
+        <Typography variant="body2" noWrap component="span" data-testid={`account-transaction-dates-${params.row.id}`}>
+          {t('grid.transactionDates', {
+            from: date(params.row.firstTransactionDate),
+            to: date(params.row.latestTransactionDate),
+          })}
+        </Typography>
+      ) : (
+        <Typography variant="caption" color="text.secondary">
+          {t('grid.noTransactions')}
         </Typography>
       ),
   },
@@ -303,6 +328,20 @@ export default function AccountsGrid({
                     {row.owner}
                     {row.cards.length > 0 ? ` • ${row.cards.map((card) => `••${card.last_four}`).join(', ')}` : ''}
                   </Typography>
+                  {row.firstTransactionDate && row.latestTransactionDate && (
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      component="span"
+                      sx={{ width: '100%' }}
+                      data-testid={`account-transaction-dates-${row.id}`}
+                    >
+                      {t('grid.transactionDatesLine', {
+                        from: date(row.firstTransactionDate),
+                        to: date(row.latestTransactionDate),
+                      })}
+                    </Typography>
+                  )}
                   {row.dataThrough && (
                     <Typography variant="caption" color="text.secondary" component="span" sx={{ width: '100%' }}>
                       {t('grid.dataThroughLine', { date: date(row.dataThrough) })}

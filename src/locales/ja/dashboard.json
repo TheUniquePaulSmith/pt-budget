@@ -6,6 +6,7 @@
   "totalsIn": "合計は {{code}} 建て",
   "summary": {
     "totalIncome": "収入合計",
+    "estimatedIncome": "インポート済みデータに含まれない見込み収入 {{amount}} を含みます",
     "totalExpenses": "支出合計",
     "netIncome": "純収入",
     "transactions": "取引",
@@ -111,6 +112,7 @@
     "expectedChargesSeries": "予定される請求",
     "upcomingEmpty": "予定金額のある有効な定期シリーズはありません",
     "incomeBySourceTitle": "収入源別の収入 - {{timeRangeLabel}}",
+    "estimatedSource": "{{label}}（推定）",
     "incomeEmpty": "この期間の収入データはありません",
     "byUserTitle": "ユーザー別の収入と支出 - {{timeRangeLabel}}",
     "userEmpty": "この期間のユーザーデータはありません"

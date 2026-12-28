@@ -17,8 +17,8 @@ const chartData = (spendingByCategory: ChartData['spendingByCategory']): ChartDa
   spendingByCompany: [],
   spendingByRecurring: [],
   incomeBySource: [],
-  trends: { months: [], income: [], expenses: [] },
-  accountAnalysis: { accountNames: [], income: [], expenses: [] },
+  trends: { months: [], income: [], estimatedIncome: [], expenses: [] },
+  accountAnalysis: { accountNames: [], income: [], estimatedIncome: [], expenses: [] },
   categoryTrends: { months: [], series: [] },
   committedSplit: { months: [], committed: [], discretionary: [] },
   upcomingCommitments: { months: [], amounts: [] },
@@ -63,5 +63,29 @@ describe('ChartsSection: hide uncategorized', () => {
   it('explains an empty pie when nothing has a category yet', () => {
     renderCharts([uncategorized], true);
     expect(screen.getByText('All spending in this period is uncategorized')).toBeTruthy();
+  });
+});
+
+describe('ChartsSection: estimated income', () => {
+  afterEach(cleanup);
+
+  const renderIncome = (incomeBySource: ChartData['incomeBySource']) => {
+    render(<ChartsSection chartData={{ ...chartData([]), incomeBySource }} accounts={[]} users={[]} timeRangeLabel="This month" budgetStatus={null} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Income Sources' }));
+  };
+
+  it('labels an estimated source and says how much is estimated', () => {
+    renderIncome([
+      { id: '1-2', label: 'Checking - Salary', value: 3000, color: '#111111' },
+      { id: 'income-source-1', label: 'ACME payroll', value: 1000, color: '#222222', estimated: true },
+    ]);
+    expect(screen.getByText('ACME payroll (estimated): $1,000 (25%)')).toBeTruthy();
+    expect(screen.getByText('Checking - Salary: $3,000 (75%)')).toBeTruthy();
+    expect(screen.getByTestId('dashboard-estimated-income').textContent).toContain('$1,000');
+  });
+
+  it('says nothing when all of it arrived', () => {
+    renderIncome([{ id: '1-2', label: 'Checking - Salary', value: 3000, color: '#111111' }]);
+    expect(screen.queryByTestId('dashboard-estimated-income')).toBeNull();
   });
 });

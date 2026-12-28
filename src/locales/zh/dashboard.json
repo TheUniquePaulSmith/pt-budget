@@ -6,6 +6,7 @@
   "totalsIn": "合计以{{code}}计",
   "summary": {
     "totalIncome": "总收入",
+    "estimatedIncome": "包含 {{amount}} 导入数据未覆盖的预期收入",
     "totalExpenses": "总支出",
     "netIncome": "净收入",
     "transactions": "交易",
@@ -111,6 +112,7 @@
     "expectedChargesSeries": "预期扣款",
     "upcomingEmpty": "没有带预期金额的活跃定期系列",
     "incomeBySourceTitle": "按来源划分的收入 - {{timeRangeLabel}}",
+    "estimatedSource": "{{label}}（估算）",
     "incomeEmpty": "此时间段内没有收入数据",
     "byUserTitle": "各用户收支 - {{timeRangeLabel}}",
     "userEmpty": "此时间段内没有用户数据"

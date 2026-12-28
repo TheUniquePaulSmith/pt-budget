@@ -275,8 +275,9 @@ describe.skipIf(skipReason !== null)(`sample-data expectations${skipReason ? ` (
       const [start, end] = monthRange(monthKey);
       const dashboard = await service.getDashboardSummary(start, end);
       expect(dashboard.totalExpenses, `${monthKey} dashboard expenses`).toBeCloseTo(month.expenses, 2);
-      // Income is max(actual, expected from income sources), so never below actual.
-      expect(dashboard.totalIncome, `${monthKey} dashboard income`).toBeGreaterThanOrEqual(month.income - 0.005);
+      // The household's data covers every complete month, so nothing is estimated.
+      expect(dashboard.totalIncome, `${monthKey} dashboard income`).toBeCloseTo(month.income, 2);
+      expect(dashboard.estimatedIncome, `${monthKey} estimated income`).toBe(0);
       expect(dashboard.transactionCount, `${monthKey} dashboard rows`).toBe(month.rowCount);
 
       const status = await service.getBudgetStatus({ type: 'month', key: monthKey });

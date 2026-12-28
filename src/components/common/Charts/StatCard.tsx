@@ -10,12 +10,14 @@ interface StatCardProps {
   icon: React.ReactNode;
   color: 'primary' | 'success' | 'error' | 'warning';
   subtitle?: string;
+  /** A remark about the value, such as how much of it is estimated. */
+  note?: string;
   /** Optional recent history for this stat; rendered as a sparkline under the subtitle. */
   trend?: number[];
   trendValueFormatter?: (value: number | null) => string;
 }
 
-const StatCard: React.FC<StatCardProps> = ({ title, value, icon, color, subtitle, trend, trendValueFormatter }) => {
+const StatCard: React.FC<StatCardProps> = ({ title, value, icon, color, subtitle, note, trend, trendValueFormatter }) => {
   const theme = useTheme();
   // A constant series (all zeros, or a flat expected-income line) renders as a
   // solid filled block that reads like a progress bar, so suppress it entirely.
@@ -36,6 +38,11 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, icon, color, subtitle
             {subtitle && (
               <Typography variant="body2" color="text.secondary">
                 {subtitle}
+              </Typography>
+            )}
+            {note && (
+              <Typography variant="caption" color="text.secondary" component="p">
+                {note}
               </Typography>
             )}
           </Box>

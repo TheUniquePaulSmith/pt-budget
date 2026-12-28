@@ -115,14 +115,16 @@ const ChartsSection: React.FC<ChartsSectionProps> = ({
   const spendingData = allSpendingData.filter(isShown);
   const companySpendingData = chartData?.spendingByCompany ?? [];
   const recurringSpendingData = chartData?.spendingByRecurring ?? [];
-  const incomeData = chartData?.incomeBySource ?? [];
+  const incomeData = (chartData?.incomeBySource ?? []).map((item) => (
+    item.estimated ? { ...item, label: t('charts.estimatedSource', { label: item.label }) } : item
+  ));
 
   const spendingPieData = topNWithOther(spendingData, otherLabel);
   const companySpendingPieData = topNWithOther(companySpendingData, otherLabel);
   const recurringSpendingPieData = topNWithOther(recurringSpendingData, otherLabel);
   const incomePieData = topNWithOther(incomeData, otherLabel);
-  const trendsData = chartData?.trends ?? { months: [], income: [], expenses: [] };
-  const accountData = chartData?.accountAnalysis ?? { accountNames: [], income: [], expenses: [] };
+  const trendsData = chartData?.trends ?? { months: [], income: [], estimatedIncome: [], expenses: [] };
+  const accountData = chartData?.accountAnalysis ?? { accountNames: [], income: [], estimatedIncome: [], expenses: [] };
   const allCategoryTrends = chartData?.categoryTrends ?? { months: [], series: [] };
   const categoryTrends = { ...allCategoryTrends, series: allCategoryTrends.series.filter(isShown) };
   const committedSplit = chartData?.committedSplit ?? { months: [], committed: [], discretionary: [] };
@@ -208,6 +210,16 @@ const ChartsSection: React.FC<ChartsSectionProps> = ({
 
   const sliceChipLabel = (item: ChartCategoryData, total: number) =>
     t('charts.sliceChip', { label: item.label, amount: formatCurrency(item.value), percent: percentLabel(item.value, total) });
+
+  // How much of the income a chart shows is expected pay the imports do not cover.
+  const renderEstimatedNote = (amounts: number[]) => {
+    const amount = amounts.reduce((sum, value) => sum + value, 0);
+    return amount > 0 && (
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }} data-testid="dashboard-estimated-income">
+        {t('summary.estimatedIncome', { amount: formatCurrency(amount) })}
+      </Typography>
+    );
+  };
 
   const renderPiePanel = (title: string, data: typeof spendingData, emptyMessage: string) => (
     <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
@@ -479,6 +491,7 @@ const ChartsSection: React.FC<ChartsSectionProps> = ({
       <TabPanel value={tabValue} index={2}>
         <Box sx={{ p: { xs: 2, sm: 3 } }}>
           <Typography variant="h6" gutterBottom>{t('charts.trendTitle')}</Typography>
+          {renderEstimatedNote(trendsData.estimatedIncome)}
           {trendsData.months.length > 0 ? (
             <Box>
               <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} mb={2}>
@@ -646,6 +659,7 @@ const ChartsSection: React.FC<ChartsSectionProps> = ({
           <Typography variant="h6" gutterBottom>
             {t('charts.incomeBySourceTitle', { timeRangeLabel })}
           </Typography>
+          {renderEstimatedNote(incomeData.map((item) => (item.estimated ? item.value : 0)))}
           {incomePieData.length > 0 ? (
             <>
               <Box sx={{ height: { xs: 320, sm: 400 }, width: '100%' }}>
@@ -689,6 +703,7 @@ const ChartsSection: React.FC<ChartsSectionProps> = ({
           <Typography variant="h6" gutterBottom>
             {t('charts.byUserTitle', { timeRangeLabel })}
           </Typography>
+          {renderEstimatedNote(accountData.estimatedIncome)}
           {accountData.accountNames.length > 0 ? (
             <Box height={400}>
               <BarChart

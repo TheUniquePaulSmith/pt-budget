@@ -35,6 +35,8 @@ const SummaryStats: React.FC<SummaryStatsProps> = ({ summary, chartData, timeRan
     percent(value, { fromPercent: true, minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   const totalIncome = summary?.totalIncome ?? 0;
+  const estimatedIncome = summary?.estimatedIncome ?? 0;
+  const estimatedNote = estimatedIncome > 0 ? t('summary.estimatedIncome', { amount: formatCurrency(estimatedIncome) }) : undefined;
   const totalExpenses = summary?.totalExpenses ?? 0;
   const netIncome = summary?.netIncome ?? 0;
   const transactionCount = summary?.transactionCount ?? 0;
@@ -67,6 +69,7 @@ const SummaryStats: React.FC<SummaryStatsProps> = ({ summary, chartData, timeRan
           icon={<TrendingUp />}
           color="success"
           subtitle={timeRangeLabel}
+          note={estimatedNote}
           trend={incomeTrend}
           trendValueFormatter={formatTrendCurrency}
         />
@@ -89,6 +92,7 @@ const SummaryStats: React.FC<SummaryStatsProps> = ({ summary, chartData, timeRan
           icon={<AccountBalanceWallet />}
           color={netIncome >= 0 ? 'success' : 'error'}
           subtitle={timeRangeLabel}
+          note={estimatedNote}
           trend={netTrend}
           trendValueFormatter={formatTrendCurrency}
         />

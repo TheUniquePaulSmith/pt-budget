@@ -6,6 +6,7 @@
   "totalsIn": "{{code}} 기준 합계",
   "summary": {
     "totalIncome": "총 수입",
+    "estimatedIncome": "가져온 데이터에 포함되지 않은 예상 수입 {{amount}} 포함",
     "totalExpenses": "총 지출",
     "netIncome": "순수입",
     "transactions": "거래",
@@ -111,6 +112,7 @@
     "expectedChargesSeries": "예상 청구",
     "upcomingEmpty": "예상 금액이 있는 활성 정기 결제 시리즈가 없어요",
     "incomeBySourceTitle": "수입원별 수입 - {{timeRangeLabel}}",
+    "estimatedSource": "{{label}} (추정)",
     "incomeEmpty": "이 기간에는 수입 데이터가 없어요",
     "byUserTitle": "사용자별 수입과 지출 - {{timeRangeLabel}}",
     "userEmpty": "이 기간에는 사용자 데이터가 없어요"

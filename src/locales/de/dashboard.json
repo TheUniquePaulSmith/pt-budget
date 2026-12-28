@@ -7,6 +7,7 @@
   "totalsIn": "Summen in {{code}}",
   "summary": {
     "totalIncome": "Einnahmen gesamt",
+    "estimatedIncome": "Enthält {{amount}} erwartete Einnahmen, die Ihre Importe nicht abdecken",
     "totalExpenses": "Ausgaben gesamt",
     "netIncome": "Nettoeinkommen",
     "transactions": "Transaktionen",
@@ -114,6 +115,7 @@
     "expectedChargesSeries": "Erwartete Abbuchungen",
     "upcomingEmpty": "Keine aktiven wiederkehrenden Serien mit erwartetem Betrag",
     "incomeBySourceTitle": "Einnahmen nach Quelle – {{timeRangeLabel}}",
+    "estimatedSource": "{{label}} (geschätzt)",
     "incomeEmpty": "Keine Einnahmedaten für diesen Zeitraum",
     "byUserTitle": "Einnahmen und Ausgaben nach Benutzer – {{timeRangeLabel}}",
     "userEmpty": "Keine Benutzerdaten für diesen Zeitraum"

@@ -7,6 +7,7 @@
   "totalsIn": "Totals in {{code}}",
   "summary": {
     "totalIncome": "Total Income",
+    "estimatedIncome": "Includes {{amount}} of expected pay your imports don't cover",
     "totalExpenses": "Total Expenses",
     "netIncome": "Net Income",
     "transactions": "Transactions",
@@ -114,6 +115,7 @@
     "expectedChargesSeries": "Expected charges",
     "upcomingEmpty": "No active recurring series with an expected amount",
     "incomeBySourceTitle": "Income by Source - {{timeRangeLabel}}",
+    "estimatedSource": "{{label}} (estimated)",
     "incomeEmpty": "No income data for this period",
     "byUserTitle": "Income and Expenses by User - {{timeRangeLabel}}",
     "userEmpty": "No user data for this period"

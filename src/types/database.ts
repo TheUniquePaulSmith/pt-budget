@@ -745,7 +745,10 @@ export interface TransactionsPaginatedResult {
 }
 
 export interface DashboardSummary {
+  /** What arrived plus `estimatedIncome`. */
   totalIncome: number;
+  /** The part that is expected pay the imported data does not cover (src/lib/incomeEstimates.ts). */
+  estimatedIncome: number;
   totalExpenses: number;
   netIncome: number;
   transactionCount: number;
@@ -756,17 +759,23 @@ export interface ChartCategoryData {
   label: string;
   value: number;
   color: string;
+  /** Expected income that no imported data covers. */
+  estimated?: boolean;
 }
 
 export interface ChartTrendsData {
   months: string[];
   income: number[];
+  /** The estimated part of `income`, per month. */
+  estimatedIncome: number[];
   expenses: number[];
 }
 
 export interface ChartAccountData {
   accountNames: string[]; // User labels; kept for compatibility with existing chart consumers.
   income: number[];
+  /** The estimated part of `income`, per user. */
+  estimatedIncome: number[];
   expenses: number[];
 }
 

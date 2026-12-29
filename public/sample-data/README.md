@@ -42,6 +42,7 @@ Generated and gitignored (date-dependent, regenerate rather than edit):
 | `budget_plans.json`, `budget_plan_categories.json` | budgets | Baseline plan at the window start, adjusted plan three months ago |
 | `income_sources.json` | income_sources | Two salaries, a teen job, a linked account |
 | `income_source_splits.json`, `income_source_match_rules.json` | income source direct deposit (schema v10) | Avery's paycheck split three ways ($150 savings, 6 % joint, rest checking); the statement description of each salary |
+| `w2_statements.json` | W-2s (schema v13) | One per salary for the last year paid in full, covering the paychecks the window holds of that year; Jordan's has a Roth 401(k) deduction |
 | `loans.json`, `loan_match_rules.json` | loans | Mortgage and furnace financing have rules; the auto loan has none on purpose |
 | `classification_rules.json` | classification_rules | Four user transfer rules (savings sweep, card autopay, allowance, 529) |
 | `account_balance_snapshots.json` | account_balance_snapshots | Monthly 401(k) and 529 statements, opening loan balances, and the ending balance of Household Checking's last six monthly statements (they reconcile with its rows) |
@@ -107,13 +108,14 @@ Files load in dependency order so foreign keys resolve:
 10. income_sources
 11. income_source_splits
 12. income_source_match_rules
-13. loans
-14. loan_match_rules
-15. classification_rules
-16. account_balance_snapshots
-17. transactions (it references most of the above)
-18. trip_reimbursements (points at a transaction id)
-19. trip_expense_allocations (point at transaction ids and the reimbursement that paid them)
+13. w2_statements
+14. loans
+15. loan_match_rules
+16. classification_rules
+17. account_balance_snapshots
+18. transactions (it references most of the above)
+19. trip_reimbursements (points at a transaction id)
+20. trip_expense_allocations (point at transaction ids and the reimbursement that paid them)
 
 Primary keys are preserved; after each table the auto-increment sequence is reset to the maximum id.
 Tables not listed (`merchant_rules`, `recurring_series`, `transaction_series_links`, `loan_payments`, `income_source_deposits`,

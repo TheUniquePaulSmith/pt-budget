@@ -901,6 +901,9 @@ export function getHouseholdBaseRows(tableName, scenario) {
         { id: 2, income_source_id: 3, pattern: 'PINE RIDGE HEALTH', match_type: 'prefix', enabled: 1 },
         { id: 3, income_source_id: 4, pattern: 'SUMMIT CAFE PAYROLL', match_type: 'prefix', enabled: 1 },
       ];
+    // Schema v13: what each employer reported for the last year paid in full.
+    case 'w2_statements':
+      return buildW2Rows(scenario);
     case 'loans':
       return scenario.loans.map((loan) => ({
         id: loan.id,
@@ -1083,6 +1086,75 @@ function buildBalanceSnapshots(scenario) {
 // Transactions
 // ---------------------------------------------------------------------------
 
+/** The summit's reimbursement, which comes with Avery's first paycheck after the trip. */
+function summitReimbursement(scenario) {
+  const trip = scenario.trips.find((candidate) => candidate.id === TRIP_IDS.SF_SUMMIT);
+  const payday = biweeklyDates(scenario.startDate, scenario.referenceDate, 5).find((date) => date > trip.end_date) ?? null;
+  return { payday, cents: payday ? summitClaimCents(scenario) - SUMMIT_REIMBURSEMENT_SHORTFALL_CENTS : 0 };
+}
+
+/** Shares of box 1 by income source; `balance` is the box that takes the rest. */
+const W2_RATES = {
+  1: { federal_tax: 0.118, state_tax: 0.042, other_deductions: 0, balance: 'federal_tax' },
+  // Jordan pays into a Roth 401(k): still in box 1, but never in the bank.
+  3: { federal_tax: 0.081, state_tax: 0.039, other_deductions: 0.05, balance: 'other_deductions' },
+  4: { federal_tax: 0.02, state_tax: 0.015, other_deductions: 0, balance: 'federal_tax' },
+};
+
+/**
+ * The newest year paid in full: the one before the reference date, or its own
+ * once no payday of it is left. An unfinished year would drift off as the
+ * days pass after the generation.
+ */
+function w2Year(scenario) {
+  const year = scenario.referenceDate.getUTCFullYear();
+  const yearEnd = new Date(Date.UTC(year, 11, 31));
+  const paydays = [`${year}-12-15`, ...biweeklyDates(scenario.startDate, yearEnd, 5), ...biweeklyDates(scenario.startDate, yearEnd, 4, 7)];
+  return paydays.some((date) => date > scenario.rangeEnd) ? year - 1 : year;
+}
+
+/**
+ * One W-2 per salary. It covers the paychecks the window holds of its year,
+ * so the take-home is the pay that arrived, to the cent (without the trip
+ * reimbursement, which is not wages). A salary the window holds no paycheck
+ * of has none.
+ */
+function buildW2Rows(scenario) {
+  const year = w2Year(scenario);
+  const entries = buildHouseholdTransactionEntries(scenario).filter((entry) => entry.amountCents > 0 && entry.date.startsWith(`${year}-`));
+  const reimbursement = summitReimbursement(scenario);
+  return getHouseholdBaseRows('income_sources', scenario).flatMap((source) => {
+    const rates = W2_RATES[source.id];
+    if (!rates) return [];
+    const received = entries
+      .filter((entry) => entry.description.startsWith(source.match_pattern))
+      .reduce((sum, entry) => sum + entry.amountCents, 0);
+    const net = received - (source.id === 1 && reimbursement.payday?.startsWith(`${year}-`) ? reimbursement.cents : 0);
+    if (net <= 0) return [];
+    const withheld = rates.federal_tax + rates.state_tax + rates.other_deductions + 0.062 + 0.0145;
+    const wages = Math.round(net / (1 - withheld));
+    const boxes = {
+      federal_tax: Math.round(wages * rates.federal_tax),
+      social_security_tax: Math.round(wages * 0.062),
+      medicare_tax: Math.round(wages * 0.0145),
+      state_tax: Math.round(wages * rates.state_tax),
+      local_tax: 0,
+      other_deductions: Math.round(wages * rates.other_deductions),
+    };
+    // Rounding goes into one box, so the take-home is exact.
+    boxes[rates.balance] += wages - Object.values(boxes).reduce((sum, cents) => sum + cents, 0) - net;
+    return [{
+      id: source.id,
+      user_id: source.user_id,
+      income_source_id: source.id,
+      year,
+      employer_name: source.employer_name,
+      wages: fromCents(wages),
+      ...Object.fromEntries(Object.entries(boxes).map(([box, cents]) => [box, fromCents(cents)])),
+    }];
+  });
+}
+
 /**
  * Every baseline transaction of the window, oldest first, grouped by month.
  * Each entry carries what the row needs plus what the validation needs:
@@ -1190,10 +1262,7 @@ export function buildHouseholdTransactionEntries(scenario) {
     return map;
   };
   const averyByMonth = paydaysByMonth(averyPaydays);
-  // The summit's reimbursement comes with Avery's first paycheck after the trip.
-  const summitTrip = scenario.trips.find((trip) => trip.id === TRIP_IDS.SF_SUMMIT);
-  const summitPayday = averyPaydays.find((date) => date > summitTrip.end_date) ?? null;
-  const summitReimbursementCents = summitPayday ? summitClaimCents(scenario) - SUMMIT_REIMBURSEMENT_SHORTFALL_CENTS : 0;
+  const { payday: summitPayday, cents: summitReimbursementCents } = summitReimbursement(scenario);
   const rileyByMonth = paydaysByMonth(rileyPaydays);
 
   const raise = (base, month) => roundCurrency(base * (1 + ANNUAL_RAISE) ** month.yearOffset);
@@ -2275,6 +2344,19 @@ export function buildSampleDataExpectations({ rowsWithEntries, scenario, meta })
           received: fromCents(deposits.reduce((sum, entry) => sum + entry.amountCents, 0)),
         };
       }),
+    // W-2s (schema v13): each one's take-home is the pay that arrived in its year.
+    w2s: buildW2Rows(scenario).map((w2) => ({
+      id: w2.id,
+      userId: w2.user_id,
+      sourceId: w2.income_source_id,
+      year: w2.year,
+      employer: w2.employer_name,
+      wages: w2.wages,
+      takeHome: fromCents(
+        ['federal_tax', 'social_security_tax', 'medicare_tax', 'state_tax', 'local_tax', 'other_deductions']
+          .reduce((cents, field) => cents - toCents(w2[field]), toCents(w2.wages))
+      ),
+    })),
   };
 }
 

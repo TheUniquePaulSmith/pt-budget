@@ -111,6 +111,10 @@ Schema v10: `income_source_splits` (Avery 150 fixed to 2, 6 % to 4, remainder to
 remainder each) and `income_source_match_rules` (one prefix rule per salary). `income_source_deposits` is
 filled by the app's matching; `expectations.json` `incomeSources[]` lists what it must find (deposit rows,
 regular paychecks, deposit accounts, bonus paychecks and total, received).
+Schema v13: `w2_statements`, one per salary for the last year paid in full (`buildW2Rows`): the year before the
+reference date, or its own once no payday of it is left. Box 1 is worked back from the paychecks the window
+holds of that year, so every W-2 lines up to the cent; generated early in December with twelve months, that
+is only the last weeks of the year before. `w2s[]` in the manifest lists them.
 
 ## expectations.json
 

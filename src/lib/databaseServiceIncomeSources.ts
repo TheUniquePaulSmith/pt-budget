@@ -14,6 +14,7 @@
 
 import type { DatabaseWorkerTransport } from './databaseService';
 import { INCOME_SOURCE_QUERIES } from './sqlQueriesIncomeSources';
+import { W2_QUERIES } from './sqlQueriesW2';
 import { addDaysISO, todayLocalISO } from './dateOnly';
 import {
   buildPaychecks,
@@ -307,6 +308,7 @@ export class IncomeSourcesService {
         await this.worker.query(INCOME_SOURCE_QUERIES.DELETE_DEPOSITS_FOR_SOURCE, [id]);
         await this.worker.query(INCOME_SOURCE_QUERIES.DELETE_SPLITS_FOR_SOURCE, [id]);
         await this.worker.query(INCOME_SOURCE_QUERIES.DELETE_RULES_FOR_SOURCE, [id]);
+        await this.worker.query(W2_QUERIES.CLEAR_SOURCE, [id]);
         await this.worker.query(INCOME_SOURCE_QUERIES.DELETE, [id]);
       });
     } catch (error) {
@@ -463,8 +465,16 @@ export class IncomeSourcesService {
    * (rules in src/lib/incomeEstimates.ts). Income totals add it to the income
    * that arrived and say how much of the total it is.
    */
-  async estimateUncovered(startDate: string, endDate: string, filters?: TransactionScopeFilters): Promise<EstimatedIncome[]> {
-    const sources = (await this.list()).filter((source) => source.is_active === 1 && Number(source.amount) > 0);
+  async estimateUncovered(
+    startDate: string,
+    endDate: string,
+    filters?: TransactionScopeFilters,
+    /** Also the sources no longer active, up to their end date (without one, how long they paid is unknown). */
+    options: { includeEnded?: boolean } = {}
+  ): Promise<EstimatedIncome[]> {
+    const sources = (await this.list())
+      .map((source) => (options.includeEnded && source.is_active !== 1 && source.end_date ? { ...source, is_active: 1 } : source))
+      .filter((source) => source.is_active === 1 && Number(source.amount) > 0);
     if (sources.length === 0) return [];
     const [coverageRows, arrivalRows, depositRows] = await Promise.all([
       this.worker.query(INCOME_SOURCE_QUERIES.ACCOUNT_DATA_THROUGH),

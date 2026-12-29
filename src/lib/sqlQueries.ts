@@ -22,6 +22,7 @@ export { EXCHANGE_RATE_QUERIES } from './sqlQueriesPreferences';
 export { IMPORT_QUERIES } from './sqlQueriesImports';
 export { TRIP_EXPENSE_QUERIES } from './sqlQueriesTripExpenses';
 export { INCOME_SOURCE_QUERIES } from './sqlQueriesIncomeSources';
+export { W2_QUERIES } from './sqlQueriesW2';
 export { AI_CHANGE_LOG_QUERIES } from './sqlQueriesAiChangeLog';
 export { TRANSACTION_DETAIL_QUERIES } from './sqlQueriesTransactionDetails';
 export { LABELS_BACKUP_QUERIES } from './sqlQueriesLabelsBackup';
@@ -1009,6 +1010,7 @@ export const SAMPLE_DATA_QUERIES = {
   INSERT_INCOME_SOURCE: `INSERT OR REPLACE INTO income_sources (id, name, kind, user_id, account_id, amount, frequency, start_date, end_date, is_active, notes, deposit_account_id, match_pattern, employer_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   INSERT_INCOME_SOURCE_SPLIT: `INSERT OR REPLACE INTO income_source_splits (id, income_source_id, account_id, allocation, value, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   INSERT_INCOME_SOURCE_MATCH_RULE: `INSERT OR REPLACE INTO income_source_match_rules (id, income_source_id, pattern, match_type, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  INSERT_W2_STATEMENT: `INSERT OR REPLACE INTO w2_statements (id, user_id, income_source_id, year, employer_name, wages, federal_tax, social_security_tax, medicare_tax, state_tax, local_tax, other_deductions, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   // Schema v4/v5 feature tables: the scans derive the rest (loan_payments,
   // recurring_series, transfer pairing) from these seeds and the transactions.
   INSERT_LOAN: `INSERT OR REPLACE INTO loans (id, name, loan_type, status, owner_user_id, project_id, account_id, lender, opened_date, original_principal, interest_rate, term_months, expected_payment, payment_due_day, first_payment_date, allows_full_payoff, prepayment_terms, promo_end_date, deferred_interest_rate, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

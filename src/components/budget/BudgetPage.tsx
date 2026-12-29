@@ -18,6 +18,7 @@ import { BudgetPeriodSelector } from './BudgetPeriodSelector';
 import { BudgetPlanEditor } from './BudgetPlanEditor';
 import { BudgetStatusPanel } from './BudgetStatusPanel';
 import { IncomeSourcesManager } from './IncomeSourcesManager';
+import { W2Section } from './W2Section';
 
 const log = logger.child({ component: 'BudgetPage' });
 
@@ -64,6 +65,7 @@ export default function BudgetPage() {
   const [funds, setFunds] = useState<BudgetFundStatus[]>([]);
   const [editorOpen, setEditorOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [incomeSyncKey, setIncomeSyncKey] = useState(0);
 
   const historyPeriods = useMemo(() => previousMonths(12), []);
   const fundsAsOfMonth = useMemo(() => periodMonthBounds(period).end, [period]);
@@ -103,6 +105,7 @@ export default function BudgetPage() {
         const refreshedStatus = await getBudgetStatus(period);
         if (cancelled) return;
         setStatus(asCarryStatus(refreshedStatus));
+        setIncomeSyncKey((key) => key + 1);
       }
       await loadIncome(nextSources);
     }).catch((error) => {
@@ -151,6 +154,7 @@ export default function BudgetPage() {
             </Stack>
           </Box>
         </Stack>
+        <W2Section sources={incomeSources} syncKey={incomeSyncKey} />
       </Stack>
 
       <BudgetPlanEditor

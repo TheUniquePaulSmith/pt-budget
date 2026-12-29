@@ -13,7 +13,7 @@ import {
 
 const CREATE_TABLES_BLOCK_PATTERN =
   /export const CREATE_TABLES\s*=\s*\{([\s\S]*?)\n\};/;
-const CREATE_TABLE_ENTRY_PATTERN = /([A-Z_]+):\s*`([\s\S]*?)`/g;
+const CREATE_TABLE_ENTRY_PATTERN = /([A-Z0-9_]+):\s*`([\s\S]*?)`/g;
 const SAMPLE_DATA_QUERIES_BLOCK_PATTERN =
   /export const SAMPLE_DATA_QUERIES\s*=\s*\{([\s\S]*?)\n\};/;
 const CREATE_TABLE_NAME_PATTERN = /CREATE TABLE IF NOT EXISTS\s+(\w+)/i;
@@ -73,6 +73,7 @@ export const MANAGED_SAMPLE_TABLES = [
   // Schema v10: an income source's direct-deposit split and statement descriptions.
   'income_source_splits',
   'income_source_match_rules',
+  'w2_statements',
   'loans',
   'loan_match_rules',
   'classification_rules',

@@ -17,8 +17,8 @@ type MigrationOp =
 const migrations = MIGRATIONS as Array<{ version: number; statements: MigrationOp[] }>;
 
 describe('database schema', () => {
-  it('is at version 12 with migrations in ascending order ending at the current version', () => {
-    expect(SCHEMA_VERSION).toBe(12);
+  it('is at version 13 with migrations in ascending order ending at the current version', () => {
+    expect(SCHEMA_VERSION).toBe(13);
     const versions = migrations.map((migration) => migration.version);
     expect(versions).toEqual([...versions].sort((a, b) => a - b));
     expect(versions.at(-1)).toBe(SCHEMA_VERSION);
@@ -357,6 +357,12 @@ describe('database schema', () => {
     const updates = v12.statements.filter((op): op is string => typeof op === 'string');
     expect(updates).toHaveLength(1);
     expect(updates[0]).toContain("SET source = 'loan' WHERE source = 'manual' AND note LIKE 'Loan: %'");
+  });
+
+  it('version 13 adds W-2s and keeps no identifying number', () => {
+    const v13 = migrations.find((migration) => migration.version === 13)!;
+    expect(v13.statements).toEqual([CREATE_TABLES.W2_STATEMENTS]);
+    expect(CREATE_TABLES.W2_STATEMENTS).not.toMatch(/ssn|\bein\b|employer_id/i);
   });
 
   it('indexes the new sparse columns', () => {

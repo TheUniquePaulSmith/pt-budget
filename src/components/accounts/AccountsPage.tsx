@@ -5,11 +5,12 @@
  * the page on top (it has too many columns for a side pane), with the selected
  * account's balance, form and Cards sub-grid below it and the People panel
  * beside them; on phones a list that opens the form full-screen. "Add Account"
- * opens the unchanged dialog.
+ * opens the unchanged dialog. The Reconciliation tab shows every account
+ * against its statements by month instead (AccountReconciliation).
  */
 
 import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Alert, Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Alert, Box, Button, Tab, Tabs, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { Add as AddIcon } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 
@@ -27,6 +28,7 @@ import { UserFormDialog } from './UserFormDialog';
 import { DeleteConfirmDialog, type DeleteTargetType } from './DeleteConfirmDialog';
 import AccountsGrid from './AccountsGrid';
 import AccountDetailForm from './AccountDetailForm';
+import AccountReconciliation from './AccountReconciliation';
 import PeoplePanel from './PeoplePanel';
 import type { AccountCardInput } from './accountFormModel';
 
@@ -67,6 +69,7 @@ export default function AccountsPage() {
   const [selectedAccountId, setSelectedAccountId] = useState<number | null>(null);
   // Schema v12: the selected account's statement balances, each checked against the one before it.
   const statementBalances = useAccountStatementBalances(selectedAccountId);
+  const [view, setView] = useState<'accounts' | 'reconciliation'>('accounts');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -281,7 +284,28 @@ export default function AccountsPage() {
         </Alert>
       )}
 
-      <MasterDetailLayout
+      <Tabs
+        value={view}
+        onChange={(_, next) => setView(next)}
+        aria-label={t('overview.views')}
+        sx={{ borderBottom: 1, borderColor: 'divider' }}
+      >
+        <Tab value="accounts" label={t('overview.viewAccounts')} data-testid="accounts-view-accounts" />
+        <Tab value="reconciliation" label={t('overview.viewReconciliation')} data-testid="accounts-view-reconciliation" />
+      </Tabs>
+
+      {view === 'reconciliation' && (
+        <AccountReconciliation
+          accounts={sortedAccounts}
+          users={users}
+          onOpenAccount={(accountId) => {
+            setSelectedAccountId(accountId);
+            setView('accounts');
+          }}
+        />
+      )}
+
+      {view === 'accounts' && <MasterDetailLayout
         data-testid="accounts-master-detail"
         orientation="stacked"
         detailOpen={selectedAccountId != null}
@@ -316,7 +340,7 @@ export default function AccountsPage() {
             onDeleteUser={(user) => requestDelete('user', user)}
           />
         }
-      />
+      />}
 
       <AccountFormDialog
         defaultCurrency={defaultCurrency}

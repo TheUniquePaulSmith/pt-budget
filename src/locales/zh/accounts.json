@@ -267,5 +267,32 @@
       "truncated": "仅显示此期间的前 {{count}} 笔交易。",
       "loadFailed": "无法加载此期间的交易。"
     }
+  },
+  "overview": {
+    "views": "账户视图",
+    "viewAccounts": "账户",
+    "viewReconciliation": "对账",
+    "description": "将每个支票账户、储蓄账户和信用卡与其对账单核对。点击某个月份可查看该月交易，或输入对账单的期末余额。",
+    "year": "年份",
+    "tableLabel": "{{year}} 年各账户每月对账情况",
+    "account": "账户",
+    "countReconciled_other": "{{count}} 个月已对平",
+    "countDifference_other": "{{count}} 个月有差额",
+    "countMissing_other": "{{count}} 个月没有对账单",
+    "covered": "已由 {{date}} 的对账单覆盖",
+    "open": "本月尚未结束",
+    "missing": "没有对账单",
+    "transactions_other": "{{count}} 笔交易",
+    "cellLabel": "{{account}}，{{month}}：{{status}}",
+    "openAccount": "打开 {{account}}",
+    "addStart": "添加起始余额",
+    "startHint": "账户在第一笔导入交易之前的余额。这样，以前的存款会算作起点，而不是收入。",
+    "monthHint": "请输入 {{month}} 对账单的期末余额。",
+    "saveNext": "保存并转到下个月",
+    "legendCovered": "已由之后的对账单覆盖",
+    "legendDifference": "对不上",
+    "legendMissing": "没有对账单：点击添加",
+    "empty": "还没有支票账户、储蓄账户或信用卡。",
+    "loadFailed": "无法加载对账概览。"
   }
 }

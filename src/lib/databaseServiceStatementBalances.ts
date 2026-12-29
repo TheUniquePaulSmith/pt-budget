@@ -12,6 +12,7 @@
 import type { DatabaseWorkerTransport } from './databaseService';
 import { isDateOnly, todayLocalISO } from './dateOnly';
 import { logger } from './logging';
+import type { AccountMonthActivity, AccountReconciliationData } from './reconciliationOverview';
 import { STATEMENT_BALANCE_QUERIES } from './sqlQueriesStatementBalances';
 import {
   reconcileStatementBalances,
@@ -101,6 +102,50 @@ export function importedStatementBalanceParams(
   return params;
 }
 
+interface DailyTotalRow {
+  account_id: number;
+  date: string;
+  total: number;
+  count: number;
+}
+
+/** Sum and number of an account's transactions dated before `date` (or on it too). */
+function totalsUpTo(days: readonly DailyTotalRow[], date: string, inclusive: boolean): { total: number; count: number } {
+  let total = 0;
+  let count = 0;
+  for (const day of days) {
+    if (inclusive ? day.date > date : day.date >= date) break;
+    total += Number(day.total);
+    count += Number(day.count);
+  }
+  return { total, count };
+}
+
+function monthActivity(days: readonly DailyTotalRow[]): AccountMonthActivity[] {
+  const months = new Map<string, AccountMonthActivity>();
+  for (const day of days) {
+    const key = day.date.slice(0, 7);
+    const month = months.get(key);
+    if (month) {
+      month.count += Number(day.count);
+      month.last_date = day.date;
+    } else {
+      months.set(key, { month: key, count: Number(day.count), first_date: day.date, last_date: day.date });
+    }
+  }
+  return [...months.values()];
+}
+
+function groupByAccount<T extends { account_id: number }>(rows: readonly T[]): Map<number, T[]> {
+  const groups = new Map<number, T[]>();
+  for (const row of rows) {
+    const list = groups.get(Number(row.account_id));
+    if (list) list.push(row);
+    else groups.set(Number(row.account_id), [row]);
+  }
+  return groups;
+}
+
 export class StatementBalancesService {
   constructor(private readonly worker: StatementBalancesTransport) {}
 
@@ -117,6 +162,46 @@ export class StatementBalancesService {
     if (!basis) return [];
     const rows = (await this.worker.query(STATEMENT_BALANCE_QUERIES.LIST_FOR_ACCOUNT, [accountId])) as StatementBalanceRow[];
     return reconcileStatementBalances(basis, rows);
+  }
+
+  /**
+   * Every checking, savings and credit account with its checked statements
+   * and its transactions per month, for the reconciliation overview
+   * (reconciliationOverview.ts). The checks are those of `listForAccount`.
+   */
+  async getReconciliationData(): Promise<AccountReconciliationData[]> {
+    const [accounts, statementRows, dayRows] = await Promise.all([
+      this.worker.query(STATEMENT_BALANCE_QUERIES.ACCOUNTS_BASIS),
+      this.worker.query(STATEMENT_BALANCE_QUERIES.LIST_ALL),
+      this.worker.query(STATEMENT_BALANCE_QUERIES.DAILY_TOTALS),
+    ]);
+    const statements = groupByAccount(statementRows as Omit<StatementBalanceRow, 'total_through' | 'count_through'>[]);
+    const daily = groupByAccount(dayRows as DailyTotalRow[]);
+    return (accounts as any[]).map((account) => {
+      const accountId = Number(account.account_id);
+      const days = daily.get(accountId) ?? [];
+      const openingDate: string | null = account.opening_balance_date || null;
+      const beforeOpening = openingDate ? totalsUpTo(days, openingDate, false) : { total: 0, count: 0 };
+      const basis: ReconciliationAccountRow = {
+        account_type: account.account_type,
+        opening_balance: account.opening_balance,
+        opening_balance_date: openingDate,
+        total_before_opening: beforeOpening.total,
+        count_before_opening: beforeOpening.count,
+      };
+      const rows = (statements.get(accountId) ?? []).map((row) => {
+        const through = totalsUpTo(days, row.as_of_date, true);
+        return { ...row, total_through: through.total, count_through: through.count };
+      });
+      return {
+        account_id: accountId,
+        opening_balance_date: openingDate,
+        hasOpening: openingDate != null || Number(account.opening_balance ?? 0) !== 0,
+        is_active: Number(account.is_active ?? 1) === 1,
+        entries: reconcileStatementBalances(basis, rows),
+        activity: monthActivity(days),
+      };
+    });
   }
 
   /** Adds a balance the user entered. One per account and day. */

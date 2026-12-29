@@ -21,6 +21,7 @@ interface Manifest {
   reason?: string;
   window: { referenceDate: string; completeMonths: string[] };
   transactions: { total: number };
+  w2s?: Array<{ employer: string }>;
   months: Array<{ month: string; rowCount: number; income: number; expenses: number; spendByCategory: Record<string, number> }>;
   accounts: Array<{ id: number; name: string; endingBalance: number; tracksBalanceBySnapshots: boolean }>;
   transfers: { pairCount: number; expectedTransferRowCount: number };
@@ -153,6 +154,11 @@ test.describe('Sample data validation', () => {
     await expect(fundsCard).toBeVisible();
     for (const fund of expected.budget.funds) {
       await expect(fundsCard).toContainText(fund.name);
+    }
+
+    // The W-2s line up with the paychecks the page has matched by now.
+    for (const w2 of expected.w2s ?? []) {
+      await expect(page.getByTestId('w2-row').filter({ hasText: w2.employer })).toHaveAttribute('data-status', 'matches');
     }
 
     // 9. Dashboard renders income and expense totals for the default range.

@@ -283,5 +283,66 @@
       "title": "¿Eliminar {{name}}?",
       "body": "Se eliminan su reparto del depósito directo, sus descripciones de extracto y las nóminas asociadas. Las transacciones se conservan."
     }
+  },
+  "w2": {
+    "title": "Comprobación del W-2",
+    "description": "Compara el salario neto que se deduce de cada W-2 con las nóminas recibidas ese año. Es una comprobación de sus cifras de ingresos, no un cálculo de impuestos.",
+    "add": "Añadir W-2",
+    "addTitle": "Añadir W-2",
+    "editTitle": "Editar W-2",
+    "editNamed": "Editar el W-2 de {{name}}",
+    "deleteTitle": "Eliminar W-2",
+    "deleteNamed": "Eliminar el W-2 de {{name}}",
+    "deleteBody": "¿Eliminar el W-2 de {{year}} de {{name}}? Sus transacciones y fuentes de ingresos no cambian.",
+    "empty": "Aún no hay W-2. Añada uno por empleador y año para cada persona.",
+    "loadFailed": "No se pudieron cargar los W-2.",
+    "formHelp": "Copie las casillas del formulario. No se necesitan su número de Seguro Social ni el identificador del empleador.",
+    "source": "Fuente de ingresos",
+    "sourceHelp": "Sus nóminas se comparan con este W-2.",
+    "noSource": "Sin vincular",
+    "noSources": "Para comparar nóminas, añada primero un salario periódico en Fuentes de ingresos.",
+    "person": "Persona",
+    "year": "Año",
+    "employer": "Empleador",
+    "wages": "Casilla 1: Salarios, propinas y otras remuneraciones",
+    "field": {
+      "federal_tax": "Casilla 2: Impuesto federal sobre la renta",
+      "social_security_tax": "Casilla 4: Impuesto del Seguro Social",
+      "medicare_tax": "Casilla 6: Impuesto de Medicare",
+      "state_tax": "Casilla 17: Impuesto estatal sobre la renta",
+      "local_tax": "Casilla 19: Impuesto local sobre la renta",
+      "other_deductions": "Otras deducciones después de impuestos"
+    },
+    "otherHelp": "Opcional. Dinero incluido en la casilla 1 que nunca llegó a su banco, como aportaciones Roth 401(k), seguros después de impuestos o acciones. Aparece en la última nómina del año.",
+    "takeHomeResult": "Salario neto previsto: {{amount}}",
+    "takeHome": "Neto previsto",
+    "received": "Nóminas recibidas",
+    "estimated": "Estimado, sin importar",
+    "difference": "Diferencia",
+    "household": "Todos los W-2 comparados",
+    "otherIncome": "Otros ingresos en {{year}}, ajenos a estas nóminas: {{amount}}",
+    "status": {
+      "matches": "Cuadra",
+      "below": "Llegó menos",
+      "above": "Llegó más",
+      "noPay": "No se encontraron nóminas",
+      "unlinked": "Sin vincular"
+    },
+    "hint": {
+      "below": "Motivos habituales: deducciones después de impuestos no indicadas aquí, extractos sin importar o nóminas no asociadas a la fuente de ingresos.",
+      "above": "Motivos habituales: pagos libres de impuestos, como reembolsos de gastos, o depósitos asociados a esta fuente que no son salario.",
+      "noPay": "Importe los extractos de este año o añada la descripción de la nómina a la fuente de ingresos.",
+      "unlinked": "Edite este W-2 y elija su fuente de ingresos para compararlo con sus nóminas."
+    },
+    "errors": {
+      "W2_USER_REQUIRED": "Elija de quién es este W-2.",
+      "W2_EMPLOYER_REQUIRED": "Introduzca el empleador.",
+      "W2_YEAR_INVALID": "Elija un año que ya haya empezado.",
+      "W2_WAGES_INVALID": "Introduzca los salarios de la casilla 1.",
+      "W2_AMOUNT_INVALID": "Los importes no pueden ser negativos.",
+      "W2_DEDUCTIONS_TOO_HIGH": "Los impuestos y deducciones superan los salarios de la casilla 1.",
+      "W2_SOURCE_TAKEN": "Esta fuente de ingresos ya tiene un W-2 de ese año. Sume las casillas de ambos formularios en una sola entrada.",
+      "saveFailed": "No se pudo guardar el W-2."
+    }
   }
 }

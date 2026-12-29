@@ -283,5 +283,66 @@
       "title": "Supprimer {{name}} ?",
       "body": "Sa répartition du versement, ses libellés de relevé et les paies associées sont supprimés. Les transactions sont conservées."
     }
+  },
+  "w2": {
+    "title": "Contrôle des W-2",
+    "description": "Compare le salaire net qui découle de chaque W-2 avec les paies reçues cette année-là. C’est un contrôle de vos revenus, pas un calcul d’impôt.",
+    "add": "Ajouter un W-2",
+    "addTitle": "Ajouter un W-2",
+    "editTitle": "Modifier le W-2",
+    "editNamed": "Modifier le W-2 de {{name}}",
+    "deleteTitle": "Supprimer le W-2",
+    "deleteNamed": "Supprimer le W-2 de {{name}}",
+    "deleteBody": "Supprimer le W-2 {{year}} de {{name}} ? Vos transactions et sources de revenus ne changent pas.",
+    "empty": "Aucun W-2 pour l’instant. Ajoutez-en un par employeur et par année pour chaque personne.",
+    "loadFailed": "Impossible de charger les W-2.",
+    "formHelp": "Recopiez les cases du formulaire. Votre numéro de sécurité sociale et l’identifiant de l’employeur ne sont pas nécessaires.",
+    "source": "Source de revenus",
+    "sourceHelp": "Ses paies sont comparées à ce W-2.",
+    "noSource": "Non lié",
+    "noSources": "Ajoutez d’abord un salaire récurrent dans Sources de revenus pour comparer les paies.",
+    "person": "Personne",
+    "year": "Année",
+    "employer": "Employeur",
+    "wages": "Case 1 : Salaires, pourboires, autres rémunérations",
+    "field": {
+      "federal_tax": "Case 2 : Impôt fédéral sur le revenu",
+      "social_security_tax": "Case 4 : Cotisation Social Security",
+      "medicare_tax": "Case 6 : Cotisation Medicare",
+      "state_tax": "Case 17 : Impôt de l’État sur le revenu",
+      "local_tax": "Case 19 : Impôt local sur le revenu",
+      "other_deductions": "Autres retenues après impôt"
+    },
+    "otherHelp": "Facultatif. Sommes comprises dans la case 1 qui n’ont jamais atteint votre banque, comme les versements Roth 401(k), une assurance après impôt ou des actions. La dernière fiche de paie de l’année les indique.",
+    "takeHomeResult": "Salaire net attendu : {{amount}}",
+    "takeHome": "Net attendu",
+    "received": "Paies reçues",
+    "estimated": "Estimé, non importé",
+    "difference": "Écart",
+    "household": "Tous les W-2 comparés",
+    "otherIncome": "Autres revenus en {{year}}, hors de ces paies : {{amount}}",
+    "status": {
+      "matches": "Concorde",
+      "below": "Moins reçu",
+      "above": "Plus reçu",
+      "noPay": "Aucune paie trouvée",
+      "unlinked": "Non lié"
+    },
+    "hint": {
+      "below": "Raisons courantes : retenues après impôt non saisies ici, relevés pas encore importés ou paies non associées à la source de revenus.",
+      "above": "Raisons courantes : versements non imposables, comme des remboursements de frais, ou dépôts associés à cette source qui ne sont pas du salaire.",
+      "noPay": "Importez les relevés de cette année ou ajoutez le libellé de la paie à la source de revenus.",
+      "unlinked": "Modifiez ce W-2 et choisissez sa source de revenus pour le comparer à vos paies."
+    },
+    "errors": {
+      "W2_USER_REQUIRED": "Choisissez à qui appartient ce W-2.",
+      "W2_EMPLOYER_REQUIRED": "Saisissez l’employeur.",
+      "W2_YEAR_INVALID": "Choisissez une année déjà commencée.",
+      "W2_WAGES_INVALID": "Saisissez les salaires de la case 1.",
+      "W2_AMOUNT_INVALID": "Les montants ne peuvent pas être négatifs.",
+      "W2_DEDUCTIONS_TOO_HIGH": "Les impôts et retenues dépassent les salaires de la case 1.",
+      "W2_SOURCE_TAKEN": "Cette source de revenus a déjà un W-2 pour cette année. Additionnez les cases des deux formulaires dans une seule saisie.",
+      "saveFailed": "Impossible d’enregistrer le W-2."
+    }
   }
 }

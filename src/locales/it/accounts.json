@@ -273,5 +273,36 @@
       "truncated": "Sono mostrate le prime {{count}} transazioni di questo periodo.",
       "loadFailed": "Impossibile caricare le transazioni di questo periodo."
     }
+  },
+  "overview": {
+    "views": "Viste dei conti",
+    "viewAccounts": "Conti",
+    "viewReconciliation": "Riconciliazione",
+    "description": "Ogni conto corrente, conto di risparmio e carta di credito a confronto con i propri estratti conto. Fai clic su un mese per vedere le transazioni o per inserire il saldo finale dell’estratto conto.",
+    "year": "Anno",
+    "tableLabel": "Riconciliazione per conto e mese, {{year}}",
+    "account": "Conto",
+    "countReconciled_one": "{{count}} mese riconciliato",
+    "countReconciled_other": "{{count}} mesi riconciliati",
+    "countDifference_one": "{{count}} mese con differenza",
+    "countDifference_other": "{{count}} mesi con differenza",
+    "countMissing_one": "{{count}} mese senza estratto conto",
+    "countMissing_other": "{{count}} mesi senza estratto conto",
+    "covered": "Coperto dall’estratto conto del {{date}}",
+    "open": "Questo mese non è ancora finito",
+    "missing": "Nessun estratto conto",
+    "transactions_one": "{{count}} transazione",
+    "transactions_other": "{{count}} transazioni",
+    "cellLabel": "{{account}}, {{month}}: {{status}}",
+    "openAccount": "Apri {{account}}",
+    "addStart": "Aggiungi saldo di partenza",
+    "startHint": "Quanto c’era sul conto prima della prima transazione importata. I risparmi precedenti contano così come punto di partenza, non come entrate.",
+    "monthHint": "Inserisci il saldo finale dell’estratto conto di {{month}}.",
+    "saveNext": "Salva e mese successivo",
+    "legendCovered": "Coperto da un estratto conto successivo",
+    "legendDifference": "Non torna",
+    "legendMissing": "Nessun estratto conto: fai clic per aggiungerlo",
+    "empty": "Nessun conto corrente, conto di risparmio o carta di credito.",
+    "loadFailed": "Impossibile caricare la panoramica della riconciliazione."
   }
 }

@@ -273,5 +273,36 @@
       "truncated": "Se muestran las primeras {{count}} transacciones de este periodo.",
       "loadFailed": "No se pudieron cargar las transacciones de este periodo."
     }
+  },
+  "overview": {
+    "views": "Vistas de cuentas",
+    "viewAccounts": "Cuentas",
+    "viewReconciliation": "Conciliación",
+    "description": "Cada cuenta corriente, cuenta de ahorro y tarjeta de crédito frente a sus extractos. Haga clic en un mes para ver sus transacciones o para introducir el saldo final de su extracto.",
+    "year": "Año",
+    "tableLabel": "Conciliación por cuenta y mes, {{year}}",
+    "account": "Cuenta",
+    "countReconciled_one": "{{count}} mes conciliado",
+    "countReconciled_other": "{{count}} meses conciliados",
+    "countDifference_one": "{{count}} mes con diferencia",
+    "countDifference_other": "{{count}} meses con diferencia",
+    "countMissing_one": "{{count}} mes sin extracto",
+    "countMissing_other": "{{count}} meses sin extracto",
+    "covered": "Cubierto por el extracto del {{date}}",
+    "open": "Este mes aún no ha terminado",
+    "missing": "Sin extracto",
+    "transactions_one": "{{count}} transacción",
+    "transactions_other": "{{count}} transacciones",
+    "cellLabel": "{{account}}, {{month}}: {{status}}",
+    "openAccount": "Abrir {{account}}",
+    "addStart": "Añadir saldo de partida",
+    "startHint": "Lo que había en la cuenta antes de su primera transacción importada. Así, los ahorros anteriores cuentan como punto de partida y no como ingresos.",
+    "monthHint": "Introduzca el saldo final del extracto de {{month}}.",
+    "saveNext": "Guardar y mes siguiente",
+    "legendCovered": "Cubierto por un extracto posterior",
+    "legendDifference": "No cuadra",
+    "legendMissing": "Sin extracto: haga clic para añadirlo",
+    "empty": "Aún no hay cuentas corrientes, cuentas de ahorro ni tarjetas de crédito.",
+    "loadFailed": "No se pudo cargar el resumen de conciliación."
   }
 }

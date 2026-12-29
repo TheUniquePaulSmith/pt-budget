@@ -40,6 +40,7 @@ const GENERATED_FIXTURES = [
   'income_sources',
   'income_source_splits',
   'income_source_match_rules',
+  'w2_statements',
   'loans',
   'loan_match_rules',
   'trip_reimbursements',

@@ -276,5 +276,66 @@
       "title": "删除{{name}}？",
       "body": "其工资入账分配、对账单描述和已匹配的工资入账将被移除。交易会保留。"
     }
+  },
+  "w2": {
+    "title": "W-2 核对",
+    "description": "将每份 W-2 推算出的税后收入与当年实际到账的工资进行比较。这是对收入数据的核对，不是税务计算。",
+    "add": "添加 W-2",
+    "addTitle": "添加 W-2",
+    "editTitle": "编辑 W-2",
+    "editNamed": "编辑 {{name}} 的 W-2",
+    "deleteTitle": "删除 W-2",
+    "deleteNamed": "删除 {{name}} 的 W-2",
+    "deleteBody": "删除 {{name}} 的 {{year}} 年 W-2？您的交易和收入来源不会改变。",
+    "empty": "还没有 W-2。请为每个人按雇主和年份各添加一份。",
+    "loadFailed": "无法加载 W-2。",
+    "formHelp": "请照表格填写各栏。不需要您的社会安全号码或雇主编号。",
+    "source": "收入来源",
+    "sourceHelp": "其工资入账会与此 W-2 比较。",
+    "noSource": "未关联",
+    "noSources": "要比较工资，请先在“收入来源”中添加固定工资。",
+    "person": "人员",
+    "year": "年份",
+    "employer": "雇主",
+    "wages": "第 1 栏：工资、小费及其他报酬",
+    "field": {
+      "federal_tax": "第 2 栏：联邦所得税",
+      "social_security_tax": "第 4 栏：社会安全税",
+      "medicare_tax": "第 6 栏：联邦医疗保险税",
+      "state_tax": "第 17 栏：州所得税",
+      "local_tax": "第 19 栏：地方所得税",
+      "other_deductions": "其他税后扣款"
+    },
+    "otherHelp": "可选。第 1 栏包含但从未到达您银行账户的款项，例如 Roth 401(k) 供款、税后保险或股票。当年最后一张工资单上会列出。",
+    "takeHomeResult": "预期税后收入：{{amount}}",
+    "takeHome": "预期税后收入",
+    "received": "已收到的工资",
+    "estimated": "估算（未导入）",
+    "difference": "差额",
+    "household": "所有已比较的 W-2",
+    "otherIncome": "{{year}} 年这些工资以外的其他收入：{{amount}}",
+    "status": {
+      "matches": "相符",
+      "below": "到账较少",
+      "above": "到账较多",
+      "noPay": "未找到工资",
+      "unlinked": "未关联"
+    },
+    "hint": {
+      "below": "常见原因：未在此填写的税后扣款、尚未导入的对账单，或未匹配到收入来源的工资。",
+      "above": "常见原因：费用报销等免税款项，或匹配到此收入来源但并非工资的入账。",
+      "noPay": "请导入该年的对账单，或在收入来源中添加工资的描述。",
+      "unlinked": "编辑此 W-2 并选择其收入来源，即可与工资比较。"
+    },
+    "errors": {
+      "W2_USER_REQUIRED": "请选择此 W-2 属于谁。",
+      "W2_EMPLOYER_REQUIRED": "请输入雇主。",
+      "W2_YEAR_INVALID": "请选择已经开始的年份。",
+      "W2_WAGES_INVALID": "请输入第 1 栏的工资。",
+      "W2_AMOUNT_INVALID": "金额不能为负数。",
+      "W2_DEDUCTIONS_TOO_HIGH": "税款和扣款超过了第 1 栏的工资。",
+      "W2_SOURCE_TAKEN": "此收入来源在该年已有 W-2。请将两份表格的各栏相加后填在同一条记录中。",
+      "saveFailed": "无法保存 W-2。"
+    }
   }
 }

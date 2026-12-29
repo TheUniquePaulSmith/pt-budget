@@ -148,6 +148,7 @@ describe('sample data tools', () => {
       'income_sources',
       'income_source_splits',
       'income_source_match_rules',
+      'w2_statements',
       'loans',
       'loan_match_rules',
       'classification_rules',

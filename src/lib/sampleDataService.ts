@@ -94,6 +94,8 @@ export class SampleDataService {
     // Schema v10: a salary's direct-deposit split and statement descriptions.
     'income_source_splits.json',
     'income_source_match_rules.json',
+    // Schema v13: W-2s, compared with the paychecks of their income source.
+    'w2_statements.json',
     'loans.json',
     'loan_match_rules.json',
     'classification_rules.json',
@@ -720,6 +722,28 @@ export class SampleDataService {
             row.pattern,
             row.match_type ?? 'prefix',
             row.enabled ?? 1,
+            row.created_at,
+            row.updated_at,
+          ],
+        };
+      case 'w2_statements':
+        return {
+          insertQuery: SAMPLE_DATA_QUERIES.INSERT_W2_STATEMENT,
+          batchSize: DEFAULT_BATCH_SIZE,
+          progressLogInterval: DEFAULT_PROGRESS_LOG_INTERVAL,
+          toParameters: (row) => [
+            row.id,
+            row.user_id ?? null,
+            row.income_source_id ?? null,
+            row.year,
+            row.employer_name,
+            row.wages,
+            row.federal_tax ?? 0,
+            row.social_security_tax ?? 0,
+            row.medicare_tax ?? 0,
+            row.state_tax ?? 0,
+            row.local_tax ?? 0,
+            row.other_deductions ?? 0,
             row.created_at,
             row.updated_at,
           ],

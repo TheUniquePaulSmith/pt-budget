@@ -283,5 +283,66 @@
       "title": "Excluir {{name}}?",
       "body": "A divisão do depósito do salário, as descrições do extrato e os salários associados são removidos. As transações permanecem."
     }
+  },
+  "w2": {
+    "title": "Conferência do W-2",
+    "description": "Compara o salário líquido que resulta de cada W-2 com os pagamentos recebidos naquele ano. É uma conferência dos seus números de receita, não um cálculo de impostos.",
+    "add": "Adicionar W-2",
+    "addTitle": "Adicionar W-2",
+    "editTitle": "Editar W-2",
+    "editNamed": "Editar o W-2 de {{name}}",
+    "deleteTitle": "Excluir W-2",
+    "deleteNamed": "Excluir o W-2 de {{name}}",
+    "deleteBody": "Excluir o W-2 de {{year}} de {{name}}? Suas transações e fontes de receita não mudam.",
+    "empty": "Ainda não há W-2. Adicione um por empregador e ano para cada pessoa.",
+    "loadFailed": "Não foi possível carregar os W-2.",
+    "formHelp": "Copie os campos do formulário. Seu número do Social Security e o identificador do empregador não são necessários.",
+    "source": "Fonte de receita",
+    "sourceHelp": "Os pagamentos dela são comparados com este W-2.",
+    "noSource": "Não vinculado",
+    "noSources": "Para comparar pagamentos, adicione antes um salário recorrente em Fontes de receita.",
+    "person": "Pessoa",
+    "year": "Ano",
+    "employer": "Empregador",
+    "wages": "Campo 1: Salários, gorjetas e outras remunerações",
+    "field": {
+      "federal_tax": "Campo 2: Imposto de renda federal",
+      "social_security_tax": "Campo 4: Imposto do Social Security",
+      "medicare_tax": "Campo 6: Imposto do Medicare",
+      "state_tax": "Campo 17: Imposto de renda estadual",
+      "local_tax": "Campo 19: Imposto de renda local",
+      "other_deductions": "Outros descontos após impostos"
+    },
+    "otherHelp": "Opcional. Dinheiro incluído no campo 1 que nunca chegou ao seu banco, como contribuições Roth 401(k), seguros após impostos ou ações. O último contracheque do ano mostra esses valores.",
+    "takeHomeResult": "Salário líquido esperado: {{amount}}",
+    "takeHome": "Líquido esperado",
+    "received": "Pagamentos recebidos",
+    "estimated": "Estimado, não importado",
+    "difference": "Diferença",
+    "household": "Todos os W-2 comparados",
+    "otherIncome": "Outras receitas em {{year}}, fora desses pagamentos: {{amount}}",
+    "status": {
+      "matches": "Confere",
+      "below": "Chegou menos",
+      "above": "Chegou mais",
+      "noPay": "Nenhum pagamento encontrado",
+      "unlinked": "Não vinculado"
+    },
+    "hint": {
+      "below": "Motivos comuns: descontos após impostos não informados aqui, extratos ainda não importados ou pagamentos não associados à fonte de receita.",
+      "above": "Motivos comuns: valores isentos, como reembolsos de despesas, ou depósitos associados a esta fonte que não são salário.",
+      "noPay": "Importe os extratos deste ano ou adicione a descrição do pagamento à fonte de receita.",
+      "unlinked": "Edite este W-2 e escolha a fonte de receita para compará-lo com seus pagamentos."
+    },
+    "errors": {
+      "W2_USER_REQUIRED": "Escolha de quem é este W-2.",
+      "W2_EMPLOYER_REQUIRED": "Informe o empregador.",
+      "W2_YEAR_INVALID": "Escolha um ano que já começou.",
+      "W2_WAGES_INVALID": "Informe os salários do campo 1.",
+      "W2_AMOUNT_INVALID": "Os valores não podem ser negativos.",
+      "W2_DEDUCTIONS_TOO_HIGH": "Impostos e descontos são maiores que os salários do campo 1.",
+      "W2_SOURCE_TAKEN": "Esta fonte de receita já tem um W-2 desse ano. Some os campos dos dois formulários em um único registro.",
+      "saveFailed": "Não foi possível salvar o W-2."
+    }
   }
 }

@@ -64,6 +64,7 @@ import { AiChangeLogService } from './databaseServiceAiChangeLog';
 import { TransactionDetailsService } from './databaseServiceTransactionDetails';
 import { LabelsBackupService } from './databaseServiceLabelsBackup';
 import { StatementBalancesService } from './databaseServiceStatementBalances';
+import { W2Service } from './databaseServiceW2';
 import { AiToolsService } from './databaseServiceAiTools';
 import { BudgetFundsService } from './databaseServiceBudgetFunds';
 import { ClassificationService } from './databaseServiceClassification';
@@ -235,6 +236,7 @@ export class DatabaseService {
   readonly tripExpenses: TripExpensesService;
   /** Income sources (schema v10): direct-deposit split, statement descriptions, deposits received. */
   readonly incomeSources: IncomeSourcesService;
+  readonly w2s: W2Service;
   /** The AI assistant's change log (schema v11): records what a tool call wrote and undoes it. */
   readonly aiChangeLog: AiChangeLogService;
   /** Document details (schema v11): items read from receipts and reports, linked to the transactions they cover. */
@@ -256,6 +258,7 @@ export class DatabaseService {
     this.preferences = new PreferencesService(workerService, this.appMetadata);
     this.tripExpenses = new TripExpensesService(workerService);
     this.incomeSources = new IncomeSourcesService(workerService);
+    this.w2s = new W2Service(workerService, this.incomeSources);
     this.transactionDetails = new TransactionDetailsService(workerService);
     this.labelsBackup = new LabelsBackupService(workerService, this.tripExpenses);
     this.statementBalances = new StatementBalancesService(workerService);
@@ -2762,6 +2765,7 @@ export class DatabaseService {
       if (Number(rows[0]?.is_primary || 0) === 1) {
         throw new Error('The primary user cannot be deleted');
       }
+      await this.w2s.cleanupForDeletedUser(id);
       await this.workerService.query(USER_QUERIES.DELETE, [id]);
     } catch (error) {
       log.error('Failed to delete user', { operation: 'deleteUser', error });

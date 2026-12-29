@@ -273,5 +273,36 @@
       "truncated": "Showing the first {{count}} transactions of this period.",
       "loadFailed": "Could not load the transactions of this period."
     }
+  },
+  "overview": {
+    "views": "Accounts views",
+    "viewAccounts": "Accounts",
+    "viewReconciliation": "Reconciliation",
+    "description": "Each checking account, savings account and credit card against its statements. Click a month to see its transactions or to enter the balance its statement ends on.",
+    "year": "Year",
+    "tableLabel": "Reconciliation by account and month, {{year}}",
+    "account": "Account",
+    "countReconciled_one": "{{count}} month reconciled",
+    "countReconciled_other": "{{count}} months reconciled",
+    "countDifference_one": "{{count}} month off",
+    "countDifference_other": "{{count}} months off",
+    "countMissing_one": "{{count}} month without a statement",
+    "countMissing_other": "{{count}} months without a statement",
+    "covered": "Covered by the statement of {{date}}",
+    "open": "This month is not over yet",
+    "missing": "No statement",
+    "transactions_one": "{{count}} transaction",
+    "transactions_other": "{{count}} transactions",
+    "cellLabel": "{{account}}, {{month}}: {{status}}",
+    "openAccount": "Open {{account}}",
+    "addStart": "Add starting balance",
+    "startHint": "What the account held before its first imported transaction. Earlier savings then count as a starting point, not as income.",
+    "monthHint": "Enter the balance the {{month}} statement ends on.",
+    "saveNext": "Save and next month",
+    "legendCovered": "Covered by a later statement",
+    "legendDifference": "Does not add up",
+    "legendMissing": "No statement: click to add",
+    "empty": "No checking accounts, savings accounts or credit cards yet.",
+    "loadFailed": "Could not load the reconciliation overview."
   }
 }

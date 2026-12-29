@@ -37,7 +37,7 @@ node scripts/generate-sample-data.mjs --months=12 --seed=review && npm run sampl
   the e2e bootstrap cap (500) keep the most recent months. `prepare-worktree` reads the window from the
   envelope's `meta` and regenerates when the newest row is outside the current month.
 - Generated and gitignored (date-dependent): `transactions`, `accounts`, `projects`, `trips`,
-  `budget_plans`, `budget_plan_categories`, `income_sources`, `loans`, `loan_match_rules`,
+  `budget_plans`, `budget_plan_categories`, `income_sources`, `w2_statements`, `loans`, `loan_match_rules`,
   `classification_rules`, `account_balance_snapshots`, `expectations`. Committed and static: `users`,
   `account_cards`, `categories`, `companies`. A generator run rewrites the committed four too; restore
   them (`git checkout -- public/sample-data/`) unless the change is deliberate.

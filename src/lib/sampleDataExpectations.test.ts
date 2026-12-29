@@ -83,6 +83,7 @@ interface Expectations {
     bonusTotal: number;
     received: number;
   }>;
+  w2s?: Array<{ id: number; userId: number; sourceId: number; year: number; employer: string; wages: number; takeHome: number }>;
 }
 
 const repoRoot = path.resolve(__dirname, '..', '..');
@@ -461,6 +462,23 @@ describe.skipIf(skipReason !== null)(`sample-data expectations${skipReason ? ` (
     for (const paycheck of reimbursed) expect(paycheck.status, `${paycheck.pay_date} with the reimbursement`).toBe('as_expected');
     for (const paycheck of splitPaychecks.filter((candidate) => candidate.kind === 'regular' && candidate.status !== 'missing')) {
       expect(paycheck.deposits.length, `${paycheck.pay_date} deposits`).toBe(3);
+    }
+  });
+
+  it('every W-2 lines up to the cent with the paychecks of its year', async () => {
+    const expected = manifest.w2s ?? [];
+    const year = expected[0]?.year ?? 0;
+    // One per salary, for the last year paid in full, once the window holds two weeks of it.
+    if (manifest.window.startDate <= `${year}-12-14`) expect(expected.length).toBe(3);
+    if (expected.length === 0) return;
+    await service.incomeSources.applyMatching();
+    const overview = await service.w2s.getOverview(year, manifest.window.referenceDate);
+    expect(overview.rows.length).toBe(expected.length);
+    for (const w2 of expected) {
+      const row = overview.rows.find((candidate) => candidate.w2.id === w2.id)!;
+      expect(row.takeHome, w2.employer).toBeCloseTo(w2.takeHome, 2);
+      expect(row, w2.employer).toMatchObject({ received: row.takeHome, estimated: 0, difference: 0, status: 'matches' });
+      expect(row.w2, w2.employer).toMatchObject({ user_id: w2.userId, income_source_id: w2.sourceId, wages: w2.wages });
     }
   });
 });

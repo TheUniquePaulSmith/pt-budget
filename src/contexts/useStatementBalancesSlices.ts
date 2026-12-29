@@ -7,10 +7,11 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { logger } from '../lib/logging';
+import type { AccountReconciliationData } from '../lib/reconciliationOverview';
 import type { StatementBalanceEntry } from '../types/database';
 import { useDatabaseCollections, useDatabaseStatementBalances } from './DatabaseContext';
 
-const log = logger.child({ component: 'useAccountStatementBalances' });
+const log = logger.child({ component: 'useStatementBalances' });
 
 /**
  * One account's statement balances, newest first, each with its check, plus
@@ -50,4 +51,37 @@ export function useAccountStatementBalances(accountId: number | null) {
     removeStatementBalance: statements.removeStatementBalance,
     getStatementPeriodTransactions: statements.getStatementPeriodTransactions,
   };
+}
+
+/**
+ * Every transacted account's statements and monthly activity, for the
+ * reconciliation overview; read again on the same changes. `data` is null
+ * until the first read answers, and the last good one stays while a later
+ * read runs.
+ */
+export function useReconciliationData() {
+  const { accounts, transactionVersion } = useDatabaseCollections();
+  const { getReconciliationData, statementBalanceVersion, addStatementBalance, getStatementPeriodTransactions } =
+    useDatabaseStatementBalances();
+  const [data, setData] = useState<AccountReconciliationData[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getReconciliationData()
+      .then((loaded) => {
+        if (cancelled) return;
+        setData(loaded);
+        setFailed(false);
+      })
+      .catch((error) => {
+        log.warn('Could not read the reconciliation overview', { operation: 'getReconciliationData', error });
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getReconciliationData, accounts, transactionVersion, statementBalanceVersion]);
+
+  return { data, failed, addStatementBalance, getStatementPeriodTransactions };
 }

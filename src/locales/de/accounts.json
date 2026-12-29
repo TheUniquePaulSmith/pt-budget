@@ -273,5 +273,36 @@
       "truncated": "Es werden die ersten {{count}} Transaktionen dieses Zeitraums angezeigt.",
       "loadFailed": "Die Transaktionen dieses Zeitraums konnten nicht geladen werden."
     }
+  },
+  "overview": {
+    "views": "Kontenansichten",
+    "viewAccounts": "Konten",
+    "viewReconciliation": "Abstimmung",
+    "description": "Girokonten, Sparkonten und Kreditkarten im Vergleich mit ihren Kontoauszügen. Klicken Sie auf einen Monat, um seine Transaktionen zu sehen oder den Endsaldo seines Kontoauszugs einzutragen.",
+    "year": "Jahr",
+    "tableLabel": "Abstimmung nach Konto und Monat, {{year}}",
+    "account": "Konto",
+    "countReconciled_one": "{{count}} Monat abgestimmt",
+    "countReconciled_other": "{{count}} Monate abgestimmt",
+    "countDifference_one": "{{count}} Monat mit Abweichung",
+    "countDifference_other": "{{count}} Monate mit Abweichung",
+    "countMissing_one": "{{count}} Monat ohne Kontoauszug",
+    "countMissing_other": "{{count}} Monate ohne Kontoauszug",
+    "covered": "Durch den Kontoauszug vom {{date}} abgedeckt",
+    "open": "Dieser Monat ist noch nicht vorbei",
+    "missing": "Kein Kontoauszug",
+    "transactions_one": "{{count}} Transaktion",
+    "transactions_other": "{{count}} Transaktionen",
+    "cellLabel": "{{account}}, {{month}}: {{status}}",
+    "openAccount": "{{account}} öffnen",
+    "addStart": "Startsaldo hinzufügen",
+    "startHint": "Was vor der ersten importierten Transaktion auf dem Konto war. Frühere Ersparnisse zählen dann als Ausgangspunkt und nicht als Einnahmen.",
+    "monthHint": "Geben Sie den Endsaldo des Kontoauszugs für {{month}} ein.",
+    "saveNext": "Speichern und nächster Monat",
+    "legendCovered": "Durch einen späteren Kontoauszug abgedeckt",
+    "legendDifference": "Geht nicht auf",
+    "legendMissing": "Kein Kontoauszug: zum Hinzufügen klicken",
+    "empty": "Noch keine Girokonten, Sparkonten oder Kreditkarten.",
+    "loadFailed": "Die Abstimmungsübersicht konnte nicht geladen werden."
   }
 }

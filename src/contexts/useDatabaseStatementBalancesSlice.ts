@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import type { DatabaseService } from '../lib/databaseService';
+import type { AccountReconciliationData } from '../lib/reconciliationOverview';
 import type { StatementBalanceEntry, StatementBalanceInput, StatementPeriodTransaction } from '../types/database';
 
 /**
@@ -16,6 +17,8 @@ import type { StatementBalanceEntry, StatementBalanceInput, StatementPeriodTrans
 export interface DatabaseStatementBalancesSlice {
   /** One account's balances, newest first, each checked against the one before it. */
   listStatementBalances: (accountId: number) => Promise<StatementBalanceEntry[]>;
+  /** Every transacted account with its checked statements and monthly activity (the reconciliation overview). */
+  getReconciliationData: () => Promise<AccountReconciliationData[]>;
   addStatementBalance: (input: StatementBalanceInput) => Promise<number>;
   updateStatementBalance: (
     id: number,
@@ -52,6 +55,8 @@ export function useDatabaseStatementBalancesSlice({
     [requireService]
   );
 
+  const getReconciliationData = useCallback(async () => requireService().getReconciliationData(), [requireService]);
+
   const addStatementBalance = useCallback(
     async (input: StatementBalanceInput) => {
       const id = await requireService().add(input);
@@ -86,6 +91,7 @@ export function useDatabaseStatementBalancesSlice({
   return useMemo(
     () => ({
       listStatementBalances,
+      getReconciliationData,
       addStatementBalance,
       updateStatementBalance,
       removeStatementBalance,
@@ -95,6 +101,7 @@ export function useDatabaseStatementBalancesSlice({
     }),
     [
       listStatementBalances,
+      getReconciliationData,
       addStatementBalance,
       updateStatementBalance,
       removeStatementBalance,

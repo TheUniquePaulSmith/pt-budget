@@ -283,5 +283,66 @@
       "title": "{{name}} löschen?",
       "body": "Die Aufteilung der Gehaltsüberweisung, die Kontoauszugsbeschreibungen und die zugeordneten Gehaltszahlungen werden entfernt. Die Transaktionen bleiben erhalten."
     }
+  },
+  "w2": {
+    "title": "W-2-Abgleich",
+    "description": "Vergleicht das Nettogehalt, das sich aus jedem W-2 ergibt, mit den Gehaltszahlungen, die in dem Jahr eingegangen sind. Das ist eine Prüfung Ihrer Einnahmen, keine Steuerberechnung.",
+    "add": "W-2 hinzufügen",
+    "addTitle": "W-2 hinzufügen",
+    "editTitle": "W-2 bearbeiten",
+    "editNamed": "W-2 von {{name}} bearbeiten",
+    "deleteTitle": "W-2 löschen",
+    "deleteNamed": "W-2 von {{name}} löschen",
+    "deleteBody": "Das W-2 {{year}} von {{name}} löschen? Ihre Transaktionen und Einnahmequellen bleiben unverändert.",
+    "empty": "Noch keine W-2. Fügen Sie für jede Person eines pro Arbeitgeber und Jahr hinzu.",
+    "loadFailed": "Die W-2 konnten nicht geladen werden.",
+    "formHelp": "Übertragen Sie die Felder aus dem Formular. Ihre Sozialversicherungsnummer und die Arbeitgeber-ID werden nicht benötigt.",
+    "source": "Einnahmequelle",
+    "sourceHelp": "Ihre Gehaltszahlungen werden mit diesem W-2 verglichen.",
+    "noSource": "Nicht verknüpft",
+    "noSources": "Fügen Sie zuerst unter Einnahmequellen ein regelmäßiges Gehalt hinzu, um Gehaltszahlungen zu vergleichen.",
+    "person": "Person",
+    "year": "Jahr",
+    "employer": "Arbeitgeber",
+    "wages": "Feld 1: Löhne, Trinkgelder, sonstige Vergütung",
+    "field": {
+      "federal_tax": "Feld 2: Einkommensteuer des Bundes",
+      "social_security_tax": "Feld 4: Social-Security-Steuer",
+      "medicare_tax": "Feld 6: Medicare-Steuer",
+      "state_tax": "Feld 17: Einkommensteuer des Bundesstaats",
+      "local_tax": "Feld 19: Lokale Einkommensteuer",
+      "other_deductions": "Weitere Abzüge nach Steuern"
+    },
+    "otherHelp": "Optional. Geld aus Feld 1, das nie auf Ihrem Konto ankam, etwa Roth-401(k)-Beiträge, Versicherungen nach Steuern oder Aktien. Die letzte Gehaltsabrechnung des Jahres führt es auf.",
+    "takeHomeResult": "Erwartetes Nettogehalt: {{amount}}",
+    "takeHome": "Erwartetes Netto",
+    "received": "Eingegangene Gehälter",
+    "estimated": "Geschätzt, nicht importiert",
+    "difference": "Differenz",
+    "household": "Alle verglichenen W-2",
+    "otherIncome": "Weitere Einnahmen {{year}}, nicht aus diesen Gehältern: {{amount}}",
+    "status": {
+      "matches": "Stimmt überein",
+      "below": "Weniger eingegangen",
+      "above": "Mehr eingegangen",
+      "noPay": "Keine Gehaltszahlungen gefunden",
+      "unlinked": "Nicht verknüpft"
+    },
+    "hint": {
+      "below": "Häufige Gründe: hier nicht eingetragene Abzüge nach Steuern, noch nicht importierte Kontoauszüge oder Gehaltszahlungen, die der Einnahmequelle nicht zugeordnet sind.",
+      "above": "Häufige Gründe: steuerfreie Zahlungen wie Spesenerstattungen oder dieser Einnahmequelle zugeordnete Eingänge, die kein Gehalt sind.",
+      "noPay": "Importieren Sie die Kontoauszüge dieses Jahres oder fügen Sie der Einnahmequelle die Beschreibung der Gehaltszahlung hinzu.",
+      "unlinked": "Bearbeiten Sie dieses W-2 und wählen Sie seine Einnahmequelle, um es mit Ihren Gehaltszahlungen zu vergleichen."
+    },
+    "errors": {
+      "W2_USER_REQUIRED": "Wählen Sie, wem dieses W-2 gehört.",
+      "W2_EMPLOYER_REQUIRED": "Geben Sie den Arbeitgeber ein.",
+      "W2_YEAR_INVALID": "Wählen Sie ein Jahr, das schon begonnen hat.",
+      "W2_WAGES_INVALID": "Geben Sie die Löhne aus Feld 1 ein.",
+      "W2_AMOUNT_INVALID": "Beträge dürfen nicht negativ sein.",
+      "W2_DEDUCTIONS_TOO_HIGH": "Steuern und Abzüge sind höher als die Löhne in Feld 1.",
+      "W2_SOURCE_TAKEN": "Diese Einnahmequelle hat für das Jahr schon ein W-2. Addieren Sie die Felder beider Formulare in einem Eintrag.",
+      "saveFailed": "Das W-2 konnte nicht gespeichert werden."
+    }
   }
 }

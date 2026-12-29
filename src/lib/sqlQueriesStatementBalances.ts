@@ -33,6 +33,29 @@ export const STATEMENT_BALANCE_QUERIES = {
                AND t.date < a.opening_balance_date) AS count_before_opening
       FROM accounts a
      WHERE a.id = ?`,
+  // The same for every transacted account at once (the reconciliation
+  // overview): the statements, the opening balances, and one row per account
+  // and day from which the sums up to any day are counted in one pass.
+  LIST_ALL: `
+    SELECT s.id, s.account_id, s.as_of_date, s.balance, s.note, s.created_at, s.source, s.import_batch_id,
+           b.file_name AS import_file_name
+      FROM account_balance_snapshots s
+      JOIN accounts a ON a.id = s.account_id
+      LEFT JOIN import_batches b ON b.id = s.import_batch_id
+     WHERE a.type IN ('checking', 'savings', 'credit')
+     ORDER BY s.account_id, s.as_of_date DESC, s.id DESC`,
+  ACCOUNTS_BASIS: `
+    SELECT a.id AS account_id, a.type AS account_type, a.opening_balance, a.opening_balance_date, a.is_active
+      FROM accounts a
+     WHERE a.type IN ('checking', 'savings', 'credit')
+     ORDER BY a.id`,
+  DAILY_TOTALS: `
+    SELECT t.account_id, t.date, SUM(t.amount) AS total, COUNT(*) AS count
+      FROM transactions t
+      JOIN accounts a ON a.id = t.account_id
+     WHERE a.type IN ('checking', 'savings', 'credit')
+     GROUP BY t.account_id, t.date
+     ORDER BY t.account_id, t.date`,
   GET_BY_ID: `SELECT * FROM account_balance_snapshots WHERE id = ?`,
   // A balance the user enters. One per account and day: a second one for the
   // same day is refused by the UNIQUE constraint and reported as such.

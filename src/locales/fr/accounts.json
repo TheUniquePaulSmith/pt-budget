@@ -273,5 +273,36 @@
       "truncated": "Affichage des {{count}} premières transactions de cette période.",
       "loadFailed": "Impossible de charger les transactions de cette période."
     }
+  },
+  "overview": {
+    "views": "Vues des comptes",
+    "viewAccounts": "Comptes",
+    "viewReconciliation": "Rapprochement",
+    "description": "Chaque compte courant, compte d’épargne et carte de crédit face à ses relevés. Cliquez sur un mois pour voir ses transactions ou pour saisir le solde final de son relevé.",
+    "year": "Année",
+    "tableLabel": "Rapprochement par compte et par mois, {{year}}",
+    "account": "Compte",
+    "countReconciled_one": "{{count}} mois rapproché",
+    "countReconciled_other": "{{count}} mois rapprochés",
+    "countDifference_one": "{{count}} mois avec un écart",
+    "countDifference_other": "{{count}} mois avec un écart",
+    "countMissing_one": "{{count}} mois sans relevé",
+    "countMissing_other": "{{count}} mois sans relevé",
+    "covered": "Couvert par le relevé du {{date}}",
+    "open": "Ce mois n’est pas encore terminé",
+    "missing": "Aucun relevé",
+    "transactions_one": "{{count}} transaction",
+    "transactions_other": "{{count}} transactions",
+    "cellLabel": "{{account}}, {{month}} : {{status}}",
+    "openAccount": "Ouvrir {{account}}",
+    "addStart": "Ajouter un solde de départ",
+    "startHint": "Ce que contenait le compte avant sa première transaction importée. L’épargne antérieure compte alors comme point de départ, et non comme un revenu.",
+    "monthHint": "Saisissez le solde final du relevé de {{month}}.",
+    "saveNext": "Enregistrer et mois suivant",
+    "legendCovered": "Couvert par un relevé ultérieur",
+    "legendDifference": "Ne correspond pas",
+    "legendMissing": "Aucun relevé : cliquez pour l’ajouter",
+    "empty": "Aucun compte courant, compte d’épargne ou carte de crédit pour l’instant.",
+    "loadFailed": "Impossible de charger la vue de rapprochement."
   }
 }

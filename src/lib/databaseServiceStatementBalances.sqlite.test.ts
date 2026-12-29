@@ -45,6 +45,31 @@ function setup() {
 }
 
 describe.skipIf(!sqlite)('statement balances on SQLite', () => {
+  it('gives the overview the same checks as each account on its own, with the months of its transactions', async () => {
+    const { db, statements } = setup();
+    db.exec(`
+      UPDATE accounts SET opening_balance = 100, opening_balance_date = '2026-09-01' WHERE id = ${CHECKING};
+      UPDATE accounts SET is_active = 0 WHERE id = ${CARD};
+    `);
+    for (const [account_id, as_of_date, balance] of [
+      [CHECKING, '2026-09-30', 2600], [CHECKING, '2026-10-31', 3790.55], [CHECKING, '2026-11-30', 1], [CARD, '2026-10-31', -50], [RETIREMENT, '2026-10-31', 9000],
+    ] as const) await statements.add({ account_id, as_of_date, balance }, TODAY);
+
+    const data = await statements.getReconciliationData();
+    // Valued accounts have nothing to reconcile.
+    expect(data.map((account) => account.account_id)).toEqual([CHECKING, CARD]);
+    for (const account of data) expect(account.entries).toEqual(await statements.listForAccount(account.account_id));
+    expect(data[0].entries.map((entry) => entry.check.status)).toEqual(['difference', 'reconciled', 'reconciled']);
+    expect(data[0]).toMatchObject({ hasOpening: true, opening_balance_date: '2026-09-01', is_active: true });
+    expect(data[1]).toMatchObject({ hasOpening: false, is_active: false });
+    expect(data[0].activity).toEqual([
+      { month: '2026-08', count: 1, first_date: '2026-08-15', last_date: '2026-08-15' },
+      { month: '2026-09', count: 1, first_date: '2026-09-30', last_date: '2026-09-30' },
+      { month: '2026-10', count: 4, first_date: '2026-10-01', last_date: '2026-10-31' },
+      { month: '2026-11', count: 1, first_date: '2026-11-03', last_date: '2026-11-03' },
+    ]);
+  });
+
   it('checks each statement against the one before it and the transactions between them', async () => {
     const { service, statements } = setup();
     await statements.add({ account_id: CHECKING, as_of_date: '2026-09-30', balance: 4210.55 }, TODAY);

@@ -276,6 +276,32 @@ export const CREATE_TABLES = {
     )
   `,
 
+  // Version 13: what an employer reported for a person and year (Form W-2),
+  // to check the income that arrived. Amounts are positive, in the default
+  // currency; other_deductions is what else left the pay after tax. No Social
+  // Security number or employer ID is kept. Both references are cleared by
+  // the app on delete (reopened databases run with foreign keys off).
+  W2_STATEMENTS: `
+    CREATE TABLE IF NOT EXISTS w2_statements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      income_source_id INTEGER,
+      year INTEGER NOT NULL,
+      employer_name TEXT NOT NULL,
+      wages REAL NOT NULL,
+      federal_tax REAL NOT NULL DEFAULT 0,
+      social_security_tax REAL NOT NULL DEFAULT 0,
+      medicare_tax REAL NOT NULL DEFAULT 0,
+      state_tax REAL NOT NULL DEFAULT 0,
+      local_tax REAL NOT NULL DEFAULT 0,
+      other_deductions REAL NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL,
+      FOREIGN KEY (income_source_id) REFERENCES income_sources (id) ON DELETE SET NULL
+    )
+  `,
+
   PROJECTS: `
     CREATE TABLE IF NOT EXISTS projects (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -937,6 +963,7 @@ export const CREATE_INDEXES = [
   // Version 10: income source splits, rules and deposits are read per source.
   `CREATE INDEX IF NOT EXISTS idx_income_source_splits_source ON income_source_splits(income_source_id, sort_order)`,
   `CREATE INDEX IF NOT EXISTS idx_income_source_match_rules_source ON income_source_match_rules(income_source_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_w2_statements_year ON w2_statements(year)`,
   `CREATE INDEX IF NOT EXISTS idx_income_source_deposits_source ON income_source_deposits(income_source_id, pay_date)`,
   // Version 11: a change set's entries are read newest first for undo; the
   // details of a transaction are read through its links.
@@ -964,7 +991,7 @@ export const CREATE_INDEXES = [
 //   - { op: 'rehashTransactions' }                     recomputes legacy hashes
 //   - an UPDATE ... WHERE string is allowed too when it is a no-op on rerun
 //   - an INSERT INTO ... SELECT ... WHERE NOT EXISTS string likewise
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 export const MIGRATIONS = [
   {
     version: 1,
@@ -1217,6 +1244,11 @@ export const MIGRATIONS = [
       // computed, not statements to reconcile (a no-op on rerun).
       `UPDATE account_balance_snapshots SET source = 'loan' WHERE source = 'manual' AND note LIKE 'Loan: %'`,
     ],
+  },
+  {
+    version: 13,
+    // W-2s per person and year. One new table, nothing existing changes.
+    statements: [CREATE_TABLES.W2_STATEMENTS],
   },
 ];
 

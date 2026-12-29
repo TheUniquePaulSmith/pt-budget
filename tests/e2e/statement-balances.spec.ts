@@ -203,3 +203,49 @@ test('an import captures the closing balance of its statement, and undoing the i
     expect(await runQueryAndReadFirstCell(page, captured)).toBe('none');
   });
 });
+
+test('the reconciliation overview shows every account by month and takes a missing balance', async ({ page }) => {
+  await bootstrapDatabase(page);
+  const accountId = await runQueryAndReadFirstCell(page, `SELECT id FROM accounts WHERE name = '${ENTERED_ACCOUNT}'`);
+  const earlier = monthEnd(2);
+  const later = monthEnd(1);
+  const periodSum = Number(
+    await runQueryAndReadFirstCell(
+      page,
+      `SELECT printf('%.2f', COALESCE(SUM(amount), 0)) FROM transactions WHERE account_id = ${accountId} AND date > '${earlier}' AND date <= '${later}'`
+    )
+  );
+  await navigateToPage(page, 'accounts');
+  await page.getByTestId('accounts-view-reconciliation').click();
+  const overview = page.getByTestId('account-reconciliation');
+  const dialog = page.getByTestId('statement-entry-dialog');
+  const enter = async (date: string, balance: number) => {
+    const year = date.slice(0, 4);
+    const picker = overview.getByRole('combobox', { name: 'Year' });
+    if ((await picker.textContent()) !== year) {
+      await picker.click();
+      await page.getByRole('option', { name: year }).click();
+    }
+    await overview.getByTestId(`reconciliation-cell-${accountId}-${date.slice(0, 7)}`).click();
+    await expect(dialog.getByTestId('statement-entry-date')).toHaveValue(date);
+    // Ready to type: the date is already proposed.
+    await expect(dialog.getByTestId('statement-entry-balance')).toBeFocused();
+    await dialog.getByTestId('statement-entry-balance').fill(balance.toFixed(2));
+    await dialog.getByTestId('statement-entry-save').click();
+    await expect(dialog).toHaveCount(0);
+    return overview.getByTestId(`reconciliation-cell-${accountId}-${date.slice(0, 7)}`);
+  };
+
+  await enter(earlier, 1000);
+  const checked = await enter(later, 1000 + periodSum + 12.5);
+  await expect(checked).toHaveAttribute('data-status', 'difference');
+  await expect(checked).toContainText('$12.50');
+  await checked.click();
+  await expect(page.getByTestId('statement-period-result')).toContainText('The statement shows $12.50 more');
+  await page.getByTestId('statement-period-dialog').getByRole('button', { name: 'Close' }).click();
+
+  // The arrow leads to the account, where the same statement is listed.
+  await overview.getByRole('button', { name: `Open ${ENTERED_ACCOUNT}` }).click();
+  await expect(page.getByTestId('account-detail-title')).toHaveText(ENTERED_ACCOUNT);
+  await expect(page.getByTestId('account-statement-balances')).toContainText('Off by $12.50');
+});

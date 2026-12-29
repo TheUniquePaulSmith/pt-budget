@@ -267,5 +267,32 @@
       "truncated": "この期間の最初の {{count}} 件の取引を表示しています。",
       "loadFailed": "この期間の取引を読み込めませんでした。"
     }
+  },
+  "overview": {
+    "views": "口座の表示切り替え",
+    "viewAccounts": "口座",
+    "viewReconciliation": "照合",
+    "description": "普通預金、貯蓄預金、クレジットカードをそれぞれの明細書と照合します。月をクリックすると、その月の取引を確認したり、明細書の期末残高を入力したりできます。",
+    "year": "年",
+    "tableLabel": "口座別・月別の照合状況（{{year}}年）",
+    "account": "口座",
+    "countReconciled_other": "照合済み {{count}} か月",
+    "countDifference_other": "差額あり {{count}} か月",
+    "countMissing_other": "明細書なし {{count}} か月",
+    "covered": "{{date}} の明細書で確認済み",
+    "open": "この月はまだ終わっていません",
+    "missing": "明細書なし",
+    "transactions_other": "{{count}} 件の取引",
+    "cellLabel": "{{account}}、{{month}}：{{status}}",
+    "openAccount": "{{account}} を開く",
+    "addStart": "開始残高を追加",
+    "startHint": "最初にインポートした取引より前の口座残高です。以前からの貯蓄は収入ではなく起点として扱われます。",
+    "monthHint": "{{month}} の明細書の期末残高を入力してください。",
+    "saveNext": "保存して次の月へ",
+    "legendCovered": "後の明細書で確認済み",
+    "legendDifference": "一致しません",
+    "legendMissing": "明細書なし：クリックして追加",
+    "empty": "普通預金、貯蓄預金、クレジットカードがまだありません。",
+    "loadFailed": "照合の一覧を読み込めませんでした。"
   }
 }

@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef } from 'react';
 
 import type { DatabaseService } from '../lib/databaseService';
 import { logger } from '../lib/logging';
+import type { W2Overview } from '../lib/w2Income';
 import type { IncomeSourceSaveInput } from '../lib/databaseServiceIncomeSources';
 import type {
   BudgetCarryMode,
@@ -13,6 +14,8 @@ import type {
   IncomeDepositKind,
   IncomeSource,
   IncomeSourceMatchRuleInput,
+  W2Input,
+  W2Statement,
 } from '../types/database';
 import type {
   DetectedPayroll,
@@ -69,6 +72,12 @@ export interface DatabaseBudgetSlice {
   setIncomePaycheckKind: (sourceId: number, payDate: string, fromKind: IncomeDepositKind, toKind: IncomeDepositKind) => Promise<void>;
   excludeIncomeDeposit: (transactionId: number) => Promise<void>;
   updateIncomeSourceAmount: (id: number, amount: number) => Promise<void>;
+  getW2s: () => Promise<W2Statement[]>;
+  /** The W-2s of a year against the paychecks that arrived. */
+  getW2Overview: (year: number) => Promise<W2Overview>;
+  /** Adds a W-2, or changes the one with `id`. */
+  saveW2: (input: W2Input, id?: number | null) => Promise<number>;
+  deleteW2: (id: number) => Promise<void>;
 }
 
 type BudgetService = Pick<
@@ -83,6 +92,7 @@ type BudgetService = Pick<
   | 'updateIncomeSource'
   | 'deleteIncomeSource'
   | 'incomeSources'
+  | 'w2s'
 >;
 
 interface UseDatabaseBudgetSliceOptions {
@@ -236,6 +246,27 @@ export function useDatabaseBudgetSlice({
     [refreshBudgets, requireService]
   );
 
+  const getW2s = useCallback(async () => requireService().w2s.list(), [requireService]);
+
+  const getW2Overview = useCallback(async (year: number) => requireService().w2s.getOverview(year), [requireService]);
+
+  const saveW2 = useCallback(
+    async (input: W2Input, id: number | null = null): Promise<number> => {
+      const saved = await requireService().w2s.save(input, id);
+      await refreshBudgets();
+      return saved;
+    },
+    [refreshBudgets, requireService]
+  );
+
+  const deleteW2 = useCallback(
+    async (id: number): Promise<void> => {
+      await requireService().w2s.delete(id);
+      await refreshBudgets();
+    },
+    [refreshBudgets, requireService]
+  );
+
   return useMemo(
     () => ({
       getBudgetPlans,
@@ -255,6 +286,10 @@ export function useDatabaseBudgetSlice({
       setIncomePaycheckKind,
       excludeIncomeDeposit,
       updateIncomeSourceAmount,
+      getW2s,
+      getW2Overview,
+      saveW2,
+      deleteW2,
     }),
     [
       addIncomeSource,
@@ -274,6 +309,10 @@ export function useDatabaseBudgetSlice({
       syncIncomeDeposits,
       updateIncomeSource,
       updateIncomeSourceAmount,
+      getW2s,
+      getW2Overview,
+      saveW2,
+      deleteW2,
     ]
   );
 }

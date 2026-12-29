@@ -500,6 +500,31 @@ export interface IncomeSource {
   owner_display_name?: string;
 }
 
+/** Form W-2 of one employer and year (schema v13); positive amounts in the default currency. */
+export interface W2Statement {
+  id: number;
+  /** Null once the person was deleted. */
+  user_id: number | null;
+  /** Whose paychecks it is compared with (null: not linked). */
+  income_source_id: number | null;
+  year: number;
+  employer_name: string;
+  wages: number; // box 1
+  federal_tax: number; // box 2
+  social_security_tax: number; // box 4
+  medicare_tax: number; // box 6
+  state_tax: number; // box 17
+  local_tax: number; // box 19
+  /** What else left the pay after tax, such as Roth 401(k) contributions. */
+  other_deductions: number;
+  created_at: string;
+  updated_at: string;
+  user_display_name?: string;
+  income_source_name?: string;
+}
+
+export type W2Input = Omit<W2Statement, 'id' | 'created_at' | 'updated_at' | 'user_display_name' | 'income_source_name'>;
+
 export interface BudgetPeriod {
   type: 'month' | 'quarter' | 'year';
   key: string;

@@ -34,7 +34,8 @@ export { useTripAssignSlice, useTripDetailSlice, useTripSummariesSlice } from '.
 export { useTransactionDetailsSlice, useTransactionSummarySlice } from './useTransactionDetailsSlices';
 export { useLabelsBackupSlice } from './useLabelsBackupSlices';
 export { useAccountBalances } from './useAccountBalances';
-export { useAccountStatementBalances } from './useStatementBalancesSlices';
+export { useAccountStatementBalances, useReconciliationData } from './useStatementBalancesSlices';
+export { useW2Slice } from './useW2Slices';
 
 export function useAppShellSlice() {
   const status = useDatabaseStatus();

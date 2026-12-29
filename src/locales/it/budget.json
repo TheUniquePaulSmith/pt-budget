@@ -283,5 +283,66 @@
       "title": "Eliminare {{name}}?",
       "body": "Vengono rimossi la ripartizione dell'accredito, le descrizioni dell'estratto conto e gli stipendi abbinati. Le transazioni restano."
     }
+  },
+  "w2": {
+    "title": "Verifica W-2",
+    "description": "Confronta lo stipendio netto che risulta da ogni W-2 con gli stipendi ricevuti in quell’anno. È una verifica dei tuoi dati sulle entrate, non un calcolo delle imposte.",
+    "add": "Aggiungi W-2",
+    "addTitle": "Aggiungi W-2",
+    "editTitle": "Modifica W-2",
+    "editNamed": "Modifica il W-2 di {{name}}",
+    "deleteTitle": "Elimina W-2",
+    "deleteNamed": "Elimina il W-2 di {{name}}",
+    "deleteBody": "Eliminare il W-2 {{year}} di {{name}}? Le transazioni e le fonti di reddito restano invariate.",
+    "empty": "Nessun W-2. Aggiungine uno per datore di lavoro e anno per ogni persona.",
+    "loadFailed": "Impossibile caricare i W-2.",
+    "formHelp": "Copia le caselle dal modulo. Il numero di Social Security e l’identificativo del datore di lavoro non servono.",
+    "source": "Fonte di reddito",
+    "sourceHelp": "I suoi stipendi vengono confrontati con questo W-2.",
+    "noSource": "Non collegato",
+    "noSources": "Per confrontare gli stipendi, aggiungi prima uno stipendio ricorrente in Fonti di reddito.",
+    "person": "Persona",
+    "year": "Anno",
+    "employer": "Datore di lavoro",
+    "wages": "Casella 1: Salari, mance e altri compensi",
+    "field": {
+      "federal_tax": "Casella 2: Imposta federale sul reddito",
+      "social_security_tax": "Casella 4: Imposta Social Security",
+      "medicare_tax": "Casella 6: Imposta Medicare",
+      "state_tax": "Casella 17: Imposta statale sul reddito",
+      "local_tax": "Casella 19: Imposta locale sul reddito",
+      "other_deductions": "Altre trattenute dopo le imposte"
+    },
+    "otherHelp": "Facoltativo. Denaro incluso nella casella 1 che non è mai arrivato in banca, come versamenti Roth 401(k), assicurazioni dopo le imposte o azioni. È indicato nell’ultima busta paga dell’anno.",
+    "takeHomeResult": "Stipendio netto previsto: {{amount}}",
+    "takeHome": "Netto previsto",
+    "received": "Stipendi ricevuti",
+    "estimated": "Stimato, non importato",
+    "difference": "Differenza",
+    "household": "Tutti i W-2 confrontati",
+    "otherIncome": "Altre entrate nel {{year}}, non da questi stipendi: {{amount}}",
+    "status": {
+      "matches": "Corrisponde",
+      "below": "Arrivato di meno",
+      "above": "Arrivato di più",
+      "noPay": "Nessuno stipendio trovato",
+      "unlinked": "Non collegato"
+    },
+    "hint": {
+      "below": "Motivi comuni: trattenute dopo le imposte non inserite qui, estratti conto non ancora importati o stipendi non associati alla fonte di reddito.",
+      "above": "Motivi comuni: somme esentasse, come rimborsi spese, o accrediti associati a questa fonte che non sono stipendio.",
+      "noPay": "Importa gli estratti conto di quest’anno o aggiungi la descrizione dello stipendio alla fonte di reddito.",
+      "unlinked": "Modifica questo W-2 e scegli la sua fonte di reddito per confrontarlo con gli stipendi."
+    },
+    "errors": {
+      "W2_USER_REQUIRED": "Scegli di chi è questo W-2.",
+      "W2_EMPLOYER_REQUIRED": "Inserisci il datore di lavoro.",
+      "W2_YEAR_INVALID": "Scegli un anno già iniziato.",
+      "W2_WAGES_INVALID": "Inserisci i salari della casella 1.",
+      "W2_AMOUNT_INVALID": "Gli importi non possono essere negativi.",
+      "W2_DEDUCTIONS_TOO_HIGH": "Imposte e trattenute superano i salari della casella 1.",
+      "W2_SOURCE_TAKEN": "Questa fonte di reddito ha già un W-2 per quell’anno. Somma le caselle dei due moduli in un’unica voce.",
+      "saveFailed": "Impossibile salvare il W-2."
+    }
   }
 }

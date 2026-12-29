@@ -283,5 +283,66 @@
       "title": "Delete {{name}}?",
       "body": "Its direct-deposit split, statement descriptions and matched paychecks are removed. The transactions stay."
     }
+  },
+  "w2": {
+    "title": "W-2 check",
+    "description": "Compares the take-home pay each W-2 leads to with the paychecks that arrived that year. It is a check of your income figures, not a tax calculation.",
+    "add": "Add W-2",
+    "addTitle": "Add W-2",
+    "editTitle": "Edit W-2",
+    "editNamed": "Edit the W-2 from {{name}}",
+    "deleteTitle": "Delete W-2",
+    "deleteNamed": "Delete the W-2 from {{name}}",
+    "deleteBody": "Delete the {{year}} W-2 from {{name}}? Your transactions and income sources stay as they are.",
+    "empty": "No W-2s yet. Add one per employer and year for each person.",
+    "loadFailed": "Could not load the W-2s.",
+    "formHelp": "Copy the boxes from the form. Your Social Security number and the employer's ID are not needed.",
+    "source": "Income source",
+    "sourceHelp": "Its paychecks are compared with this W-2.",
+    "noSource": "Not linked",
+    "noSources": "Add a recurring salary under Income Sources first to compare paychecks.",
+    "person": "Person",
+    "year": "Year",
+    "employer": "Employer",
+    "wages": "Box 1: Wages, tips, other compensation",
+    "field": {
+      "federal_tax": "Box 2: Federal income tax",
+      "social_security_tax": "Box 4: Social Security tax",
+      "medicare_tax": "Box 6: Medicare tax",
+      "state_tax": "Box 17: State income tax",
+      "local_tax": "Box 19: Local income tax",
+      "other_deductions": "Other deductions after tax"
+    },
+    "otherHelp": "Optional. Money box 1 includes that never reached your bank, such as Roth 401(k) contributions, after-tax insurance or stock. The last pay stub of the year lists it.",
+    "takeHomeResult": "Expected take-home pay: {{amount}}",
+    "takeHome": "Expected take-home",
+    "received": "Paychecks received",
+    "estimated": "Estimated, not imported",
+    "difference": "Difference",
+    "household": "All compared W-2s",
+    "otherIncome": "Other income in {{year}}, not from these paychecks: {{amount}}",
+    "status": {
+      "matches": "Lines up",
+      "below": "Less arrived",
+      "above": "More arrived",
+      "noPay": "No paychecks found",
+      "unlinked": "Not linked"
+    },
+    "hint": {
+      "below": "Common reasons: deductions after tax that are not entered here, statements not imported yet, or paychecks not matched to the income source.",
+      "above": "Common reasons: tax-free pay such as expense refunds, or deposits matched to this income source that are not pay.",
+      "noPay": "Import this year's statements, or add the paycheck's description to the income source.",
+      "unlinked": "Edit this W-2 and choose its income source to compare it with your paychecks."
+    },
+    "errors": {
+      "W2_USER_REQUIRED": "Choose whose W-2 this is.",
+      "W2_EMPLOYER_REQUIRED": "Enter the employer.",
+      "W2_YEAR_INVALID": "Choose a year that has started.",
+      "W2_WAGES_INVALID": "Enter the wages from box 1.",
+      "W2_AMOUNT_INVALID": "Amounts cannot be negative.",
+      "W2_DEDUCTIONS_TOO_HIGH": "Taxes and deductions are more than the wages in box 1.",
+      "W2_SOURCE_TAKEN": "This income source already has a W-2 for that year. Add the boxes of both forms together in one entry.",
+      "saveFailed": "Could not save the W-2."
+    }
   }
 }

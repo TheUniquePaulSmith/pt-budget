@@ -267,5 +267,32 @@
       "truncated": "이 기간의 거래 중 처음 {{count}}건만 표시합니다.",
       "loadFailed": "이 기간의 거래를 불러오지 못했습니다."
     }
+  },
+  "overview": {
+    "views": "계좌 보기",
+    "viewAccounts": "계좌",
+    "viewReconciliation": "잔액 대조",
+    "description": "입출금 계좌, 저축 계좌, 신용카드를 각각 명세서와 대조합니다. 월을 클릭하면 해당 월의 거래를 보거나 명세서의 최종 잔액을 입력할 수 있습니다.",
+    "year": "연도",
+    "tableLabel": "{{year}}년 계좌별 월별 잔액 대조",
+    "account": "계좌",
+    "countReconciled_other": "{{count}}개월 일치",
+    "countDifference_other": "{{count}}개월 차이 있음",
+    "countMissing_other": "{{count}}개월 명세서 없음",
+    "covered": "{{date}} 명세서로 확인됨",
+    "open": "이번 달이 아직 끝나지 않았습니다",
+    "missing": "명세서 없음",
+    "transactions_other": "거래 {{count}}건",
+    "cellLabel": "{{account}}, {{month}}: {{status}}",
+    "openAccount": "{{account}} 열기",
+    "addStart": "시작 잔액 추가",
+    "startHint": "처음 가져온 거래 이전에 계좌에 있던 금액입니다. 이전 저축은 수입이 아니라 시작점으로 계산됩니다.",
+    "monthHint": "{{month}} 명세서의 최종 잔액을 입력하세요.",
+    "saveNext": "저장 후 다음 달",
+    "legendCovered": "이후 명세서로 확인됨",
+    "legendDifference": "맞지 않음",
+    "legendMissing": "명세서 없음: 클릭하여 추가",
+    "empty": "아직 입출금 계좌, 저축 계좌 또는 신용카드가 없습니다.",
+    "loadFailed": "잔액 대조 개요를 불러올 수 없습니다."
   }
 }

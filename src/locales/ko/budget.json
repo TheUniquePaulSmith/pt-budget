@@ -276,5 +276,66 @@
       "title": "{{name}}을(를) 삭제할까요?",
       "body": "급여 이체 분배, 명세서 설명, 일치한 급여가 삭제돼요. 거래는 그대로 남아요."
     }
+  },
+  "w2": {
+    "title": "W-2 대조",
+    "description": "각 W-2로 계산한 실수령액을 그해에 입금된 급여와 비교해요. 수입 금액을 확인하는 기능이며 세금 계산이 아니에요.",
+    "add": "W-2 추가",
+    "addTitle": "W-2 추가",
+    "editTitle": "W-2 편집",
+    "editNamed": "{{name}} W-2 편집",
+    "deleteTitle": "W-2 삭제",
+    "deleteNamed": "{{name}} W-2 삭제",
+    "deleteBody": "{{name}}의 {{year}}년 W-2를 삭제할까요? 거래와 수입원은 그대로 유지돼요.",
+    "empty": "아직 W-2가 없어요. 사람마다 고용주와 연도별로 하나씩 추가하세요.",
+    "loadFailed": "W-2를 불러올 수 없어요.",
+    "formHelp": "양식의 각 칸을 그대로 입력하세요. 사회보장번호와 고용주 번호는 필요하지 않아요.",
+    "source": "수입원",
+    "sourceHelp": "이 수입원의 급여를 W-2와 비교해요.",
+    "noSource": "연결 안 됨",
+    "noSources": "급여를 비교하려면 먼저 수입원에서 정기 급여를 추가하세요.",
+    "person": "사람",
+    "year": "연도",
+    "employer": "고용주",
+    "wages": "1번 칸: 임금, 팁, 기타 보수",
+    "field": {
+      "federal_tax": "2번 칸: 연방 소득세",
+      "social_security_tax": "4번 칸: 사회보장세",
+      "medicare_tax": "6번 칸: 메디케어세",
+      "state_tax": "17번 칸: 주 소득세",
+      "local_tax": "19번 칸: 지방 소득세",
+      "other_deductions": "기타 세후 공제"
+    },
+    "otherHelp": "선택 사항이에요. 1번 칸에 포함되지만 은행에 입금되지 않은 금액이에요(Roth 401(k) 납입금, 세후 보험, 주식 등). 그해 마지막 급여 명세서에 나와 있어요.",
+    "takeHomeResult": "예상 실수령액: {{amount}}",
+    "takeHome": "예상 실수령액",
+    "received": "받은 급여",
+    "estimated": "추정(가져오지 않음)",
+    "difference": "차이",
+    "household": "비교한 모든 W-2",
+    "otherIncome": "{{year}}년 이 급여 외 기타 수입: {{amount}}",
+    "status": {
+      "matches": "일치",
+      "below": "덜 입금됨",
+      "above": "더 입금됨",
+      "noPay": "급여를 찾을 수 없음",
+      "unlinked": "연결 안 됨"
+    },
+    "hint": {
+      "below": "흔한 이유: 여기에 입력하지 않은 세후 공제, 아직 가져오지 않은 명세서, 수입원에 연결되지 않은 급여.",
+      "above": "흔한 이유: 경비 환급 같은 비과세 지급액 또는 이 수입원에 연결됐지만 급여가 아닌 입금.",
+      "noPay": "그해의 명세서를 가져오거나 수입원에 급여 설명을 추가하세요.",
+      "unlinked": "이 W-2를 편집해 수입원을 선택하면 급여와 비교할 수 있어요."
+    },
+    "errors": {
+      "W2_USER_REQUIRED": "누구의 W-2인지 선택하세요.",
+      "W2_EMPLOYER_REQUIRED": "고용주를 입력하세요.",
+      "W2_YEAR_INVALID": "이미 시작된 연도를 선택하세요.",
+      "W2_WAGES_INVALID": "1번 칸의 임금을 입력하세요.",
+      "W2_AMOUNT_INVALID": "금액은 음수일 수 없어요.",
+      "W2_DEDUCTIONS_TOO_HIGH": "세금과 공제액이 1번 칸의 임금보다 많아요.",
+      "W2_SOURCE_TAKEN": "이 수입원에는 그해 W-2가 이미 있어요. 두 양식의 칸을 합산해 하나로 입력하세요.",
+      "saveFailed": "W-2를 저장할 수 없어요."
+    }
   }
 }
